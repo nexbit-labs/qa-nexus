@@ -23,7 +23,7 @@ Area → categories: functional (functional, business-logic, regression, build, 
 
 ## Release status
 
-`READY`, `CONDITIONALLY READY` (open S2), `NOT READY` (open S0/S1), `INSUFFICIENT EVIDENCE` (no tests executed). Every status lists reasons. The report writer's status and the engine's configurable gate (`gate.json`, thresholds from `config.gate`) are separate calculations; see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+`READY`, `CONDITIONALLY READY` (open S2), `NOT READY` (open S0/S1), `INSUFFICIENT EVIDENCE` (no tests executed). Every status lists reasons. The engine computes it once into `gate.json` (`status`, `reasons`, `pass`; thresholds from `config.gate`); reports and CI read that.
 
 ## Scores
 
@@ -31,4 +31,4 @@ No opaque scores. Coverage = executed (PASSED+FAILED) ÷ tests in the dimension 
 
 ## Dashboard
 
-`npm run dashboard` (starts `dashboard/server.mjs`, GET-only, 127.0.0.1, default port 4600; `--target <dir> --port <n>`). It reads `<target>/.qa-nexus/runs/*`: overview, gate, severity, filterable defect list, evidence images, run history. The `bin/qa-nexus.mjs dashboard` wrapper that `npm run dashboard` currently points to is planned; until then run `node dashboard/server.mjs --target <dir>`.
+`npm run dashboard` (starts `dashboard/server.mjs`, GET-only, 127.0.0.1, default port 4600; `--target <dir> --port <n>`). It reads `<target>/.qa-nexus/runs/*`: overview, gate, severity, filterable defect list, evidence images, run history. Also `qa-nexus dashboard`.

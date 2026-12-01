@@ -15,7 +15,8 @@
 | Trivy slow or fails first run | Downloads vulnerability DB | Allow network once |
 | Gate says INSUFFICIENT EVIDENCE / NOT verified | No results for a required check (build, API) | Run the relevant profile or set the `gate.require*` key to false deliberately; it never passes silently |
 | Run interrupted | – | `/qa-nexus:qa-resume`; only non-DONE tasks rerun |
-| CI jobs fail at `bin/qa-nexus.mjs` | CLI is planned, not built | See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) |
+| CI job fails | CI has not yet run on GitHub | Check the job log; see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) |
+| Firefox headless crashes | Known on this Mac | Use `browsers: ["chromium"]` (+ webkit) |
 | PDF missing from reports | No headless Chrome found | Install Chrome; other formats are unaffected |
 | `npm test` fails | Run from repo root; Node ≥ 20 | `node --test tests/unit` |
 

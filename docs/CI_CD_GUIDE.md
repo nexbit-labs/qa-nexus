@@ -23,8 +23,8 @@ jobs:
 
 ## Important caveats (verify before relying on CI)
 
-- The regression, scheduled and gate jobs call `node bin/qa-nexus.mjs ...`, which is **PLANNED** and not on any branch yet. Until it lands those jobs will fail. The unit, Gitleaks, Semgrep and Trivy jobs do not need it.
-- `qa-release-gate` reads `.status` from `gate.json`, while the engine's `gate.mjs` writes `{pass, checks}`; the READY/NOT READY status is computed by the report writer. The CLI must write a compatible `gate.json`. Tracked in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+- The regression, scheduled and gate jobs call `node bin/qa-nexus.mjs ...` (built on `main`); they have not yet been run on GitHub.
+- `gate.json` carries `status`, `reasons` and `pass`; the engine is the single source and both the report writer and `qa-release-gate` read `.status`.
 - Semgrep `--config auto` contacts semgrep.dev for rules.
 - The workflows have not been run on GitHub yet; see [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md).
 

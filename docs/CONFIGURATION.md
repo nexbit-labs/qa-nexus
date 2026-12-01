@@ -39,7 +39,7 @@ Per-target config lives at `<target>/.qa-nexus/config.json`, copied from the plu
 | `gate.maxCriticalVulns` | `0` | Critical vulnerabilities allowed. |
 | `gate.minDiscoveryConfidence` | `0.6` | Minimum discovery confidence (0–1) before the gate can say READY. |
 
-## Keys read by adapters (not in `default.json`; IN PROGRESS on the web-gaps branch)
+## Keys read by adapters (not in `default.json`)
 
 | Key | Used by | Shape |
 |---|---|---|

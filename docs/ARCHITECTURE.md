@@ -2,14 +2,14 @@
 
 QA Nexus = a Claude Code plugin (agents, commands, skills, hooks, MCP config) plus a stdlib-only Node engine. The engine does the deterministic work; Claude agents do judgment work. Per-target data never lives in the plugin.
 
-Build status key: **BUILT** (committed on `main`), **IN PROGRESS** (exists in a branch worktree, not merged/committed when written), **PLANNED** (not found anywhere).
+Everything below is merged on `main`. Per-feature status and acceptance criteria: [STATUS.md](STATUS.md) (single source of truth; this table only maps components).
 
 ```
  /qa-nexus:qa-* command ──> qa-director (opus) ──> specialists (<=4 at once)
         │                          │                    │ use MCP (playwright, devtools, mobile) + Bash
         ▼                          ▼                    ▼
    bin/qa-nexus.mjs  ──>  orchestrator (engine, router, budget)  ──>  adapters/<area>/<name>.mjs
-   (PLANNED)                      │                                         │ (semgrep, trivy, gitleaks, k6, lighthouse, maestro, cspell, axe/playwright)
+   (BUILT)                        │                                         │ (semgrep, trivy, gitleaks, k6, lighthouse, maestro, cspell, axe/playwright)
                                   ▼                                         ▼
                       <target>/.qa-nexus/runs/<runId>/  state.json inventory.json results/*.json
                       findings.json coverage.json gate.json evidence/ reports/
@@ -28,14 +28,14 @@ Build status key: **BUILT** (committed on `main`), **IN PROGRESS** (exists in a 
 | Findings | `orchestrator/defects.mjs` | BUILT | Fingerprint (sha1 of category+route+normalized title), dedupe keeping the most severe, stable `DEF-NNNN` ids |
 | Coverage | `orchestrator/coverage.mjs` | BUILT | Inventory-item coverage from executed tests |
 | Gate | `orchestrator/gate.mjs` | BUILT | Checks from `config.gate`; missing evidence fails, not passes |
-| Adapters | `adapters/**` | IN PROGRESS (adapters branch) | `web.crawl` (Playwright + axe + overflow + design consistency), `web.auth`, `content.spell`, `api.contract`, `security.static`, `perf.lighthouse`, `perf.k6`, `mobile.maestro` |
-| Reports | `orchestrator/report/index.mjs` | IN PROGRESS (reports branch, committed) | md, json, csv, junit.xml, html, pdf (Chrome), allure-results |
-| Dashboard | `dashboard/` | IN PROGRESS (reports branch, committed) | Local read-only server on 127.0.0.1:4600 |
-| CI | `.github/workflows/` | IN PROGRESS (reports branch, committed) | `qa-pr`, `qa-scheduled`, `qa-release-gate` |
-| Plugin | `.claude-plugin/`, `agents/`, `commands/`, `skills/`, `hooks/`, `.mcp.json` | IN PROGRESS (plugin-content branch) | 31 agents, 21 commands, 3 skills, Bash guard hook, 3 MCP servers |
-| CLI | `bin/qa-nexus.mjs` | PLANNED | `doctor, init, discover, plan, run, resume, verify, report, gate, dashboard, task, tools` (contract only; commands and CI call it) |
-| Web gap adapters | `adapters/web/{auth,visual,matrix,rbac,gen-regression}.mjs` | IN PROGRESS (web-gaps branch) | Role login to Playwright storageState; visual baseline diff; browser × network matrix (incl. offline); role × route access matrix; generated Playwright regression specs in `.qa-nexus/regression/` |
-| Fixture app | `tests/fixtures/app/` | IN PROGRESS (adapters branch) | Tiny server with 10 known defects (`KNOWN_DEFECTS.md`) for end-to-end proof |
+| Adapters | `adapters/**` | BUILT | `web.crawl` (Playwright + axe + overflow + design consistency), `web.auth`, `content.spell`, `api.contract`, `security.static`, `perf.lighthouse`, `perf.k6`, `mobile.maestro` |
+| Reports | `orchestrator/report/index.mjs` | BUILT | md, json, csv, junit.xml, html, pdf (Chrome), allure-results |
+| Dashboard | `dashboard/` | BUILT | Local read-only server on 127.0.0.1:4600 |
+| CI | `.github/workflows/` | BUILT | `qa-pr`, `qa-scheduled`, `qa-release-gate` |
+| Plugin | `.claude-plugin/`, `agents/`, `commands/`, `skills/`, `hooks/`, `.mcp.json` | BUILT | 31 agents, 21 commands, 3 skills, Bash guard hook, 3 MCP servers |
+| CLI | `bin/qa-nexus.mjs` | BUILT | `doctor, init, discover, plan, run, resume, verify, report, gate, dashboard, task, tools`; commands and CI call it |
+| Web gap adapters | `adapters/web/{auth,visual,matrix,rbac,gen-regression}.mjs` | BUILT | Role login to Playwright storageState; visual baseline diff; browser × network matrix (incl. offline); role × route access matrix; generated Playwright regression specs in `.qa-nexus/regression/` |
+| Fixture app | `tests/fixtures/app/` | BUILT | Tiny server with 10 known defects (`KNOWN_DEFECTS.md`) for end-to-end proof |
 
 ## Run flow
 

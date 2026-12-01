@@ -2,16 +2,15 @@
 
 Honest list as of 2026-12-02. Streams were still merging when this was written; re-check against `main`.
 
-## Not built yet (PLANNED)
-- `bin/qa-nexus.mjs` CLI (`doctor, init, discover, plan, run, resume, verify, report, gate, dashboard, task, tools`). Defined in `docs/CONTRACTS.md`; CI workflows, `npm run dashboard` and the plugin commands depend on it. Until it exists, the engine is usable only as modules.
-- Result caching, screenshot deduplication, automatic per-agent token measurement.
-- Real AI step in CI (`ai-review` is a placeholder).
-- Visual baselines: first run only creates the baseline (reports SKIPPED); regressions appear from the second run.
-- `web.responsive` adapter and `web.a11y` as separate adapters: the router lists them, the adapters branch folds viewport and axe checks into `web.crawl`.
+Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 
-## Mismatches to resolve
-- Router adapter ids (`security.semgrep`, `security.trivy`, `security.gitleaks`, `perf.lighthouse`, `mobile.android`, `mobile.ios`) vs adapter files (`security/static.mjs`, `performance/lighthouse.mjs`, `mobile/maestro.mjs`). A missing adapter file is recorded BLOCKED, not faked.
-- `gate.json` written by `gate.mjs` is `{pass, checks}`; `qa-release-gate.yml` reads `.status`; the READY/NOT READY status is computed separately by the report writer.
+## Open
+- Live agent runs (director and specialists in a real session) are not yet verified end to end; only the deterministic path is tested.
+- CI workflows have not yet been run on GitHub.
+- Firefox headless crashes on this Mac; cross-browser runs should use chromium and webkit here.
+- TypeScript modular monorepo is planned (a later single migration); core is JavaScript ESM today.
+- Result caching, screenshot deduplication and automatic per-agent token measurement are not built; the `ai-review` CI step is a placeholder.
+- Visual baselines: the first run only creates the baseline (SKIPPED); regressions appear from the second run.
 
 ## Tools
 - BLOCKED (paid LLM key + owner approval): Browser Use, Stagehand, Midscene.
@@ -26,5 +25,4 @@ Honest list as of 2026-12-02. Streams were still merging when this was written; 
 - Agent findings are model judgments; only verified (qa-30) S0/S1 should be treated as confirmed.
 - Bash guard hook covers Bash only, not MCP browser tools or file writes.
 - The fixture app proves the adapters on 10 planted defects; it is not a benchmark for real apps.
-- CI workflows have not been run on GitHub.
 - Windows is untested (macOS arm64 only).
