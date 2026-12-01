@@ -1,0 +1,29 @@
+name: qa-scheduled
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.1.0
+        with: { node-version: 20 }
+      - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Start app (if configured)
+        if: ${{ vars.QA_START_CMD != '' }}
+        run: |
+          nohup ${{ vars.QA_START_CMD }} > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf "${{ vars.QA_BASE_URL }}" >/dev/null && exit 0; sleep 2; done; tail -50 app.log; exit 1
+      - name: Full deterministic audit (no AI)
+        run: |
+          node bin/qa-nexus.mjs run --profile full ${{ vars.QA_BASE_URL != '' && format('--base-url "{0}"', vars.QA_BASE_URL) || '' }}
+          node bin/qa-nexus.mjs report
+      - uses: actions/upload-artifact@v4.4.3
+        if: always()
+        with: { name: qa-nexus-weekly-reports, path: .qa-nexus/runs/*/reports/, retention-days: 30, if-no-files-found: warn }

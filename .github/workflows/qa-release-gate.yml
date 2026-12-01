@@ -1,0 +1,40 @@
+name: qa-release-gate
+on:
+  workflow_call:
+    inputs:
+      profile: { type: string, default: full }
+      base-url: { type: string, default: "" }
+      start-cmd: { type: string, default: "" }
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.1.0
+        with: { node-version: 20 }
+      - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Start app (if configured)
+        if: ${{ inputs.start-cmd != '' }}
+        env: { START: "${{ inputs.start-cmd }}", URL: "${{ inputs.base-url }}" }
+        run: |
+          nohup sh -c "$START" > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf "$URL" >/dev/null && exit 0; sleep 2; done; tail -50 app.log; exit 1
+      - name: Run deterministic QA and report
+        env: { PROFILE: "${{ inputs.profile }}", URL: "${{ inputs.base-url }}" }
+        run: |
+          node bin/qa-nexus.mjs run --profile "$PROFILE" ${URL:+--base-url "$URL"}
+          node bin/qa-nexus.mjs report
+      - uses: actions/upload-artifact@v4.4.3
+        if: always()
+        with: { name: qa-nexus-release-reports, path: .qa-nexus/runs/*/reports/, if-no-files-found: warn }
+      - name: Enforce gate (fails on NOT READY; INSUFFICIENT EVIDENCE also fails)
+        run: |
+          f=$(ls -d .qa-nexus/runs/*/ | sort | tail -1)gate.json
+          cat "$f"
+          s=$(node -e "console.log(JSON.parse(require('fs').readFileSync('$f','utf8')).status)")
+          echo "gate: $s"
+          case "$s" in "READY"|"CONDITIONALLY READY") exit 0;; *) echo "::error::Release gate: $s"; exit 1;; esac
