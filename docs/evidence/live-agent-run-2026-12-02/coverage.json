@@ -1,0 +1,99 @@
+{
+  "items": {
+    "total": 32,
+    "tested": 8,
+    "pct": 25
+  },
+  "byType": {
+    "page": {
+      "total": 4,
+      "tested": 3
+    },
+    "link": {
+      "total": 5,
+      "tested": 5
+    },
+    "button": {
+      "total": 4,
+      "tested": 0
+    },
+    "input": {
+      "total": 2,
+      "tested": 0
+    },
+    "text": {
+      "total": 16,
+      "tested": 0
+    },
+    "form": {
+      "total": 1,
+      "tested": 0
+    }
+  },
+  "byCategory": {
+    "uncategorized": {
+      "FAILED": 1,
+      "NOT_TESTED": 1
+    },
+    "accessibility": {
+      "PASSED": 1,
+      "NOT_TESTED": 1,
+      "FAILED": 4
+    },
+    "api": {
+      "FAILED": 5,
+      "PASSED": 1
+    },
+    "security": {
+      "FAILED": 4,
+      "SKIPPED": 2,
+      "PASSED": 4,
+      "BLOCKED": 2
+    },
+    "regression": {
+      "PASSED": 13
+    },
+    "functional": {
+      "PASSED": 6,
+      "FAILED": 2
+    },
+    "responsive": {
+      "FAILED": 7,
+      "PASSED": 23
+    }
+  },
+  "tests": {
+    "FAILED": 23,
+    "NOT_TESTED": 2,
+    "PASSED": 48,
+    "SKIPPED": 2,
+    "BLOCKED": 2
+  },
+  "untested": [
+    "BUTTON-R001",
+    "BUTTON-R002",
+    "BUTTON-R003",
+    "INPUT-R001",
+    "TEXT-R001",
+    "TEXT-R002",
+    "TEXT-R003",
+    "TEXT-R004",
+    "TEXT-R005",
+    "TEXT-R006",
+    "TEXT-R007",
+    "TEXT-R008",
+    "TEXT-R009",
+    "TEXT-R010",
+    "TEXT-R011",
+    "TEXT-R012",
+    "BUTTON-R004",
+    "FORM-R001",
+    "INPUT-R002",
+    "TEXT-R013",
+    "TEXT-R014",
+    "TEXT-R015",
+    "TEXT-R016",
+    "PAGE-R004"
+  ],
+  "blockedAdapters": []
+}

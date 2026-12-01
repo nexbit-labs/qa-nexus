@@ -55,3 +55,22 @@ Filled with real command output on 2026-12-02 (IST). Anything not run is marked 
 ## Readiness
 
 The deterministic platform (discovery, adapters, findings, coverage, gate, reports, dashboard, plugin install) is working and tested on the fixture. Not yet proven: agents running live in Claude, CI on GitHub, and any run on a real application. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+## Live multi-agent run (Priority 1) — 2026-12-02
+
+Run `20261201T203851Z-8ca3` on the fixture app (`tests/fixtures/app`, localhost:4599), profile `quick --agents`. Evidence copied to [docs/evidence/live-agent-run-2026-12-02/](evidence/live-agent-run-2026-12-02/) (state, findings, gate, coverage, each agent's results file).
+
+| Check | Result | Evidence |
+|---|---|---|
+| Plugin agents discoverable in a live session | PASS | all 31 `qa-nexus:*` agent types and 23 skills listed in the Claude Code desktop session after install |
+| Adapter wave (`plan --agents` then `resume`) | PASS | web.crawl 2.4 s, api.contract 1.6 s, security.static 2.6 s; 16 findings |
+| Parallel specialists | PASS | qa-05, qa-09, qa-14 and qa-16 ran concurrently (4 = default max) as real subagents; each recorded RUNNING→DONE through `qa-nexus task` and wrote `results/agent.<name>.json` |
+| New value from agents | PASS | +12 findings not found by tools: signup accepts anything (qa-14, qa-05), missing CSP/XFO/nosniff and no CSRF (qa-16), 21 px touch targets WCAG 2.5.8 (qa-09), DELETE allowed on /api/health, HTML 404s on /api |
+| Independent verification (qa-30) | PASS | reproduced 11/11 S1+S2 from steps alone; 5 duplicates merged into one root cause; 0 false positives among S1/S2 |
+| Consolidation of agent output | PASS after fixes | 28 findings → 5 DUPLICATE, 13 VERIFIED; decisions survive re-consolidation (`orchestrator-reclass.test.mjs`) |
+| Tools used | PASS | qa-09 used Playwright (screenshot evidence), others curl + file reads; MCP servers connected but agents chose cheaper tools as instructed |
+| Measured AI cost | 104,992 subagent tokens total (harness-measured): qa-05 18.2k, qa-09 19.1k, qa-14 18.6k, qa-16 23.4k, qa-30 25.7k. Agent self-reported `--tokens` were estimates (9k each) and undercount ~2× |
+
+Bugs found by this run and fixed on main: resume lost `baseUrl` (plan now snapshots config), report writer crashed on agent results without test ids (`normalizeResult`), verifier DUPLICATE decisions were not applied and invalid agent enums were accepted (consolidate now validates and applies reclassifications), user-wide guard hook blocked `rm -rf` in unrelated projects (now active only in QA workspaces).
+
+Not verified: the `qa-director` agent itself orchestrating subagents. In this run the lead session followed the `qa-orchestration` skill (plan → adapters → ≤4 specialists → verifier → re-consolidate). Claude Code subagents cannot reliably spawn their own subagents, so the director workflow is designed to run in the main session via `/qa-nexus:qa-full`; that command path still needs one recorded live run.

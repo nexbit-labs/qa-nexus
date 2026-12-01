@@ -1,0 +1,298 @@
+{
+  "runId": "20261201T203851Z-8ca3",
+  "target": "/private/tmp/claude-501/qa-live-1796157513",
+  "mode": "AUDIT_ONLY",
+  "profile": "quick",
+  "baseUrl": "http://localhost:4599",
+  "createdAt": "2026-12-01T20:38:51.562Z",
+  "updatedAt": "2026-12-01T20:43:24.625Z",
+  "tasks": [
+    {
+      "id": "discover",
+      "kind": "engine",
+      "deps": [],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": "inventory.json",
+      "tokens": null
+    },
+    {
+      "id": "web.crawl",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:38:51.598Z",
+      "finishedAt": "2026-12-01T20:38:53.994Z",
+      "durationMs": 2396,
+      "blocker": null,
+      "output": "results/web.crawl.json",
+      "tokens": null
+    },
+    {
+      "id": "api.contract",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:38:51.599Z",
+      "finishedAt": "2026-12-01T20:38:53.168Z",
+      "durationMs": 1569,
+      "blocker": null,
+      "output": "results/api.contract.json",
+      "tokens": null
+    },
+    {
+      "id": "security.static",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:38:51.600Z",
+      "finishedAt": "2026-12-01T20:38:54.240Z",
+      "durationMs": 2640,
+      "blocker": null,
+      "output": "results/security.static.json",
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-01-functional-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-01-functional-tester",
+      "status": "PENDING",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-04-e2e-journey-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-04-e2e-journey-tester",
+      "status": "PENDING",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-05-exploratory-edge-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-05-exploratory-edge-tester",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:39:23.731Z",
+      "finishedAt": "2026-12-01T20:39:34.879Z",
+      "durationMs": 11148,
+      "blocker": null,
+      "output": "results/agent.qa-05-exploratory-edge-tester.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-08-ux-usability-reviewer",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-08-ux-usability-reviewer",
+      "status": "PENDING",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-09-accessibility-auditor",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-09-accessibility-auditor",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:39:19.316Z",
+      "finishedAt": "2026-12-01T20:39:40.331Z",
+      "durationMs": 21015,
+      "blocker": null,
+      "output": "results/agent.qa-09-accessibility-auditor.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-10-responsive-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-10-responsive-tester",
+      "status": "PENDING",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-13-design-consistency-auditor",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-13-design-consistency-auditor",
+      "status": "PENDING",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-14-api-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "api.contract"
+      ],
+      "agent": "qa-14-api-tester",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:39:19.317Z",
+      "finishedAt": "2026-12-01T20:39:32.043Z",
+      "durationMs": 12726,
+      "blocker": null,
+      "output": "results/agent.qa-14-api-tester.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-16-security-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "security.static"
+      ],
+      "agent": "qa-16-security-tester",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:39:23.676Z",
+      "finishedAt": "2026-12-01T20:39:45.742Z",
+      "durationMs": 22066,
+      "blocker": null,
+      "output": "results/agent.qa-16-security-tester.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-19-code-quality-reviewer",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "security.static"
+      ],
+      "agent": "qa-19-code-quality-reviewer",
+      "status": "PENDING",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-30-defect-verifier",
+      "kind": "agent",
+      "deps": [
+        "agent.qa-01-functional-tester",
+        "agent.qa-04-e2e-journey-tester",
+        "agent.qa-05-exploratory-edge-tester",
+        "agent.qa-08-ux-usability-reviewer",
+        "agent.qa-09-accessibility-auditor",
+        "agent.qa-10-responsive-tester",
+        "agent.qa-13-design-consistency-auditor",
+        "agent.qa-14-api-tester",
+        "agent.qa-16-security-tester",
+        "agent.qa-19-code-quality-reviewer"
+      ],
+      "agent": "qa-30-defect-verifier",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:41:22.113Z",
+      "finishedAt": "2026-12-01T20:42:10.260Z",
+      "durationMs": 48147,
+      "blocker": null,
+      "output": "results/agent.qa-30-defect-verifier.json",
+      "tokens": 18000
+    },
+    {
+      "id": "agent.qa-director",
+      "kind": "agent",
+      "deps": [
+        "agent.qa-01-functional-tester",
+        "agent.qa-04-e2e-journey-tester",
+        "agent.qa-05-exploratory-edge-tester",
+        "agent.qa-08-ux-usability-reviewer",
+        "agent.qa-09-accessibility-auditor",
+        "agent.qa-10-responsive-tester",
+        "agent.qa-13-design-consistency-auditor",
+        "agent.qa-14-api-tester",
+        "agent.qa-16-security-tester",
+        "agent.qa-19-code-quality-reviewer",
+        "agent.qa-30-defect-verifier"
+      ],
+      "agent": "qa-director",
+      "status": "PENDING",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": null,
+      "tokens": null
+    }
+  ],
+  "budget": {
+    "maxTokens": null,
+    "usedTokens": 54000
+  }
+}

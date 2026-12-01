@@ -1,0 +1,92 @@
+{
+ "adapter": "agent.qa-05",
+ "tests": [
+  {
+   "name": "signup edge inputs",
+   "status": "FAILED"
+  },
+  {
+   "name": "UI form via browser",
+   "status": "NOT_TESTED",
+   "reason": "curl only, 10-call budget"
+  }
+ ],
+ "findings": [
+  {
+   "id": null,
+   "title": "Signup API accepts invalid, empty and missing email",
+   "category": "functional",
+   "classification": "wrong output",
+   "severity": "S2",
+   "priority": "P2",
+   "confidence": "high",
+   "steps": [
+    "POST http://localhost:4599/api/signup with Content-Type application/json",
+    "Body: {\"email\":\"notanemail\"} ; {\"email\":\"\"} ; {}"
+   ],
+   "expected": "400/422 with a validation error",
+   "actual": "200 {\"ok\":true}; no server-side validation (form input is type=text, no client validation either)",
+   "evidence": [
+    "evidence/qa05-signup.txt"
+   ],
+   "reportedBy": "qa-05"
+  },
+  {
+   "id": null,
+   "title": "Signup API accepts 5000-char email with no length limit",
+   "category": "functional",
+   "classification": "wrong output",
+   "severity": "S3",
+   "priority": "P3",
+   "confidence": "high",
+   "steps": [
+    "POST http://localhost:4599/api/signup with Content-Type application/json",
+    "Body: {\"email\":\"<5000 A chars>@x.com\"}"
+   ],
+   "expected": "Rejected (email max 254 chars)",
+   "actual": "200 {\"ok\":true}",
+   "evidence": [
+    "evidence/qa05-signup.txt"
+   ],
+   "reportedBy": "qa-05"
+  },
+  {
+   "id": null,
+   "title": "Duplicate signup not detected (double submit)",
+   "category": "functional",
+   "classification": "wrong output",
+   "severity": "S2",
+   "priority": "P2",
+   "confidence": "high",
+   "steps": [
+    "POST http://localhost:4599/api/signup with Content-Type application/json",
+    "Body: {\"email\":\"d@d.com\"} sent twice"
+   ],
+   "expected": "Second request returns 409 or is idempotent with a clear message",
+   "actual": "Both return 200 {\"ok\":true}; no duplicate indication",
+   "evidence": [
+    "evidence/qa05-signup.txt"
+   ],
+   "reportedBy": "qa-05"
+  },
+  {
+   "id": null,
+   "title": "Signup API accepts unicode/emoji local-part without normalization or validation",
+   "category": "functional",
+   "classification": "wrong output",
+   "severity": "S4",
+   "priority": "P4",
+   "confidence": "high",
+   "steps": [
+    "POST http://localhost:4599/api/signup with Content-Type application/json",
+    "Body: {\"email\":\"\ud83d\ude00@x.com\"}"
+   ],
+   "expected": "Valid email check rejects or explicitly supports EAI",
+   "actual": "200 {\"ok\":true}",
+   "evidence": [
+    "evidence/qa05-signup.txt"
+   ],
+   "reportedBy": "qa-05"
+  }
+ ]
+}
