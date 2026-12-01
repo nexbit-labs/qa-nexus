@@ -6,5 +6,8 @@ name: General > About, then back
 - assertVisible: "About"
 - tapOn: "About"
 - assertVisible: "Name"
-- back
-- assertVisible: "Software Update"
+# iOS has no hardware back: tap the nav bar back button
+- tapOn:
+    point: "9%,9%"
+- assertVisible: "About"
+- assertNotVisible: "Serial Number"

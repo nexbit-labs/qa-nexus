@@ -29,6 +29,7 @@ export const run = define('mobile.maestro', async ({ runDir, target, config }) =
   const want = mc.platform || (appPath?.endsWith('.apk') ? 'android' : appPath?.endsWith('.app') ? 'ios' : null);
   const devs = (await bootedDevices()).filter((d) => (!want || d.platform === want) && (!mc.device || d.id === mc.device));
   if (!devs.length) return { tool: 'maestro', toolVersion, status: 'BLOCKED', blocker: `no booted ${want || 'Android/iOS'} device (iOS: \`xcrun simctl boot <udid>\`; Android: \`emulator -avd <name> -no-window\`, list with \`emulator -list-avds\`)`, tests: [], findings: [] };
+  if (!want && !mc.device && new Set(devs.map((d) => d.platform)).size > 1) return { tool: 'maestro', toolVersion, status: 'BLOCKED', blocker: 'both an iOS simulator and an Android emulator are booted: set config.mobile.platform ("ios"|"android") or config.mobile.device', tests: [], findings: [] };
   const dev = devs[0], cat = dev.platform;
   const tests = [], findings = [], items = [], evDir = join(runDir, 'evidence', 'mobile');
   mkdirSync(evDir, { recursive: true });
