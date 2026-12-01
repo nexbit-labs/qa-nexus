@@ -68,7 +68,7 @@ export function analyze(d) {
   const sev = {}; for (const f of open) sev[f.severity || 'S4'] = (sev[f.severity || 'S4'] || 0) + 1;
   const blocked = [
     ...d.results.filter((r) => r.status === 'BLOCKED').map((r) => ({ what: r.adapter, why: r.blocker || 'blocked' })),
-    ...(d.state.tasks || []).filter((t) => t.status === 'BLOCKED').map((t) => ({ what: t.id, why: t.blocker || 'blocked' })),
+    ...(Array.isArray(d.state.tasks) ? d.state.tasks : []).filter((t) => t.status === 'BLOCKED').map((t) => ({ what: t.id, why: t.blocker || 'blocked' })),
     ...(d.inventory.unreachable || []).map((u) => ({ what: u.what, why: u.reason })),
   ];
   const executed = tests.filter((t) => EXEC.includes(t.status)).length;

@@ -20,7 +20,7 @@ async function boot(){O=await (await fetch('/api/overview')).json();$('#target')
  $('#run').innerHTML=O.runs.map(r=>`<option>${esc(r.runId)}</option>`).reverse().join('');$('#run').onchange=show;if(O.runs.length)show();else $('#m').innerHTML=sec('No runs','Run <code>qa-nexus run</code> first.');}
 async function show(){D=await (await fetch('/api/run/'+$('#run').value)).json();render();}
 function render(){
- const s=D.state,g=D.gate,tasks=s.tasks||[],cnt={};tasks.forEach(t=>cnt[t.status]=(cnt[t.status]||0)+1);
+ const s=D.state,g=D.gate,tasks=Array.isArray(s.tasks)?s.tasks:[],cnt={};tasks.forEach(t=>cnt[t.status]=(cnt[t.status]||0)+1);
  const cov=D.coverage.map(c=>[c.area,c.ran?`<div class="bar"><i style="width:${c.coverage}%"></i></div>${c.executed}/${c.discovered} = ${c.coverage}%`:'<b>NOT RUN</b>',c.BLOCKED,c.SKIPPED,c.NOT_TESTED]);
  const plat={};D.findings.forEach(f=>{const p=f.platform||'unspecified';plat[p]=(plat[p]||0)+1});
  const sevs=['S0','S1','S2','S3','S4'].map(k=>[k,D.severity[k]||0]);
