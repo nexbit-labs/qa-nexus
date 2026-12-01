@@ -9,11 +9,19 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { redact } from '../../orchestrator/redact.mjs';
+import { guardBrowserContext, targetOfRunDir } from '../../orchestrator/policy.mjs';
 
 export const authFile = (runDir, role) => join(runDir, 'auth', `${String(role).replace(/[^\w.-]/g, '_')}.json`);
 export const targetOf = (runDir, target) => resolve(target ?? join(runDir, '..', '..', '..'));
 export const slug = (s) => String(s).replace(/^\/+|\/+$/g, '').replace(/[^\w.-]+/g, '_') || 'index';
 export const readJson = (f, d = null) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
+
+/** New BrowserContext with the safety policy's route guard (host allowlist, redirects, mutation methods). */
+export async function guardedContext(browser, opts, { config = {}, runDir, target } = {}) {
+  const ctx = await browser.newContext(opts);
+  await guardBrowserContext(ctx, { config, target: target ?? targetOfRunDir(runDir) });
+  return ctx;
+}
 
 // Static routes only: dynamic segments need real ids we do not have.
 export function routesOf(runDir, config) {
@@ -60,11 +68,11 @@ export function cli(run) {
 
 /** Browser context for a role (reuse from other adapters). role null/'anonymous' -> fresh unauthenticated context.
  *  Throws if the role has no saved state (run auth first). */
-export async function contextFor(browser, role, runDir, opts = {}) {
-  if (!role || role === 'anonymous') return browser.newContext(opts);
+export async function contextFor(browser, role, runDir, opts = {}, config = {}) {
+  if (!role || role === 'anonymous') return guardedContext(browser, opts, { config, runDir });
   const f = authFile(runDir, role);
   if (!existsSync(f)) throw new Error(`no auth state for role "${role}" (auth adapter BLOCKED or not run)`);
-  return browser.newContext({ ...opts, storageState: f });
+  return guardedContext(browser, { ...opts, storageState: f }, { config, runDir });
 }
 
 export async function run({ runDir, baseUrl, target, config = {} }) {
@@ -81,7 +89,7 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
       const envs = (role.steps ?? []).map((s) => s.valueEnv).filter(Boolean);
       const missing = envs.filter((e) => !process.env[e]);
       if (missing.length) { tests.push({ id, itemId: null, category: 'auth', status: 'BLOCKED', durationMs: 0, message: `missing env: ${missing.join(', ')}` }); continue; }
-      const ctx = await browser.newContext({ baseURL: baseUrl }); const page = await ctx.newPage();
+      const ctx = await guardedContext(browser, { baseURL: baseUrl }, { config, runDir, target }); const page = await ctx.newPage();
       try {
         page.setDefaultTimeout(config.timeouts?.pageMs ?? 30000);
         await page.goto(role.loginUrl ?? '/login');

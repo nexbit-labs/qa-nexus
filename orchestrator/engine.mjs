@@ -1,5 +1,5 @@
 import { saveState } from './state.mjs';
-import { addTokens, budgetStatus } from './budget.mjs';
+import { addTokens, budgetStatus, reserve, reconcile } from './budget.mjs';
 
 const now = () => new Date().toISOString();
 const PASSED = new Set(['DONE']);
@@ -19,6 +19,7 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
     if (!runnable(t)) continue; // e.g. agent tasks: driven by Claude, left untouched
     if (t.status !== 'DONE' && t.status !== 'SKIPPED') Object.assign(t, { status: 'PENDING', blocker: null });
   }
+  if (state.budget) state.budget.reservedTokens = 0; // stale reservations from an interrupted run
   const persist = () => dir && saveState(dir, state);
   persist();
 
@@ -38,8 +39,12 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
             Object.assign(t, { status: 'BLOCKED', blocker: 'token budget exhausted (budgets.hardLimit)' });
             changed = true;
           } else if (active < concurrency && (t.deps ?? []).every((d) => PASSED.has(byId.get(d).status))) {
+            const est = t.kind === 'agent' ? budgets?.perAgentTokens ?? 0 : 0;
+            const rs = est ? reserve(state, budgets, est) : 'unlimited';
+            if (rs === 'wait') continue; // room may free when a running agent reconciles
+            if (rs === 'exhausted') { Object.assign(t, { status: 'BLOCKED', blocker: 'token budget exhausted (budgets.hardLimit)' }); changed = true; continue; }
             active++;
-            execute(t).then(() => { active--; pump(); }, reject);
+            execute(t, est).then(() => { active--; pump(); }, reject);
           }
         }
       }
@@ -51,7 +56,7 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
       }
     };
 
-    const execute = async (t) => {
+    const execute = async (t, est = 0) => {
       Object.assign(t, { status: 'RUNNING', startedAt: now(), finishedAt: null, durationMs: null });
       persist();
       const t0 = Date.now();
@@ -64,7 +69,8 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
             exec(t, ctl.signal),
             new Promise((_, rej) => ctl.signal.addEventListener('abort', () => rej(ctl.signal.reason))),
           ])) ?? {};
-          if (r.tokens) { t.tokens = (t.tokens ?? 0) + r.tokens; addTokens(state, r.tokens); }
+          if (r.tokens) t.tokens = (t.tokens ?? 0) + r.tokens;
+          if (est) { reconcile(state, est, r.tokens); est = 0; } else if (r.tokens) addTokens(state, r.tokens);
           Object.assign(t, { status: r.status === 'BLOCKED' ? 'BLOCKED' : 'DONE', output: r.output ?? t.output ?? null, blocker: r.blocker ?? null });
           break;
         } catch (e) {
@@ -73,6 +79,7 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
           clearTimeout(timer);
         }
       }
+      if (est) reconcile(state, est, 0); // failed/timed out: release the reservation
       Object.assign(t, { finishedAt: now(), durationMs: Date.now() - t0 });
     };
 

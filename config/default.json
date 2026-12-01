@@ -38,11 +38,27 @@
     "localhost",
     "127.0.0.1"
   ],
+  "allowMutations": [],
+  "rateLimit": {
+    "rps": 20,
+    "burst": 40
+  },
+  "authorize": {
+    "loadTest": false,
+    "activeSecurity": false
+  },
+  "ai": {
+    "dataPolicy": [],
+    "allowPaid": false
+  },
+  "policy": {
+    "strictSubresources": false
+  },
   "budgets": {
-    "maxRunTokens": null,
-    "perAgentTokens": 60000,
+    "maxRunTokens": 150000,
+    "perAgentTokens": 20000,
     "warnAtPct": 80,
-    "hardLimit": false
+    "hardLimit": true
   },
   "models": {
     "director": "opus",

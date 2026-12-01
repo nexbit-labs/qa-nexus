@@ -1,0 +1,317 @@
+{
+  "generatedAt": "2026-12-01T21:24:35.915Z",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3",
+    "node": "v24.14.1"
+  },
+  "runsPerApp": 3,
+  "profiles": [
+    "quick",
+    "ui"
+  ],
+  "install": {
+    "packMs": 262,
+    "installMs": 11867,
+    "installOk": true,
+    "tarballBytes": 198107
+  },
+  "apps": [
+    {
+      "app": "fixture",
+      "runs": 3,
+      "knownDefects": 10,
+      "detectionRate": {
+        "perRun": [
+          "10/10",
+          "10/10",
+          "10/10"
+        ],
+        "everyRun": 10,
+        "missed": []
+      },
+      "reproducibility": {
+        "unionFindings": 16,
+        "inEveryRun": 16,
+        "pct": 100,
+        "unstable": []
+      },
+      "unmatchedFindings": [
+        "axe: landmark-one-main - Document should have one main landmark",
+        "axe: region - All page content should be contained by landmarks",
+        "/ fails smoke in chromium (slow-3g)",
+        "/ fails smoke in chromium (online)"
+      ],
+      "coverageItemsPct": [
+        {
+          "quick": 24,
+          "ui": 24
+        },
+        {
+          "quick": 24,
+          "ui": 24
+        },
+        {
+          "quick": 24,
+          "ui": 24
+        }
+      ],
+      "itemsDiscovered": 1,
+      "gate": {
+        "quick": "NOT READY",
+        "ui": "INSUFFICIENT EVIDENCE"
+      },
+      "blocked": [],
+      "runTimeMs": {
+        "perRun": [
+          7181,
+          7103,
+          7313
+        ],
+        "mean": 7199,
+        "profiles": [
+          {
+            "quick": 2827,
+            "ui": 3747
+          },
+          {
+            "quick": 2826,
+            "ui": 3689
+          },
+          {
+            "quick": 3026,
+            "ui": 3702
+          }
+        ]
+      },
+      "aiTokens": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "app": "node-express-spa",
+      "runs": 3,
+      "knownDefects": 9,
+      "detectionRate": {
+        "perRun": [
+          "9/9",
+          "9/9",
+          "9/9"
+        ],
+        "everyRun": 9,
+        "missed": []
+      },
+      "reproducibility": {
+        "unionFindings": 17,
+        "inEveryRun": 17,
+        "pct": 100,
+        "unstable": []
+      },
+      "unmatchedFindings": [
+        "CVE-2026-4867 in [EMAIL]",
+        "CVE-2026-111181 in [EMAIL]",
+        "Broken link /admin (403)",
+        "CVE-2025-15284 in [EMAIL]",
+        "axe: landmark-one-main - Document should have one main landmark",
+        "axe: region - All page content should be contained by landmarks"
+      ],
+      "coverageItemsPct": [
+        {
+          "quick": 28,
+          "ui": 28
+        },
+        {
+          "quick": 28,
+          "ui": 28
+        },
+        {
+          "quick": 28,
+          "ui": 28
+        }
+      ],
+      "itemsDiscovered": 14,
+      "gate": {
+        "quick": "NOT READY",
+        "ui": "INSUFFICIENT EVIDENCE"
+      },
+      "blocked": [],
+      "runTimeMs": {
+        "perRun": [
+          7351,
+          7319,
+          7438
+        ],
+        "mean": 7369,
+        "profiles": [
+          {
+            "quick": 2985,
+            "ui": 3771
+          },
+          {
+            "quick": 2914,
+            "ui": 3810
+          },
+          {
+            "quick": 3088,
+            "ui": 3758
+          }
+        ]
+      },
+      "aiTokens": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "app": "python-fastapi",
+      "runs": 3,
+      "knownDefects": 9,
+      "detectionRate": {
+        "perRun": [
+          "9/9",
+          "9/9",
+          "9/9"
+        ],
+        "everyRun": 9,
+        "missed": []
+      },
+      "reproducibility": {
+        "unionFindings": 17,
+        "inEveryRun": 17,
+        "pct": 100,
+        "unstable": []
+      },
+      "unmatchedFindings": [
+        "axe: label - Form elements must have labels",
+        "CVE-2025-62727 in [EMAIL]",
+        "axe: html-has-lang - <html> element must have a lang attribute",
+        "axe: document-title - Documents must have <title> element to aid in navigation",
+        "axe: landmark-one-main - Document should have one main landmark",
+        "axe: page-has-heading-one - Page should contain a level-one heading",
+        "axe: region - All page content should be contained by landmarks"
+      ],
+      "coverageItemsPct": [
+        {
+          "quick": 25,
+          "ui": 25
+        },
+        {
+          "quick": 25,
+          "ui": 25
+        },
+        {
+          "quick": 25,
+          "ui": 25
+        }
+      ],
+      "itemsDiscovered": 9,
+      "gate": {
+        "quick": "NOT READY",
+        "ui": "INSUFFICIENT EVIDENCE"
+      },
+      "blocked": [],
+      "runTimeMs": {
+        "perRun": [
+          7618,
+          7953,
+          8086
+        ],
+        "mean": 7886,
+        "profiles": [
+          {
+            "quick": 2931,
+            "ui": 4068
+          },
+          {
+            "quick": 3228,
+            "ui": 4101
+          },
+          {
+            "quick": 3167,
+            "ui": 4215
+          }
+        ]
+      },
+      "aiTokens": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "app": "static-spa",
+      "runs": 3,
+      "knownDefects": 7,
+      "detectionRate": {
+        "perRun": [
+          "7/7",
+          "7/7",
+          "7/7"
+        ],
+        "everyRun": 7,
+        "missed": []
+      },
+      "reproducibility": {
+        "unionFindings": 10,
+        "inEveryRun": 10,
+        "pct": 100,
+        "unstable": []
+      },
+      "unmatchedFindings": [
+        "/pricing fails smoke in chromium (slow-3g)",
+        "/pricing fails smoke in chromium (online)"
+      ],
+      "coverageItemsPct": [
+        {
+          "quick": 42,
+          "ui": 42
+        },
+        {
+          "quick": 42,
+          "ui": 42
+        },
+        {
+          "quick": 42,
+          "ui": 42
+        }
+      ],
+      "itemsDiscovered": 5,
+      "gate": {
+        "quick": "INSUFFICIENT EVIDENCE",
+        "ui": "INSUFFICIENT EVIDENCE"
+      },
+      "blocked": [],
+      "runTimeMs": {
+        "perRun": [
+          9987,
+          9842,
+          9806
+        ],
+        "mean": 9878,
+        "profiles": [
+          {
+            "quick": 2676,
+            "ui": 6726
+          },
+          {
+            "quick": 2570,
+            "ui": 6677
+          },
+          {
+            "quick": 2600,
+            "ui": 6615
+          }
+        ]
+      },
+      "aiTokens": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}
