@@ -1,5 +1,21 @@
 # Quick start
 
+## Fastest path: the CLI (about 2 minutes plus a one-time browser download)
+
+Needs only Node 20+. No repo, plugin or API key required.
+
+```bash
+npm i -g qa-nexus
+qa-nexus doctor --fix --profile smoke     # downloads the Chromium build; checks what `smoke` needs
+qa-nexus test http://localhost:3000 --profile smoke --yes
+```
+
+`qa-nexus test <target>` accepts a URL, a local repo path, a GitHub URL, an OpenAPI/contracts `.json`, an `.apk`/`.app` or a Maestro flows directory. It asks only for what is missing (remote hosts need `--authorize-host <host>`; `--yes`/`--ci` never prompt). It never starts your app unless you add `--start`. Details and every target type: [ONBOARDING.md](ONBOARDING.md). Pick depth with `--profile smoke|quick|standard|deep|...`: [PROFILES.md](PROFILES.md).
+
+Reports are written to `<target>/.qa-nexus/runs/<id>/reports/` (for URL, API, mobile and GitHub targets the target is a temp directory; the run summary prints its path).
+
+## With Claude Code (plugin)
+
 Prerequisite: [installed plugin](INSTALLATION.md). Open Claude Code in the app repo you want to audit.
 
 1. **Set up** (creates `<repo>/.qa-nexus/config.json`, git-ignored):
@@ -18,7 +34,7 @@ Prerequisite: [installed plugin](INSTALLATION.md). Open Claude Code in the app r
 
 ## Try it on the fixture
 
-The adapters branch includes a small fixture app with 10 known defects (`tests/fixtures/app/KNOWN_DEFECTS.md`); `npm run fixture` starts it. Use it to see real findings before auditing your own app.
+The repository (not the npm package) has a small fixture app with 10 known defects (`tests/fixtures/app/KNOWN_DEFECTS.md`); `PORT=4599 node tests/fixtures/app/server.mjs` starts it, then `qa-nexus test tests/fixtures/app --base-url http://localhost:4599 --profile smoke`. Use it to see real findings before auditing your own app.
 
 ## Examples
 

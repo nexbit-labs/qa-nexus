@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QA Nexus profile (config.profiles.<name>)",
+  "description": "A custom profile. Set `extends` to start from a built-in (smoke, quick, standard, deep, enterprise, diff, security, visual, mobile, api, perf); unset fields come from it.",
+  "type": "object",
+  "properties": {
+    "extends": { "type": "string" },
+    "description": { "type": "string" },
+    "adapters": { "oneOf": [{ "const": "*" }, { "type": "array", "items": { "type": "string", "pattern": "^[a-z]+\\.[\\w-]+$" } }] },
+    "agents": { "oneOf": [{ "enum": ["derived", "all", "none"] }, { "type": "array", "items": { "type": "string" } }] },
+    "optionalAgents": { "enum": ["always", "capability", "never"], "description": "qa-31..38: always (deep/enterprise), only with their capability, or never" },
+    "timeLimitMin": { "type": "integer", "minimum": 1, "description": "caps each adapter's timeout" },
+    "concurrency": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "coverage": { "type": "object", "properties": { "minItemsPct": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "gate check: % of inventory items exercised" } } },
+    "safety": {
+      "type": "object",
+      "properties": { "mutations": { "type": "boolean" }, "loadTest": { "type": "boolean" }, "activeSecurity": { "type": "boolean" } },
+      "description": "all false by default; loadTest still needs config.allowLoadTest and a local host"
+    },
+    "tokenBudget": { "type": "integer", "minimum": 0, "description": "default budgets.maxRunTokens (0 = none)" },
+    "gate": { "type": "object", "description": "overrides for config.gate" }
+  },
+  "additionalProperties": false
+}
