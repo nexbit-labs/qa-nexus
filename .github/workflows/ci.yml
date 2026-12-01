@@ -9,24 +9,82 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04]
         node: [20, 22, 24]
+        include:
+          - { os: macos-latest, node: 22 }
+          - { os: windows-latest, node: 22 }
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false }
-      - uses: actions/setup-node@v4.1.0
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with: { node-version: "${{ matrix.node }}" }
-      - run: npm ci --no-audit --no-fund --omit=optional
-      - run: npm test
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium for the browser adapters
+        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium webkit
+      - run: npm run test:unit
       - run: npm run test:smoke
-      - name: Pack dry run
-        run: npm pack --dry-run
-      - name: Validate Claude Code plugin (skipped when the CLI is absent)
+      # integration spawns fixture servers and full runs; ubuntu is the reference platform
+      - if: runner.os == 'Linux'
+        run: npm run test:integration
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund --omit=optional
+      - name: npm audit (production deps)
+        run: npm audit --omit=dev
+      - name: Validate Claude Code plugin
         run: |
-          if command -v claude >/dev/null 2>&1; then claude plugin validate .; else echo "claude CLI not installed, skipped"; fi
+          if npm i -g @anthropic-ai/claude-code@2.1.333 >/dev/null 2>&1; then claude plugin validate .; else echo "::notice::claude CLI could not be installed, plugin validation skipped"; fi
+      - name: npm pack
+        run: |
+          npm pack --dry-run
+          npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Clean install from the tarball + SDK import
+        run: |
+          mkdir "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
+          npm init -y >/dev/null
+          npm i --omit=optional --no-audit --no-fund "$RUNNER_TEMP"/qa-nexus-*.tgz
+          node -e "import('qa-nexus').then((m) => { if (!Object.keys(m).length) process.exit(1); console.log('sdk exports:', Object.keys(m).join(', ')); })"
+          npx qa-nexus doctor --target .
+      - name: Dashboard start + curl
+        run: |
+          cd "$RUNNER_TEMP/consumer"
+          npx qa-nexus dashboard --target . --port 4611 > dash.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:4611/api/overview && echo && exit 0; sleep 1; done
+          cat dash.log; exit 1
+      - name: SBOM (CycloneDX)
+        run: npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --omit dev --ignore-npm-errors --output-format JSON --output-file sbom.cdx.json
+      - uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with: { name: sbom-cyclonedx, path: sbom.cdx.json }
+
+  gate-enforcement:
+    # A NOT READY gate.json must fail the enforcement step used by qa-release-gate; READY must pass.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with: { node-version: 22 }
+      - run: |
+          node scripts/enforce-gate.mjs tests/fixtures/gate/ready.json
+          if node scripts/enforce-gate.mjs tests/fixtures/gate/not-ready.json; then echo "::error::NOT READY gate did not fail"; exit 1; fi
+          echo "NOT READY correctly failed the gate"

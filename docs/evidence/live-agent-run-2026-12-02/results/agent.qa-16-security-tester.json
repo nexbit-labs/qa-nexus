@@ -1,0 +1,55 @@
+{
+  "adapter": "agent.qa-16",
+  "tool": "curl+static-review",
+  "toolVersion": null,
+  "status": "FAILED",
+  "blocker": null,
+  "startedAt": "2026-12-01T20:39:23.000Z",
+  "durationMs": 0,
+  "tests": [
+    {"id":"qa16.headers.csp","itemId":null,"category":"security","status":"FAILED","durationMs":0,"message":"No Content-Security-Policy on /, /signup, /missing"},
+    {"id":"qa16.headers.xfo","itemId":null,"category":"security","status":"FAILED","durationMs":0,"message":"No X-Frame-Options or CSP frame-ancestors"},
+    {"id":"qa16.headers.nosniff","itemId":null,"category":"security","status":"FAILED","durationMs":0,"message":"No X-Content-Type-Options: nosniff on HTML or JSON responses"},
+    {"id":"qa16.headers.hsts","itemId":null,"category":"security","status":"SKIPPED","durationMs":0,"message":"N/A: app served over plain http on localhost"},
+    {"id":"qa16.cookies.flags","itemId":null,"category":"security","status":"SKIPPED","durationMs":0,"message":"N/A: no Set-Cookie issued by any route"},
+    {"id":"qa16.xss.reflected","itemId":null,"category":"security","status":"PASSED","durationMs":0,"message":"Canary qa16canary in ?q= not reflected (0 occurrences); server.mjs:21-30 never echoes request input; all HTML is static"},
+    {"id":"qa16.authz.api-admin","itemId":null,"category":"security","status":"PASSED","durationMs":0,"message":"Re-confirmed existing finding fp 47889ba31e3328f2b96208f09450d91393bf9138 (GET /api/admin 200 unauthenticated, server.mjs:26); not duplicated"},
+    {"id":"qa16.csrf.signup","itemId":null,"category":"security","status":"FAILED","durationMs":0,"message":"POST /api/signup form has no CSRF token; handler accepts any request (server.mjs:17,29)"},
+    {"id":"qa16.adapter.trivy","itemId":null,"category":"security","status":"BLOCKED","durationMs":0,"message":"Dependency audit not available: security.trivy BLOCKED (output file ENOENT); not re-run"}
+  ],
+  "findings": [
+    {
+      "id": null, "classification": "CONFIRMED_DEFECT", "severity": "S3", "priority": "P2", "confidence": 0.95,
+      "verification": "UNVERIFIED", "route": "/", "feature": "security-headers", "platform": "web", "role": null, "preconditions": null,
+      "steps": ["curl -I http://localhost:4599/ (also /signup, /missing, /api/*)"],
+      "expected": "Content-Security-Policy, X-Frame-Options (or frame-ancestors) and X-Content-Type-Options: nosniff present",
+      "actual": "Only content-type, Date, Connection, Keep-Alive, Transfer-Encoding returned",
+      "evidence": ["evidence/qa16-headers-root.txt", "evidence/qa16-headers-signup.txt"],
+      "sourceFiles": ["tests/fixtures/app/server.mjs:19", "tests/fixtures/app/server.mjs:23", "tests/fixtures/app/server.mjs:30"],
+      "rootCause": "res.writeHead sets only content-type; no security header middleware",
+      "impact": "No defense-in-depth against XSS/content injection, clickjacking of the signup form, MIME sniffing",
+      "remediation": "Set CSP (default-src 'self'; frame-ancestors 'none'), X-Frame-Options: DENY, X-Content-Type-Options: nosniff on all responses",
+      "verifiedBy": null, "duplicates": [], "status": "OPEN",
+      "description": "CWE-693 (Protection Mechanism Failure) / CWE-1021 (clickjacking). OWASP A05:2021 Security Misconfiguration. HSTS N/A on http.",
+      "title": "Missing security headers (CSP, X-Frame-Options, nosniff) on all responses",
+      "category": "security", "fingerprint": null, "reportedBy": "qa-16"
+    },
+    {
+      "id": null, "classification": "CONFIRMED_DEFECT", "severity": "S3", "priority": "P2", "confidence": 0.8,
+      "verification": "UNVERIFIED", "route": "/api/signup", "feature": "signup", "platform": "web", "role": null, "preconditions": null,
+      "steps": ["GET /signup and inspect form", "Note no CSRF token field; POST handler at server.mjs:29 performs no token/Origin check"],
+      "expected": "State-changing POST requires CSRF token or Origin/SameSite check",
+      "actual": "Form has only email field; handler returns 200 {ok:true} for any POST (static review, no POST sent)",
+      "evidence": ["evidence/qa16-headers-signup.txt"],
+      "sourceFiles": ["tests/fixtures/app/server.mjs:17", "tests/fixtures/app/server.mjs:29"],
+      "rootCause": "No CSRF protection or Origin validation on /api/signup",
+      "impact": "Cross-site forms can create accounts on a victim's behalf; impact low while no session exists",
+      "remediation": "Add CSRF token (or verify Origin header) and validate email server-side",
+      "verifiedBy": null, "duplicates": [], "status": "OPEN",
+      "description": "CWE-352 Cross-Site Request Forgery. OWASP A01:2021. Missing server-side email validation (CWE-20) is a related functional item, left to functional testers.",
+      "title": "POST /api/signup has no CSRF protection",
+      "category": "security", "fingerprint": null, "reportedBy": "qa-16"
+    }
+  ],
+  "references": ["47889ba31e3328f2b96208f09450d91393bf9138 (existing S1 /api/admin unauthenticated, CWE-306, OWASP A01; re-verified live 200 {secret:<redacted>,users:<n>})"]
+}

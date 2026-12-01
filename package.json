@@ -52,8 +52,10 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "test": "node --test 'tests/unit/*.test.mjs' 'tests/integration/*.test.mjs'",
-    "test:smoke": "node --test 'tests/smoke/*.test.mjs'",
+    "test": "node scripts/test.mjs unit integration",
+    "test:unit": "node scripts/test.mjs unit",
+    "test:integration": "node scripts/test.mjs integration",
+    "test:smoke": "node scripts/test.mjs smoke",
     "fixture": "node tests/fixtures/app/server.mjs",
     "dashboard": "node bin/qa-nexus.mjs dashboard"
   },

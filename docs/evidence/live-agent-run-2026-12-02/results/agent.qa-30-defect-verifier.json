@@ -1,0 +1,300 @@
+{
+  "adapter": "agent.qa-30",
+  "tests": [
+    {
+      "id": "verify.4589bb66",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: axe: label - Form elements must have labels (S1, web.crawl)",
+      "fingerprint": "4589bb661adc9d4877ca26856faf562a8cb62a7f",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.47889ba3",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: GET /api/admin: accessible without authentication (S1, api.contract)",
+      "fingerprint": "47889ba31e3328f2b96208f09450d91393bf9138",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.e0267ab2",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: axe: image-alt - Images must have alternative text (S1, web.crawl)",
+      "fingerprint": "e0267ab2936fb93cbe3827e120dd149c9ef8cef2",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.0c8f295b",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: Broken link /missing (404) (S2, web.crawl)",
+      "fingerprint": "0c8f295b22e649a7c97d7f220937278f3a317939",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.43954a6c",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: POST /api/signup: unexpected status (S2, api.contract)",
+      "fingerprint": "43954a6c57c8d05307a9f979915e22a9f836f7c5",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.4cfdb76c",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: POST /api/signup accepts empty object and wrong-typed email (S2, qa-14)",
+      "fingerprint": "4cfdb76caf43f6ecca3cf43fd5dd73c11ffc2844",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.84e2ae25",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: Horizontal overflow at 320px (S2, web.crawl)",
+      "fingerprint": "84e2ae25d3c135abac67067f7beed065cd921053",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.b485b6e0",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: POST /api/signup accepts malformed JSON with 200 (S2, qa-14)",
+      "fingerprint": "b485b6e0a2fb808b30ac8075b4bedcc177572001",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.d0bf04e0",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: Signup API accepts invalid, empty and missing email (S2, qa-05)",
+      "fingerprint": "d0bf04e01e44a3bd8e8ff9e6062f33b9764d8664",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.d941b02c",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: Duplicate signup not detected (double submit) (S2, qa-05)",
+      "fingerprint": "d941b02c2dc265f5b643393c2f93af156f362d5c",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.df24cf0d",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: GET /api/users: missing keys name (S2, api.contract)",
+      "fingerprint": "df24cf0d944def38f306a0eca957b434910ba5d3",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.eae05b19",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: Signup API accepts 5000-char email with no length limit (S3, qa-05)",
+      "fingerprint": "eae05b19dbfc5380af91f4126e7fbe0e4e6c565a",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    },
+    {
+      "id": "verify.7fd3a803",
+      "category": "regression",
+      "status": "PASSED",
+      "message": "Reproduced: Signup API accepts unicode/emoji local-part without normalization or validation (S4, qa-05)",
+      "fingerprint": "7fd3a8034d0892303b33dc50d403b0543a1efe35",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "reportedBy": "qa-30",
+      "evidence": [
+        "Request: POST /api/signup body {} and {\"email\":123}\nResponse: 200 {\"ok\":true}",
+        "evidence/qa30-repro.txt"
+      ],
+      "steps": [
+        "POST body {}",
+        "POST body {\"email\":123}"
+      ],
+      "sourceFiles": [],
+      "duplicates": [
+        "43954a6c57c8d05307a9f979915e22a9f836f7c5"
+      ],
+      "status": "OPEN",
+      "verification": "VERIFIED",
+      "id": null,
+      "classification": "DUPLICATE",
+      "severity": "S2",
+      "priority": "P1",
+      "confidence": 0.9,
+      "route": "/api/signup",
+      "feature": "contract",
+      "platform": "api",
+      "role": null,
+      "preconditions": null,
+      "expected": "HTTP 400/422 with field errors",
+      "actual": "HTTP 200 {\"ok\":true} for both",
+      "rootCause": "POST /api/signup handler returns 200 {ok:true} without parsing or validating the body",
+      "impact": null,
+      "remediation": null,
+      "verifiedBy": "qa-30-defect-verifier",
+      "description": "Duplicate of 43954a6c57c8d05307a9f979915e22a9f836f7c5 (same root cause)",
+      "title": "POST /api/signup accepts empty object and wrong-typed email",
+      "category": "regression",
+      "fingerprint": "4cfdb76caf43f6ecca3cf43fd5dd73c11ffc2844"
+    },
+    {
+      "reportedBy": "qa-30",
+      "evidence": [
+        "Request: POST /api/signup content-type: application/json  body: {bad json\nResponse: 200 application/json {\"ok\":true}",
+        "evidence/qa30-repro.txt"
+      ],
+      "steps": [
+        "POST /api/signup body {bad json"
+      ],
+      "sourceFiles": [],
+      "duplicates": [
+        "43954a6c57c8d05307a9f979915e22a9f836f7c5"
+      ],
+      "status": "OPEN",
+      "verification": "VERIFIED",
+      "id": null,
+      "classification": "DUPLICATE",
+      "severity": "S2",
+      "priority": "P1",
+      "confidence": 0.9,
+      "route": "/api/signup",
+      "feature": "contract",
+      "platform": "api",
+      "role": null,
+      "preconditions": null,
+      "expected": "HTTP 400 JSON error",
+      "actual": "HTTP 200 {\"ok\":true}",
+      "rootCause": "POST /api/signup handler returns 200 {ok:true} without parsing or validating the body",
+      "impact": null,
+      "remediation": null,
+      "verifiedBy": "qa-30-defect-verifier",
+      "description": "Duplicate of 43954a6c57c8d05307a9f979915e22a9f836f7c5 (same root cause)",
+      "title": "POST /api/signup accepts malformed JSON with 200",
+      "category": "regression",
+      "fingerprint": "b485b6e0a2fb808b30ac8075b4bedcc177572001"
+    },
+    {
+      "reportedBy": "qa-30",
+      "evidence": [
+        "evidence/qa05-signup.txt",
+        "evidence/qa30-repro.txt"
+      ],
+      "steps": [
+        "POST http://localhost:4599/api/signup with Content-Type application/json",
+        "Body: {\"email\":\"notanemail\"} ; {\"email\":\"\"} ; {}"
+      ],
+      "sourceFiles": [],
+      "duplicates": [
+        "43954a6c57c8d05307a9f979915e22a9f836f7c5"
+      ],
+      "status": "OPEN",
+      "verification": "VERIFIED",
+      "id": null,
+      "title": "Signup API accepts invalid, empty and missing email",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S2",
+      "priority": "P2",
+      "confidence": "high",
+      "expected": "400/422 with a validation error",
+      "actual": "200 {\"ok\":true}; no server-side validation (form input is type=text, no client validation either)",
+      "fingerprint": "d0bf04e01e44a3bd8e8ff9e6062f33b9764d8664",
+      "verifiedBy": "qa-30-defect-verifier",
+      "rootCause": "POST /api/signup handler returns 200 {ok:true} without parsing or validating the body",
+      "description": "Duplicate of 43954a6c57c8d05307a9f979915e22a9f836f7c5 (same root cause)"
+    },
+    {
+      "reportedBy": "qa-30",
+      "evidence": [
+        "evidence/qa05-signup.txt",
+        "evidence/qa30-repro.txt"
+      ],
+      "steps": [
+        "POST http://localhost:4599/api/signup with Content-Type application/json",
+        "Body: {\"email\":\"<5000 A chars>@x.com\"}"
+      ],
+      "sourceFiles": [],
+      "duplicates": [
+        "43954a6c57c8d05307a9f979915e22a9f836f7c5"
+      ],
+      "status": "OPEN",
+      "verification": "VERIFIED",
+      "id": null,
+      "title": "Signup API accepts 5000-char email with no length limit",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S3",
+      "priority": "P3",
+      "confidence": "high",
+      "expected": "Rejected (email max 254 chars)",
+      "actual": "200 {\"ok\":true}",
+      "fingerprint": "eae05b19dbfc5380af91f4126e7fbe0e4e6c565a",
+      "verifiedBy": "qa-30-defect-verifier",
+      "rootCause": "POST /api/signup handler returns 200 {ok:true} without parsing or validating the body",
+      "description": "Duplicate of 43954a6c57c8d05307a9f979915e22a9f836f7c5 (same root cause)"
+    },
+    {
+      "reportedBy": "qa-30",
+      "evidence": [
+        "evidence/qa05-signup.txt",
+        "evidence/qa30-repro.txt"
+      ],
+      "steps": [
+        "POST http://localhost:4599/api/signup with Content-Type application/json",
+        "Body: {\"email\":\"😀@x.com\"}"
+      ],
+      "sourceFiles": [],
+      "duplicates": [
+        "43954a6c57c8d05307a9f979915e22a9f836f7c5"
+      ],
+      "status": "OPEN",
+      "verification": "VERIFIED",
+      "id": null,
+      "title": "Signup API accepts unicode/emoji local-part without normalization or validation",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S4",
+      "priority": "P4",
+      "confidence": "high",
+      "expected": "Valid email check rejects or explicitly supports EAI",
+      "actual": "200 {\"ok\":true}",
+      "fingerprint": "7fd3a8034d0892303b33dc50d403b0543a1efe35",
+      "verifiedBy": "qa-30-defect-verifier",
+      "rootCause": "POST /api/signup handler returns 200 {ok:true} without parsing or validating the body",
+      "description": "Duplicate of 43954a6c57c8d05307a9f979915e22a9f836f7c5 (same root cause)"
+    }
+  ]
+}

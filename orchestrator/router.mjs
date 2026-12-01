@@ -14,6 +14,7 @@ const ADAPTERS = {
   'web.matrix': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
   'web.rbac': { platforms: ['web'], needsUrl: true, deps: ['web.auth'], when: (c) => (c.config.roles?.length && c.config.rbac ? null : 'needs config.roles and config.rbac') },
   'web.gen-regression': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
+  'web.run-regression': { platforms: ['web'], needsUrl: true, deps: ['web.gen-regression'] },
   'api.contract': { platforms: ['api', 'web'] },
   'security.static': {},
   'performance.lighthouse': { platforms: ['web'], needsUrl: true },

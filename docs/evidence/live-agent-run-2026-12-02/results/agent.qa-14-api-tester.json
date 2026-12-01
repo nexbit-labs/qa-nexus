@@ -1,0 +1,174 @@
+{
+ "adapter": "agent.qa-14",
+ "tests": [
+  {
+   "id": "api.probe.validation",
+   "category": "api",
+   "status": "FAILED",
+   "message": "5 probes"
+  }
+ ],
+ "findings": [
+  {
+   "id": null,
+   "classification": "CONFIRMED_DEFECT",
+   "severity": "S2",
+   "priority": "P1",
+   "confidence": 0.9,
+   "verification": "UNVERIFIED",
+   "route": "/api/signup",
+   "feature": "contract",
+   "platform": "api",
+   "role": null,
+   "preconditions": null,
+   "steps": [
+    "POST /api/signup body {bad json"
+   ],
+   "expected": "HTTP 400 JSON error",
+   "actual": "HTTP 200 {\"ok\":true}",
+   "evidence": [
+    "Request: POST /api/signup content-type: application/json  body: {bad json\nResponse: 200 application/json {\"ok\":true}"
+   ],
+   "sourceFiles": [],
+   "rootCause": null,
+   "impact": null,
+   "remediation": null,
+   "verifiedBy": null,
+   "duplicates": [],
+   "status": "OPEN",
+   "description": "",
+   "title": "POST /api/signup accepts malformed JSON with 200",
+   "category": "api",
+   "reportedBy": "qa-14"
+  },
+  {
+   "id": null,
+   "classification": "CONFIRMED_DEFECT",
+   "severity": "S2",
+   "priority": "P1",
+   "confidence": 0.9,
+   "verification": "UNVERIFIED",
+   "route": "/api/signup",
+   "feature": "contract",
+   "platform": "api",
+   "role": null,
+   "preconditions": null,
+   "steps": [
+    "POST body {}",
+    "POST body {\"email\":123}"
+   ],
+   "expected": "HTTP 400/422 with field errors",
+   "actual": "HTTP 200 {\"ok\":true} for both",
+   "evidence": [
+    "Request: POST /api/signup body {} and {\"email\":123}\nResponse: 200 {\"ok\":true}"
+   ],
+   "sourceFiles": [],
+   "rootCause": null,
+   "impact": null,
+   "remediation": null,
+   "verifiedBy": null,
+   "duplicates": [],
+   "status": "OPEN",
+   "description": "",
+   "title": "POST /api/signup accepts empty object and wrong-typed email",
+   "category": "api",
+   "reportedBy": "qa-14"
+  },
+  {
+   "id": null,
+   "classification": "CONFIRMED_DEFECT",
+   "severity": "S3",
+   "priority": "P2",
+   "confidence": 0.9,
+   "verification": "UNVERIFIED",
+   "route": "/api/health",
+   "feature": "contract",
+   "platform": "api",
+   "role": null,
+   "preconditions": null,
+   "steps": [
+    "DELETE /api/health"
+   ],
+   "expected": "HTTP 405 with Allow header",
+   "actual": "HTTP 200 {\"status\":\"ok\"}",
+   "evidence": [
+    "Request: DELETE /api/health\nResponse: 200 application/json {\"status\":\"ok\"}"
+   ],
+   "sourceFiles": [],
+   "rootCause": null,
+   "impact": null,
+   "remediation": null,
+   "verifiedBy": null,
+   "duplicates": [],
+   "status": "OPEN",
+   "description": "",
+   "title": "DELETE /api/health succeeds; no method enforcement",
+   "category": "api",
+   "reportedBy": "qa-14"
+  },
+  {
+   "id": null,
+   "classification": "CONFIRMED_DEFECT",
+   "severity": "S3",
+   "priority": "P2",
+   "confidence": 0.9,
+   "verification": "UNVERIFIED",
+   "route": "/api/signup",
+   "feature": "contract",
+   "platform": "api",
+   "role": null,
+   "preconditions": null,
+   "steps": [
+    "GET /api/signup"
+   ],
+   "expected": "405 application/json with Allow: POST",
+   "actual": "404 text/html page",
+   "evidence": [
+    "Request: GET /api/signup\nResponse: 404 content-type: text/html <h1>Not found</h1>"
+   ],
+   "sourceFiles": [],
+   "rootCause": null,
+   "impact": null,
+   "remediation": null,
+   "verifiedBy": null,
+   "duplicates": [],
+   "status": "OPEN",
+   "description": "",
+   "title": "GET on POST-only /api/signup returns 404 HTML, not 405 JSON",
+   "category": "api",
+   "reportedBy": "qa-14"
+  },
+  {
+   "id": null,
+   "classification": "CONFIRMED_DEFECT",
+   "severity": "S3",
+   "priority": "P2",
+   "confidence": 0.9,
+   "verification": "UNVERIFIED",
+   "route": "/api/nope",
+   "feature": "contract",
+   "platform": "api",
+   "role": null,
+   "preconditions": null,
+   "steps": [
+    "GET /api/nope"
+   ],
+   "expected": "application/json error body",
+   "actual": "Response header: content-type: text/html",
+   "evidence": [
+    "Request: GET /api/nope\nResponse: content-type: text/html"
+   ],
+   "sourceFiles": [],
+   "rootCause": null,
+   "impact": null,
+   "remediation": null,
+   "verifiedBy": null,
+   "duplicates": [],
+   "status": "OPEN",
+   "description": "",
+   "title": "Unknown /api/* routes return HTML 404, not JSON error",
+   "category": "api",
+   "reportedBy": "qa-14"
+  }
+ ]
+}
