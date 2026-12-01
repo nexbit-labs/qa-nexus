@@ -37,6 +37,7 @@
     "adapters/",
     "dashboard/",
     "config/",
+    "schemas/",
     "sdk/",
     "hooks/",
     "agents/",
