@@ -36,3 +36,8 @@ Plugins already present: superpowers, gstack (skills), frontend-design, code-rev
 - `orchestrator/engine.mjs` `runTasks(tasks, {concurrency=4, retries=2, timeoutMs=60s, statePath})`: tasks `{id, deps, run(signal)}`; timeout aborts the signal; failed/skipped deps cascade to `skipped`; cycles marked skipped; resume reruns everything not `done`.
 - Test: `node --test tests/unit/engine.test.mjs` (4/4).
 - Next: T2 (discover) and T5 (agents/commands) only need T0; T3/T4 need T1.
+
+## Status 2026-12-02 (lead)
+DONE and merged on main: T1 core, T2 discovery, T3 adapters + fixture, T4 defects/coverage/gate/reports, T5 plugin (31 agents, 21 commands, 3 skills, guard hook, MCP), T6 tests (56 pass), T7 dashboard, T8 CI workflows (not yet run on GitHub), T9 docs, T10 plugin installed (user scope) + docs/VERIFICATION_REPORT.md.
+IN PROGRESS: branch claude/web-gaps-* (web.auth, web.visual, web.matrix, web.rbac, web.gen-regression).
+NOT VERIFIED: agents in a live session (`/qa-nexus:qa-doctor`), CI run on GitHub, first real target (Nivasto).
