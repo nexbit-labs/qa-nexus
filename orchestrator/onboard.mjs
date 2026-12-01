@@ -82,7 +82,7 @@ export function analyzeRepo(dir) {
     if (!existsSync(join(d, 'package.json'))) continue;
     const h = detectHints(d);
     if (!h.baseUrl && !h.startCommand) continue; // a library, not a service
-    const rel = d === dir ? '.' : d.slice(dir.length + 1);
+    const rel = d === dir ? '.' : d.slice(dir.length + 1).replace(/\\/g, '/'); // posix in printed commands: works in sh, cmd and PowerShell
     const svc = { name: d === dir ? basename(dir) : basename(d), dir: rel, port: h.hints[0]?.port ?? null, baseUrl: h.baseUrl, startCommand: h.startCommand ? (rel === '.' ? h.startCommand : `cd ${rel} && ${h.startCommand}`) : null, source: 'package.json' };
     if (!compose || !services.some((s) => s.name === svc.name)) add(svc);
   }
