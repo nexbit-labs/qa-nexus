@@ -35,7 +35,7 @@ test('router: ids, skips, auth deps, k6 guard, agents', () => {
   assert.match(by['agent.qa-20-android-tester'].blocker, /not applicable/);
   assert.match(by['agent.qa-07-ui-design-auditor'].blocker, /need Claude/);
   assert.ok(by['agent.qa-director'].deps.includes('agent.qa-30-defect-verifier'));
-  assert.equal(Object.values(by).filter((t) => t.kind === 'agent').length, 31);
+  assert.equal(Object.values(by).filter((t) => t.kind === 'agent').length, 39); // 29 + qa-31..38 + verifier + director
 
   const remote = Object.fromEntries(planTasks('full', { ...ctx, baseUrl: 'https://staging.example.com', config: { allowLoadTest: true } }).map((x) => [x.id, x]));
   assert.match(remote['performance.k6'].blocker, /local host/);
