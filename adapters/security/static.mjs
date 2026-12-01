@@ -1,0 +1,38 @@
+import { define, finding, test, sh, redact, join } from '../lib.mjs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+
+const SEV = { CRITICAL: 'S0', HIGH: 'S1', ERROR: 'S1', MEDIUM: 'S2', WARNING: 'S2', LOW: 'S3', INFO: 'S4', UNKNOWN: 'S3' };
+const fnd = (o) => finding({ category: 'security', platform: 'web', confidence: 0.7, ...o });
+
+export const run = define('security.static', async ({ target, config }) => {
+  if (!target) return { tool: 'semgrep+trivy+gitleaks', status: 'SKIPPED', blocker: 'no --target', tests: [], findings: [] };
+  const tmp = mkdtempSync(join(tmpdir(), 'qa-sec-')), tests = [], findings = [], miss = [], tools = [];
+  const step = (name, r, parse) => {
+    if (r.missing) { miss.push(`${name} (${name === 'semgrep' ? 'pip install semgrep' : name === 'trivy' ? 'brew install trivy' : 'brew install gitleaks'})`); tests.push(test(`security.${name}`, 'security', 'BLOCKED', 'not installed')); return; }
+    tools.push(name);
+    let n = 0; try { for (const f of parse()) { findings.push(f); n++; } } catch (e) { tests.push(test(`security.${name}`, 'security', 'BLOCKED', 'parse error: ' + e.message)); return; }
+    tests.push(test(`security.${name}`, 'security', n ? 'FAILED' : 'PASSED', `${n} issues`));
+  };
+  const sgOut = join(tmp, 'sg.json'), trOut = join(tmp, 'tr.json'), glOut = join(tmp, 'gl.json');
+  const [sg, tr, gl] = await Promise.all([
+    sh('semgrep', ['scan', '--config', config.semgrepConfig || 'p/default', '--json', '--quiet', '--metrics=off', '-o', sgOut, target]),
+    sh('trivy', ['fs', '--quiet', '--format', 'json', '-o', trOut, '--scanners', 'vuln,misconfig', target]),
+    sh('gitleaks', ['dir', target, '--report-format', 'json', '--report-path', glOut, '--no-banner', '--redact', '--exit-code', '0']),
+  ]);
+  const rd = (f) => JSON.parse(readFileSync(f, 'utf8') || 'null');
+  step('semgrep', sg, function* () {
+    for (const r of rd(sgOut)?.results || []) yield fnd({ title: `semgrep: ${r.check_id.split('.').pop()}`, description: redact(r.extra.message), severity: SEV[r.extra.severity] || 'S3', route: null, sourceFiles: [`${r.path}:${r.start.line}`], actual: redact(r.extra.lines || '').slice(0, 200), remediation: 'See rule docs.', feature: r.check_id });
+  });
+  step('trivy', tr, function* () {
+    for (const res of rd(trOut)?.Results || []) {
+      for (const v of res.Vulnerabilities || []) yield fnd({ title: `${v.VulnerabilityID} in ${v.PkgName}@${v.InstalledVersion}`, description: redact(v.Title || ''), severity: SEV[v.Severity] || 'S3', sourceFiles: [res.Target], remediation: v.FixedVersion ? `Upgrade to ${v.FixedVersion}` : 'No fix available', classification: 'CONFIRMED_DEFECT', confidence: 0.9, feature: 'dependency' });
+      for (const m of res.Misconfigurations || []) yield fnd({ title: `${m.ID}: ${m.Title}`, description: redact(m.Description || ''), severity: SEV[m.Severity] || 'S3', sourceFiles: [res.Target], remediation: m.Resolution, feature: 'misconfig' });
+    }
+  });
+  step('gitleaks', gl, function* () {
+    for (const s of rd(glOut) || []) yield fnd({ title: `Secret detected: ${s.RuleID}`, description: `${s.Description}. Value redacted.`, severity: 'S1', priority: 'P0', sourceFiles: [`${s.File}:${s.StartLine}`], actual: '[REDACTED]', classification: 'CONFIRMED_DEFECT', confidence: 0.85, remediation: 'Rotate the secret and remove it from source/history.', feature: 'secret' });
+  });
+  const status = tools.length === 0 ? 'BLOCKED' : undefined;
+  return { tool: tools.join('+') || 'semgrep+trivy+gitleaks', status, blocker: miss.length ? `tool not installed: ${miss.join('; ')}` : null, tests, findings };
+}, import.meta.url);
