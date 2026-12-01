@@ -10,6 +10,9 @@ Format: schemas/finding.schema.json (summary in docs/CONTRACTS.md). Leave `id` n
 ## Required fields
 `title` (symptom, not guess), `category`, `classification`, `severity`, `priority`, `confidence` 0..1, `verification`, `route`/`feature`, `platform`, `role`, `preconditions`, `steps[]` (numbered, reproducible by a stranger), `expected`, `actual`, `evidence[]` (run-relative paths), `sourceFiles[]`, `reportedBy`, `status`. Add `rootCause`, `impact`, `remediation` only when evidenced.
 
+## Tests carry the item they exercised
+Every test result you write (adapters and agents) must set `itemId` to the inventory id of the element it exercised (ids come from `inventory.json` and `results/web.crawl.json` `meta.inventory`; runtime ids look like `BUTTON-R3fa91c2e`, a hash of route + role + accessible name + selector, each item also stores its `selector`). A test without `itemId` is invisible to `coverage.json`. Set `interaction: true` only when the element itself was exercised (focus, hover, click, fill, spell-check), not for page-level scans. Findings should name the same element in `steps`.
+
 ## Severity
 | S | Meaning | Examples |
 |---|---|---|

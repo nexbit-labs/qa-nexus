@@ -10,6 +10,7 @@ const ADAPTERS = {
   'content.spell': { platforms: ['web'], deps: ['web.crawl'] },
   'web.visual': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
   'web.matrix': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
+  'web.interact': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
   'web.rbac': { platforms: ['web'], needsUrl: true, deps: ['web.auth'], when: (c) => (c.config.roles?.length && c.config.rbac ? null : 'needs config.roles and config.rbac') },
   'web.gen-regression': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
   'web.run-regression': { platforms: ['web'], needsUrl: true, deps: ['web.gen-regression'] },
