@@ -13,6 +13,7 @@ import { consolidate, readResults } from '../orchestrator/defects.mjs';
 import { computeCoverage } from '../orchestrator/coverage.mjs';
 import { evaluateGate } from '../orchestrator/gate.mjs';
 import { budgetStatus } from '../orchestrator/budget.mjs';
+import { onPath, spawnBinSync } from '../orchestrator/bin.mjs';
 import { loadExtensions, execExtension } from '../orchestrator/extensions.mjs';
 import { withCache, adapterVersion } from '../orchestrator/cache.mjs';
 import { postGate } from '../orchestrator/history/post.mjs';
@@ -71,7 +72,7 @@ function toolStatus() {
   return Object.entries(TOOLS).map(([name, [check, install]]) => {
     let ok;
     if (name === 'playwright') { try { import.meta.resolve('playwright'); ok = true; } catch { ok = false; } }
-    else ok = spawnSync('sh', ['-c', `${check} >/dev/null 2>&1`], { timeout: 20_000 }).status === 0;
+    else { const [c, ...a] = check.split(' '); ok = onPath(c) && spawnBinSync(c, a, { timeout: 20_000, stdio: 'ignore' }).status === 0; }
     return { name, ok, install };
   });
 }
