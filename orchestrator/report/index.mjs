@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSy
 import { join, resolve, extname, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
+import { readResults } from '../defects.mjs';
 
 // redaction: use stream A's helper when present, else a small local fallback
 let redact = (s) => String(s)
@@ -43,7 +44,7 @@ const xml = (s) => esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '
 export function load(runDir) {
   const rd = (n, d) => readJson(join(runDir, n), d);
   const resDir = join(runDir, 'results');
-  const results = existsSync(resDir) ? readdirSync(resDir).filter((f) => f.endsWith('.json')).sort().map((f) => rd(`results/${f}`)).filter(Boolean) : [];
+  const results = existsSync(resDir) ? readResults(runDir) : [];
   let findings = rd('findings.json');
   if (!Array.isArray(findings)) findings = results.flatMap((r) => r.findings || []);
   findings = findings.map((f, i) => ({ ...f, id: f.id || `DEF-${String(i + 1).padStart(4, '0')}` }));

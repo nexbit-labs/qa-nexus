@@ -13,7 +13,17 @@ export const fingerprint = (f) => createHash('sha1').update(`${f.category}|${f.r
 export function readResults(runDir) {
   let files = [];
   try { files = readdirSync(join(runDir, 'results')).filter((f) => f.endsWith('.json')).sort(); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-  return files.map((f) => readJson(join(runDir, 'results', f)));
+  return files.map((f) => normalizeResult(readJson(join(runDir, 'results', f)), f)).filter(Boolean);
+}
+
+/** Agent/LLM-written results are untrusted: default the arrays, adapter name and test ids so consumers never crash. */
+export function normalizeResult(r, file = '') {
+  if (!r || typeof r !== 'object') return null;
+  const adapter = typeof r.adapter === 'string' && r.adapter ? r.adapter : file.replace(/\.json$/, '');
+  const tests = (Array.isArray(r.tests) ? r.tests : []).filter((t) => t && typeof t === 'object')
+    .map((t, i) => ({ ...t, id: typeof t.id === 'string' && t.id ? t.id : `${adapter}.${i + 1}`, status: t.status ?? 'NOT_TESTED' }));
+  const findings = (Array.isArray(r.findings) ? r.findings : []).filter((x) => x && typeof x === 'object');
+  return { ...r, adapter, tests, findings };
 }
 
 /**
