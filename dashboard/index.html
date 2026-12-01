@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QA Nexus</title>
+<style>
+body{font:14px system-ui;margin:0;background:#f6f7f9;color:#1c2330}header{background:#1c2330;color:#fff;padding:10px 20px;display:flex;gap:16px;align-items:center}
+main{padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}section{background:#fff;border:1px solid #dde;border-radius:6px;padding:12px;overflow:auto}
+h2{margin:0 0 8px;font-size:15px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;padding:3px 6px;text-align:left;font-size:13px}
+.g{display:inline-block;padding:2px 10px;border-radius:12px;color:#fff;font-weight:600}.READY{background:#1a7f37}.CONDITIONALLY{background:#b08800}.NOT{background:#c62828}.INSUFFICIENT{background:#666}
+.bar{background:#e5e7eb;height:10px;border-radius:5px;overflow:hidden}.bar>i{display:block;height:100%;background:#2563eb}
+img.t{max-width:140px;margin:3px;border:1px solid #ccc;cursor:pointer}#viewer{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center}#viewer img{max-width:90%;max-height:90%}
+input,select{padding:3px;margin-right:6px}.wide{grid-column:1/-1}
+</style></head><body>
+<header><b>QA Nexus</b><span id="target"></span><select id="run"></select></header>
+<main id="m"></main><div id="viewer" onclick="this.style.display='none'"><img></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tbl=(h,r)=>r.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'<i>none</i>';
+const sec=(t,b,w)=>`<section class="${w||''}"><h2>${t}</h2>${b}</section>`;
+const gcls=s=>s.split(' ')[0];
+let D,O;
+async function boot(){O=await (await fetch('/api/overview')).json();$('#target').textContent=O.target;
+ $('#run').innerHTML=O.runs.map(r=>`<option>${esc(r.runId)}</option>`).reverse().join('');$('#run').onchange=show;if(O.runs.length)show();else $('#m').innerHTML=sec('No runs','Run <code>qa-nexus run</code> first.');}
+async function show(){D=await (await fetch('/api/run/'+$('#run').value)).json();render();}
+function render(){
+ const s=D.state,g=D.gate,tasks=s.tasks||[],cnt={};tasks.forEach(t=>cnt[t.status]=(cnt[t.status]||0)+1);
+ const cov=D.coverage.map(c=>[c.area,c.ran?`<div class="bar"><i style="width:${c.coverage}%"></i></div>${c.executed}/${c.discovered} = ${c.coverage}%`:'<b>NOT RUN</b>',c.BLOCKED,c.SKIPPED,c.NOT_TESTED]);
+ const plat={};D.findings.forEach(f=>{const p=f.platform||'unspecified';plat[p]=(plat[p]||0)+1});
+ const sevs=['S0','S1','S2','S3','S4'].map(k=>[k,D.severity[k]||0]);
+ const area=a=>D.tests.filter(t=>t.area===a);
+ const panel=a=>{const t=area(a),f=D.findings.filter(x=>x.category===a||(a==='performance'&&['load','network'].includes(x.category)));return t.length||f.length?tbl(['Test/Finding','Status'],[...t.map(x=>[esc(x.id),esc(x.status)]),...f.map(x=>[esc(x.title),esc(x.severity)])]):'<b>NOT RUN</b>'};
+ const ev=D.findings.flatMap(f=>(f.evidence||[]).filter(e=>/\.(png|jpe?g|webp|gif)$/i.test(e)).map(e=>`<img class="t" loading="lazy" src="/files/runs/${esc(s.runId)}/${esc(e)}" title="${esc(f.id)}" onclick="$('#viewer img').src=this.src;$('#viewer').style.display='flex'">`));
+ const hist=O.runs.map(r=>[esc(r.runId),`<span class="g ${gcls(r.gate.status)}">${esc(r.gate.status)}</span>`,r.open,Object.entries(r.severity).map(([k,v])=>k+':'+v).join(' '),r.itemCoverage.coverage+'%']);
+ $('#m').innerHTML=
+  sec('Overview',`<p>Run <code>${esc(s.runId)}</code> · mode ${esc(s.mode)} · profile ${esc(s.profile)}<br>Base URL ${esc(s.baseUrl||'none')}<br>Stack ${esc(JSON.stringify(D.inventory.stack||{}))} · ${D.inventory.items} inventory items<br>Item coverage ${D.itemCoverage.executed}/${D.itemCoverage.discovered} = ${D.itemCoverage.coverage}%</p>`)+
+  sec('Quality gate',`<p><span class="g ${gcls(g.status)}">${esc(g.status)}</span></p><ul>${g.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`)+
+  sec('Run progress',`<p>${Object.entries(cnt).map(([k,v])=>k+': '+v).join(' · ')||'no tasks'}</p>`+tbl(['Task','Agent','Status','Attempts','ms'],tasks.map(t=>[esc(t.id),esc(t.agent||t.kind),esc(t.status),t.attempts,t.durationMs??''])))+
+  sec('Coverage by dimension',`<small>coverage = executed / discovered; blocked, skipped, not tested shown separately</small>`+tbl(['Dimension','Coverage','Blocked','Skipped','Not tested'],cov))+
+  sec('Platform',tbl(['Platform','Findings'],Object.entries(plat)))+
+  sec('Severity (open)',tbl(['Severity','Count'],sevs))+
+  sec('Defects',`<input id="q" placeholder="search" oninput="defs()"><select id="fs" onchange="defs()"><option value="">any severity</option>${['S0','S1','S2','S3','S4'].map(x=>`<option>${x}</option>`).join('')}</select><select id="fc" onchange="defs()"><option value="">any category</option>${[...new Set(D.findings.map(f=>f.category))].map(x=>`<option>${esc(x)}</option>`).join('')}</select><div id="dt"></div>`,'wide')+
+  sec('Evidence',ev.join('')||'<i>no screenshots</i>','wide')+
+  sec('Accessibility',panel('accessibility'))+sec('Performance',panel('performance'))+sec('Security',panel('security'))+
+  sec('Blocked / untested',tbl(['What','Why'],D.blocked.map(b=>[esc(b.what),esc(b.why)])))+
+  sec('Run history',tbl(['Run','Gate','Open','Severity','Item coverage'],hist),'wide');
+ defs();}
+function defs(){const q=($('#q').value||'').toLowerCase(),sv=$('#fs').value,c=$('#fc').value;
+ $('#dt').innerHTML=tbl(['ID','Sev','Class','Title','Route','Status'],D.findings.filter(f=>(!sv||f.severity===sv)&&(!c||f.category===c)&&(!q||JSON.stringify(f).toLowerCase().includes(q))).map(f=>[esc(f.id),esc(f.severity),esc(f.classification),esc(f.title),esc(f.route),esc(f.status||'OPEN')]));}
+boot();
+</script></body></html>
