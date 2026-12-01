@@ -37,7 +37,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -254,6 +254,9 @@ const commands = {
     out(listRuns(target).join('\n') || 'no runs', listRuns(target));
   },
 };
+
+// history / impact / publish / intel (orchestrator/intel/cli.mjs)
+Object.assign(commands, (await import('../orchestrator/intel/cli.mjs')).default({ target, opt, rest, out, die, currentRun, loadConfig }));
 
 if (!cmd || opt.help || !commands[cmd]) {
   console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${Object.keys(PROFILES).join('|')}] [--agents] [--json]`);
