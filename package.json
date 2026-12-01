@@ -29,6 +29,10 @@
   },
   "exports": {
     ".": "./sdk/index.mjs",
+    "./sdk": "./sdk/index.mjs",
+    "./adapters/*": "./adapters/*.mjs",
+    "./providers": "./orchestrator/providers/index.mjs",
+    "./schemas/*": "./schemas/*.json",
     "./package.json": "./package.json"
   },
   "files": [

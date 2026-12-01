@@ -30,7 +30,7 @@ function exec(bin, args, { input, cwd, signal }) {
  * @param {{id: string, bin: string, install: string, args: (o: {model?: string|null, prompt: string, source: boolean}) => string[], stdin?: (prompt: string) => string}} d
  * @returns {import('./index.mjs').Provider}
  */
-function cliProvider({ id, bin, install, args, stdin }) {
+function cliProvider({ id, bin, install, args, stdin, parse }) {
   return {
     id,
     async available() {
@@ -47,7 +47,10 @@ function cliProvider({ id, bin, install, args, stdin }) {
       const prompt = o.prompt ?? buildPrompt(o);
       const cwd = source ? readJson(join(o.runDir, 'state.json'), {}).target ?? process.cwd() : mkdtempSync(join(tmpdir(), 'qan-agent-'));
       const r = await exec(bin, args({ model: o.model, prompt, source }), { input: stdin ? stdin(prompt) : '', cwd, signal: o.signal });
-      const tokens = estimateTokens(prompt, r.stdout);
+      const p = parse?.(r.stdout); // CLI-reported usage/errors when the CLI has a JSON mode
+      if (p?.blocker) return { status: 'BLOCKED', tokens: 0, output: '', blocker: redact(p.blocker) };
+      if (p) r.stdout = p.text;
+      const tokens = p?.tokens ?? estimateTokens(prompt, r.stdout);
       if (r.code !== 0) return { status: 'FAILED', tokens, output: r.stdout, blocker: redact(`${bin} exit ${r.code}: ${r.stderr.trim().split('\n').pop()}`) };
       return { status: 'DONE', tokens, output: r.stdout };
     },
@@ -56,8 +59,16 @@ function cliProvider({ id, bin, install, args, stdin }) {
 
 const m = (flag, model) => (model ? [flag, model] : []);
 
-export const claudeCode = cliProvider({ id: 'claude-code', bin: 'claude', install: 'https://claude.com/claude-code',
-  args: ({ model, source }) => ['-p', ...m('--model', model), ...(source ? ['--allowedTools', 'Read,Grep,Glob'] : ['--disallowedTools', 'Read,Grep,Glob,Bash,Edit,Write,WebFetch,WebSearch'])], stdin: (p) => p });
+// `--output-format json` gives measured usage (self-reported/estimated counts undercount ~2x) and a typed auth error.
+function parseClaude(out) {
+  let j; try { j = JSON.parse(out); } catch { return null; }
+  if (j?.type !== 'result') return null;
+  if (j.is_error) return /authenticate|OAuth|log ?in|expired/i.test(j.result ?? '') ? { blocker: `claude not signed in: ${j.result} (run: claude /login)` } : { text: '' };
+  const u = j.usage ?? {};
+  return { text: j.result ?? '', tokens: (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) || null };
+}
+export const claudeCode = cliProvider({ id: 'claude-code', bin: 'claude', install: 'https://claude.com/claude-code', parse: parseClaude,
+  args: ({ model, source }) => ['-p', '--output-format', 'json', ...m('--model', model), ...(source ? ['--allowedTools', 'Read,Grep,Glob'] : ['--disallowedTools', 'Read,Grep,Glob,Bash,Edit,Write,WebFetch,WebSearch'])], stdin: (p) => p });
 export const codex = cliProvider({ id: 'codex', bin: 'codex', install: 'npm i -g @openai/codex',
   args: ({ model }) => ['exec', '--sandbox', 'read-only', ...m('--model', model), '-'], stdin: (p) => p });
 export const gemini = cliProvider({ id: 'gemini', bin: 'gemini', install: 'npm i -g @google/gemini-cli',
