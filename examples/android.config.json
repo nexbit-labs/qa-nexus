@@ -1,0 +1,7 @@
+{
+  "mode": "AUDIT_ONLY",
+  "baseUrl": null,
+  "concurrency": { "maxAgents": 2, "maxAdapters": 2 },
+  "criticalJourneys": ["onboarding", "sign-in"],
+  "gate": { "requireBuild": true, "requireApiContracts": false }
+}
