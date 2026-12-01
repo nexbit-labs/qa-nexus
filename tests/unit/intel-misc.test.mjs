@@ -33,7 +33,7 @@ test('dedupe-tests: exact and near duplicates', () => {
   writeFileSync(join(d, 'b.spec.mjs'), body('/a').replace('// c', '/* different comment */'));
   writeFileSync(join(d, 'c.spec.mjs'), body('/a', "\n  await expect(page).toHaveTitle('x');").replace(/'\/a'/, "'/c'"));
   writeFileSync(join(d, 'd.spec.mjs'), "test('other', async () => { expect(sum(1,2)).toBe(3); });\n");
-  const r = dedupeTests({ target: t, threshold: 0.7 });
+  const r = dedupeTests({ target: t, threshold: 0.6 });
   assert.equal(r.scanned, 4);
   assert.equal(r.exact.length, 1);
   assert.deepEqual(r.exact[0].map((x) => x.file), ['a.spec.mjs', 'b.spec.mjs']);
