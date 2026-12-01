@@ -71,7 +71,7 @@ test('visual: ui adapters', () => {
   assert.deepEqual(ids(planTasks('visual', WEB), 'adapter'), ['web.crawl', 'content.spell', 'web.visual', 'web.matrix']);
 });
 test('mobile: maestro; android agent only when android detected', () => {
-  const a = planTasks('mobile', { platforms: ['android'] });
+  const a = planTasks('mobile', { platforms: ['android'], agents: true });
   assert.deepEqual(ids(a, 'adapter'), ['mobile.maestro']);
   assert.ok(live(a).includes('agent.qa-20-android-tester'));
   assert.ok(!live(planTasks('mobile', { platforms: ['ios'], agents: true })).includes('agent.qa-20-android-tester'));
