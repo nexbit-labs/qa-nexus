@@ -20,7 +20,7 @@ Plugins already present: superpowers, gstack (skills), frontend-design, code-rev
 | ID | Task | Deps | Status |
 |----|------|------|--------|
 | T0 | Env discovery + repo init | – | DONE |
-| T1 | orchestrator: state, engine (pool=4, retry, timeout, resume) | T0 | TODO |
+| T1 | orchestrator: state, engine (pool=4, retry, timeout, resume) | T0 | DONE |
 | T2 | discover (stack, routes, APIs, entities, integrations, roles) | T0 | TODO |
 | T3 | adapters: web crawl+axe+overflow, content, api, security, perf, mobile | T1 | TODO |
 | T4 | defects, coverage, gate, redact, router, reports (md/json/csv/junit/html) | T1 | TODO |
@@ -30,3 +30,9 @@ Plugins already present: superpowers, gstack (skills), frontend-design, code-rev
 | T8 | CI workflows | T6 | TODO |
 | T9 | docs (20 files) + tool registry | T5 | TODO |
 | T10 | install plugin locally, validate, verification report | all | TODO |
+
+## T1 notes
+- `orchestrator/state.mjs`: one JSON file, atomic tmp+rename write. Default location `.qa-nexus/` (gitignored).
+- `orchestrator/engine.mjs` `runTasks(tasks, {concurrency=4, retries=2, timeoutMs=60s, statePath})`: tasks `{id, deps, run(signal)}`; timeout aborts the signal; failed/skipped deps cascade to `skipped`; cycles marked skipped; resume reruns everything not `done`.
+- Test: `node --test tests/unit/engine.test.mjs` (4/4).
+- Next: T2 (discover) and T5 (agents/commands) only need T0; T3/T4 need T1.
