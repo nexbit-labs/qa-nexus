@@ -84,10 +84,9 @@ export function approval(target) {
   return wt === real(target) ? null : { ...a, worktree: wt };
 }
 
-const READ_SQL = /^\s*(select|with|explain|show|describe|desc|pragma\s+\w+\s*;?\s*$|values)\b/i;
-const WRITE_SQL = /\b(insert|update|delete|merge|upsert|replace|drop|alter|truncate|create|grant|revoke|copy|call|exec|execute|vacuum|attach|lock|set\s+role|into\s+outfile)\b/i;
-export const readOnlySql = (sql) => String(sql ?? '').split(';').map((s) => s.trim()).filter(Boolean)
-  .every((s) => READ_SQL.test(s) && !WRITE_SQL.test(s.replace(/'(?:[^']|'')*'/g, "''")) && !/\bfor\s+update\b/i.test(s));
+const READ_SQL = /^\s*(select|with|explain|show|describe|desc|values)\b|^\s*pragma\s+[\w.]+(\s*\(\s*[\w.'"]*\s*\))?\s*$/i;
+const WRITE_SQL = /\b(insert|update|delete|merge|upsert|replace|drop|alter|truncate|create|grant|revoke|copy|call|exec|execute|vacuum|attach|lock|set\s+role|into)\b/i; // SELECT ... INTO creates a table
+export const readOnlySql = (sql) => ((stmts) => stmts.length > 0 && stmts.every((s) => READ_SQL.test(s) && !WRITE_SQL.test(s.replace(/'(?:[^']|'')*'/g, "''")) && !/\bfor\s+update\b/i.test(s)))(String(sql ?? '').split(';').map((s) => s.trim()).filter(Boolean));
 
 export const modeOf = (mode, config = {}, env = process.env) => mode ?? env.QA_NEXUS_MODE ?? config.mode ?? 'AUDIT_ONLY';
 
@@ -135,9 +134,10 @@ function decide(o) {
         const q = real(qaDir(o.target));
         if (inside(p, q)) return PROTECTED.includes(basename(p)) && dirname(p) === q ? deny(`${basename(p)} is policy state, not agent-writable`) : ok('inside .qa-nexus');
       }
-      if (inside(p, real(tmpdir()))) return ok('inside system temp dir');
       const a = mode === 'REMEDIATION' && approval(o.target);
       if (a && inside(p, a.worktree)) return ok('inside approved worktree');
+      if (o.target && inside(p, real(o.target))) return deny(`write to the target source in ${mode} (${p})`);
+      if (inside(p, real(tmpdir()))) return ok('inside system temp dir');
       return deny(`write outside the QA workspace (${p})`);
     }
     case 'db':
