@@ -1,0 +1,10 @@
+# `files` in package.json is the whitelist; this is a second fence.
+tests/
+**/fixtures/
+.qa-nexus/
+.github/
+.claude/
+*.tmp
+.env
+PROGRESS.md
+CLAUDE.md

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in QA Nexus does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "Include what you expected." }
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes: { label: Steps to reproduce, description: "Commands you ran, e.g. `npx qa-nexus run --profile quick`." }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: QA Nexus version, placeholder: "0.1.0" }
+    validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes: { label: "Output of `npx qa-nexus doctor`", render: text }
+  - type: input
+    id: os
+    attributes: { label: OS and Node version, placeholder: "macOS 15, Node 22" }
+  - type: textarea
+    id: logs
+    attributes: { label: Logs or run files, description: "Redact secrets and private URLs first.", render: text }
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This is not a security vulnerability (those go through SECURITY.md)
+          required: true

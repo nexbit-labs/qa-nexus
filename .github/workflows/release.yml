@@ -1,0 +1,62 @@
+# Release flow: conventional commits on main -> release-please opens/updates a release PR
+# (CHANGELOG + version bump). Merging that PR creates the tag + GitHub release, then `publish`
+# waits for approval on the `npm-publish` environment and publishes with provenance.
+# Publishing needs the NPM_TOKEN secret; without it the publish job stops after the dry run.
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Dry run only (npm publish --dry-run)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          release-type: node
+          token: ${{ secrets.GITHUB_TOKEN }}
+  publish:
+    needs: [release-please]
+    # Runs after a release is created, or on manual dispatch. `always()` lets the dispatch path skip release-please.
+    if: always() && (needs.release-please.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm-publish # configure required reviewers here = manual approval gate
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4.1.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --no-audit --no-fund --omit=optional
+      - run: npm test
+      - run: npm run test:smoke
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+        run: |
+          if [ "$DRY" = "true" ]; then npm publish --provenance --access public --dry-run; exit 0; fi
+          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "::warning::NPM_TOKEN not set, not publishing"; npm publish --provenance --access public --dry-run; exit 0; fi
+          npm publish --provenance --access public

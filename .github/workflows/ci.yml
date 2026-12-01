@@ -1,0 +1,32 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4.1.0
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm ci --no-audit --no-fund --omit=optional
+      - run: npm test
+      - run: npm run test:smoke
+      - name: Pack dry run
+        run: npm pack --dry-run
+      - name: Validate Claude Code plugin (skipped when the CLI is absent)
+        run: |
+          if command -v claude >/dev/null 2>&1; then claude plugin validate .; else echo "claude CLI not installed, skipped"; fi
