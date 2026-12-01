@@ -1,0 +1,5 @@
+[extend]
+useDefault = true
+[allowlist]
+description = "intentionally vulnerable test fixtures and lockfile"
+paths = ['''tests/fixtures/''', '''package-lock\.json''']

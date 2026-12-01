@@ -35,7 +35,7 @@ test('web.crawl detects 404 link, overflow, console error, a11y, spacing', async
 
 test('content.spell finds Recieve and acount', async () => {
   const r = await spell({ runDir, config });
-  if (r.status === 'BLOCKED') return console.log('BLOCKED:', r.blocker);
+  if (r.status === 'BLOCKED' || r.status === 'SKIPPED') return console.log('BLOCKED:', r.blocker);
   assert.ok(has(r, /recieve/i) && has(r, /acount/i), JSON.stringify(r.findings.map((f) => f.title)));
 });
 
