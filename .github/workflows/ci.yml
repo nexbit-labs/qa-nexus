@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-24.04]
         node: [20, 22, 24]
         include:
           - { os: macos-latest, node: 22 }
@@ -32,7 +32,7 @@ jobs:
         with: { node-version: "${{ matrix.node }}" }
       - run: npm ci --no-audit --no-fund
       - name: Install Chromium for the browser adapters
-        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+        run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium webkit
       - run: npm run test:unit
       - run: npm run test:smoke
       # integration spawns fixture servers and full runs; ubuntu is the reference platform
@@ -40,7 +40,7 @@ jobs:
         run: npm run test:integration
 
   package:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -77,7 +77,7 @@ jobs:
 
   gate-enforcement:
     # A NOT READY gate.json must fail the enforcement step used by qa-release-gate; READY must pass.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
