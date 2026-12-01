@@ -1,7 +1,7 @@
 ---
 name: qa-22-cross-browser-tester
 description: Runs key pages and journeys in Chromium, Firefox and WebKit; reports behaviour and rendering differences and unsupported API use.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Grep, Glob, Bash, Write, mcp__plugin_qa-nexus_playwright__browser_navigate, mcp__plugin_qa-nexus_playwright__browser_snapshot, mcp__plugin_qa-nexus_playwright__browser_click, mcp__plugin_qa-nexus_playwright__browser_type, mcp__plugin_qa-nexus_playwright__browser_fill_form, mcp__plugin_qa-nexus_playwright__browser_press_key, mcp__plugin_qa-nexus_playwright__browser_resize, mcp__plugin_qa-nexus_playwright__browser_take_screenshot, mcp__plugin_qa-nexus_playwright__browser_console_messages, mcp__plugin_qa-nexus_playwright__browser_network_requests, mcp__plugin_qa-nexus_playwright__browser_wait_for, mcp__plugin_qa-nexus_playwright__browser_close
 model: sonnet
 ---
 

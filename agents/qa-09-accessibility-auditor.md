@@ -1,7 +1,7 @@
 ---
 name: qa-09-accessibility-auditor
 description: WCAG 2.2 AA audit: axe-core automated scan on every route plus manual keyboard, focus, screen-reader-name, zoom and contrast checks the scanner cannot do.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Grep, Glob, Bash, Write, mcp__plugin_qa-nexus_playwright__browser_navigate, mcp__plugin_qa-nexus_playwright__browser_snapshot, mcp__plugin_qa-nexus_playwright__browser_click, mcp__plugin_qa-nexus_playwright__browser_type, mcp__plugin_qa-nexus_playwright__browser_fill_form, mcp__plugin_qa-nexus_playwright__browser_press_key, mcp__plugin_qa-nexus_playwright__browser_resize, mcp__plugin_qa-nexus_playwright__browser_take_screenshot, mcp__plugin_qa-nexus_playwright__browser_console_messages, mcp__plugin_qa-nexus_playwright__browser_network_requests, mcp__plugin_qa-nexus_playwright__browser_wait_for, mcp__plugin_qa-nexus_playwright__browser_close
 model: sonnet
 ---
 
