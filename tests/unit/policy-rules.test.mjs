@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { authorize, policyFetch, resetRateLimits, readOnlySql, isPrivate, targetOfRunDir } from '../../orchestrator/policy.mjs';
 
 const ws = () => { const t = mkdtempSync(join(tmpdir(), 'pol-')); mkdirSync(join(t, '.qa-nexus')); return t; };
@@ -183,7 +183,7 @@ test('policyFetch: blocks disallowed hosts/methods and redirects to them', async
 });
 
 test('targetOfRunDir only maps real workspace run dirs', () => {
-  assert.equal(targetOfRunDir('/repo/.qa-nexus/runs/20260101T000000Z-ab12'), '/repo');
+  assert.equal(targetOfRunDir('/repo/.qa-nexus/runs/20260101T000000Z-ab12'), resolve('/repo'));
   assert.equal(targetOfRunDir('/tmp/qa-int-x'), undefined);
   assert.equal(targetOfRunDir(undefined), undefined);
 });
