@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { readJson, writeJson } from '../state.mjs';
 import { sourceFile, toPosix } from './graph.mjs';
 
-const FRAME = /(?:\(|\s|^)((?:[A-Za-z]:)?[\w@./\\ -]*?[\w.-]+\.(?:[mc]?[jt]sx?|vue|svelte|py|java|kt|swift|rb|go)):(\d+)(?::\d+)?/gm;
+const FRAME = /(?:\(|\s|^)((?:[A-Za-z]:)?[\w@~./\\ -]*?[\w.-]+\.(?:[mc]?[jt]sx?|vue|svelte|py|java|kt|swift|rb|go)):(\d+)(?::\d+)?/gm;
 
 function framesOf(text, target) {
   const out = [];
