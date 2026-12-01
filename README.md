@@ -2,7 +2,7 @@
 
 A Claude Code plugin plus a small Node engine for multi-agent QA of any app repo. A QA director agent and 30 specialist agents (teams A–F) interpret results from deterministic adapters (Playwright, axe, Semgrep, Trivy, Gitleaks, k6, Lighthouse, Maestro, cspell), write findings with evidence, compute coverage from a discovered inventory, and apply a configurable release gate. Default mode is **AUDIT_ONLY**: it never edits the target's code.
 
-> **Status (2026-12-02): early, v0.1.0.** The engine core is on `main`. Adapters, plugin content, reports/dashboard/CI and extra web adapters are being merged from parallel branches, and the `bin/qa-nexus.mjs` CLI is not built yet. Each doc marks parts as BUILT, IN PROGRESS or PLANNED; see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md). Nothing here is claimed as verified until [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) says so.
+> **Status (2026-12-02): early, v0.1.0.** Engine, CLI (`bin/qa-nexus.mjs`), adapters, plugin, reports, dashboard, CI workflows and web-gap adapters are merged on `main`. Live agent runs and CI on GitHub are not yet verified. Feature-by-feature status: [docs/STATUS.md](docs/STATUS.md); open gaps: [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md). Nothing is claimed as verified until [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) says so.
 
 ## Install (global, local marketplace)
 
@@ -53,4 +53,4 @@ Browser Use, Stagehand and Midscene are BLOCKED: they need a paid LLM API key (a
 npm test      # node --test tests/unit tests/integration
 ```
 
-Node ≥ 20, ESM, stdlib only in core. License: [MIT](LICENSE). Changes: [CHANGELOG.md](CHANGELOG.md).
+Node ≥ 20, ESM, stdlib only in core. License: [Apache-2.0](LICENSE). Changes: [CHANGELOG.md](CHANGELOG.md).

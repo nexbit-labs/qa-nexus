@@ -26,6 +26,6 @@ A Claude subscription does not provide API credits for the third-party AI browse
 - **Resume**: `qa-resume` never repeats DONE tasks.
 - **Redaction and summaries**: agents summarize adapter JSON rather than pasting raw output.
 
-## Not implemented (planned)
+## Not implemented
 
-Result caching across runs, screenshot deduplication and automatic token measurement per agent are described in the spec but not built; the token counter currently depends on agents/CLI reporting usage (`task` subcommand, planned). See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+Result caching across runs, screenshot deduplication and automatic token measurement per agent are described in the spec but not built; the token counter currently depends on agents/CLI reporting usage (`task` subcommand). See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).

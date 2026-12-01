@@ -52,4 +52,4 @@ A Functional and product (01–06) · B UI, UX, accessibility, content (07–13)
 
 ## How agents are used
 
-The director fans out at most `concurrency.maxAgents` (default 4) agents at a time. Deterministic adapters run first; agents interpret results, explore what adapters cannot, and write findings. qa-30 reviews S0/S1 and unverified findings before the gate. Agents record task status through the engine (`task <id> <status>`), which is part of the planned CLI (see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)).
+The director fans out at most `concurrency.maxAgents` (default 4) agents at a time. Deterministic adapters run first; agents interpret results, explore what adapters cannot, and write findings. qa-30 reviews S0/S1 and unverified findings before the gate. Agents record task status through the engine (`task <id> <status>`) in the CLI (`bin/qa-nexus.mjs`).

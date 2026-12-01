@@ -20,8 +20,8 @@ Rule: pick the cheapest reliable tool that answers the question. Deterministic b
 | Discovery | `orchestrator/discover.mjs` static scan | director reads code/runtime | – |
 | Reports | `orchestrator/report` | Allure CLI optional | – |
 
-## Profile → adapters (router, BUILT)
+## Profile → adapters (router, `orchestrator/router.mjs`)
 
-`quick`: web.crawl, web.a11y, api.contract, security.gitleaks · `ui`: web.crawl, web.a11y, web.responsive, content.spell · `api`: api.contract · `security`: semgrep, trivy, gitleaks · `perf`: perf.lighthouse · `mobile`: mobile.android, mobile.ios · `full`: all of the above.
+`quick`: web.crawl, api.contract, security.static · `ui`: web.crawl, content.spell, web.visual, web.matrix · `api`: api.contract · `security`: security.static · `perf`: performance.lighthouse, performance.k6 (k6 only with allowLoadTest on a local host) · `mobile`: mobile.maestro · `full`: all adapters (web.auth, web.rbac and web.gen-regression need roles/rbac config). Check `qa-nexus plan --profile <p>` for the exact graph; profile details change, see [STATUS.md](STATUS.md).
 
-Adapters needing a URL are SKIPPED with a reason when `baseUrl` is unset; adapters for a platform the stack lacks are SKIPPED as not applicable. Router adapter ids (`security.semgrep`, …) and adapter files (`security/static.mjs`) are still being aligned; see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+Adapters needing a URL are SKIPPED with a reason when `baseUrl` is unset; adapters for a platform the stack lacks are SKIPPED as not applicable.

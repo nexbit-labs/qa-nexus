@@ -44,4 +44,4 @@ Inside Claude Code in any repo: `/qa-nexus:qa-doctor`. It checks Node, Playwrigh
 - Commands are namespaced: `/qa-nexus:qa-full`, and so on. Typing `/qa-` autocompletes.
 - The three MCP servers in `.mcp.json` (playwright, chrome-devtools, mobile) are fetched by `npx` on first use and need network at that moment.
 - Third-party plugins are not installed or trusted automatically; the plugin only requires Claude Code.
-- Not everything described in these docs is merged yet; see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for the planned parts (notably `bin/qa-nexus.mjs`).
+- Feature status: [STATUS.md](STATUS.md). Open gaps: [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
