@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+// QA Nexus CLI (stream A). Usage: qa-nexus <command> [--target DIR] [--run RUNID] [--base-url URL] [--profile P]
+import { existsSync, copyFileSync, mkdirSync } from 'node:fs';
+import { join, dirname, resolve, isAbsolute } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { spawn, spawnSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
+import { qaDir, runDir, newRunId, readJson, writeJson, loadState, saveState, latestRun, listRuns } from '../orchestrator/state.mjs';
+import { runTasks } from '../orchestrator/engine.mjs';
+import { planTasks, PROFILES } from '../orchestrator/router.mjs';
+import { discover } from '../orchestrator/discover.mjs';
+import { consolidate, readResults } from '../orchestrator/defects.mjs';
+import { computeCoverage } from '../orchestrator/coverage.mjs';
+import { evaluateGate } from '../orchestrator/gate.mjs';
+import { budgetStatus } from '../orchestrator/budget.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Override only for tests / local adapter development; default is the plugin's own adapters/.
+const ADAPTERS_DIR = process.env.QA_NEXUS_ADAPTERS_DIR ? resolve(process.env.QA_NEXUS_ADAPTERS_DIR) : join(ROOT, 'adapters');
+const STATUSES = ['PENDING', 'RUNNING', 'DONE', 'FAILED', 'BLOCKED', 'SKIPPED'];
+const TOOLS = {
+  node: ['node --version', 'https://nodejs.org'],
+  playwright: [null, 'npm i -D playwright && npx playwright install chromium'],
+  semgrep: ['semgrep --version', 'brew install semgrep'],
+  trivy: ['trivy --version', 'brew install trivy'],
+  gitleaks: ['gitleaks version', 'brew install gitleaks'],
+  k6: ['k6 version', 'brew install k6'],
+  maestro: ['maestro --version', 'curl -Ls https://get.maestro.mobile.dev | bash'],
+  adb: ['adb version', 'Android Studio > SDK Manager > Platform-Tools'],
+  xcrun: ['xcrun --version', 'xcode-select --install'],
+  lighthouse: ['npx --no-install lighthouse --version', 'npm i -D lighthouse'],
+  docker: ['docker --version', 'brew install --cask docker'],
+};
+
+const { values: opt, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
+    profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
+    output: { type: 'string' }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+  },
+});
+const [cmd, ...rest] = positionals;
+const target = resolve(opt.target);
+const out = (human, data) => console.log(opt.json ? JSON.stringify(data ?? human, null, 2) : human);
+const die = (msg, code = 1) => { console.error(`qa-nexus: ${msg}`); process.exit(code); };
+
+function loadConfig() {
+  const base = readJson(join(ROOT, 'config/default.json'));
+  const local = readJson(join(qaDir(target), 'config.json'), {});
+  const cfg = { ...base, ...local, gate: { ...base.gate, ...local.gate }, budgets: { ...base.budgets, ...local.budgets } };
+  if (opt['base-url']) cfg.baseUrl = opt['base-url'];
+  if (cfg.baseUrl) {
+    const host = new URL(cfg.baseUrl).hostname;
+    if (!(cfg.allowedHosts ?? []).includes(host)) die(`host "${host}" not in allowedHosts (${qaDir(target)}/config.json). Add it explicitly to test it.`);
+  }
+  return cfg;
+}
+
+function currentRun() {
+  const dir = opt.run ? runDir(target, opt.run) : latestRun(target);
+  if (!dir || !existsSync(join(dir, 'state.json'))) die('no run found. Start one with: qa-nexus plan|run --profile <p>');
+  return dir;
+}
+
+function toolStatus() {
+  return Object.entries(TOOLS).map(([name, [check, install]]) => {
+    let ok;
+    if (name === 'playwright') { try { import.meta.resolve('playwright'); ok = true; } catch { ok = false; } }
+    else ok = spawnSync('sh', ['-c', `${check} >/dev/null 2>&1`], { timeout: 20_000 }).status === 0;
+    return { name, ok, install };
+  });
+}
+
+function newPlan(cfg) {
+  const id = newRunId();
+  const dir = runDir(target, id);
+  const inv = discover(target);
+  writeJson(join(dir, 'inventory.json'), inv);
+  const tasks = planTasks(opt.profile, { platforms: inv.stack.platforms, baseUrl: cfg.baseUrl });
+  Object.assign(tasks.find((t) => t.id === 'discover'), { status: 'DONE', output: 'inventory.json', attempts: 1 });
+  const now = new Date().toISOString();
+  const state = { runId: id, target, mode: cfg.mode, profile: opt.profile, baseUrl: cfg.baseUrl ?? null, createdAt: now, updatedAt: now,
+    tasks, budget: { maxTokens: cfg.budgets?.maxRunTokens ?? null, usedTokens: 0 } };
+  saveState(dir, state);
+  return { dir, state, inv };
+}
+
+// Runs one adapter as a child process (contract CLI). Missing adapter file -> BLOCKED, never faked.
+function execAdapter(dir, cfg) {
+  return (task, signal) => {
+    if (task.kind === 'engine' && task.id === 'discover') {
+      writeJson(join(dir, 'inventory.json'), discover(target));
+      return { output: 'inventory.json' };
+    }
+    if (task.kind !== 'adapter') return { status: 'BLOCKED', blocker: `${task.kind} tasks are run by Claude agents; record with: qa-nexus task ${task.id} DONE` };
+    const [area, ...name] = task.id.split('.');
+    const file = join(ADAPTERS_DIR, area, `${name.join('.')}.mjs`);
+    if (!existsSync(file)) return { status: 'BLOCKED', blocker: `adapter not built: adapters/${area}/${name.join('.')}.mjs` };
+    const args = [file, '--run-dir', dir, '--target', target, '--config', join(dir, 'config.json')];
+    if (cfg.baseUrl) args.push('--base-url', cfg.baseUrl);
+    return new Promise((res, rej) => {
+      const p = spawn(process.execPath, args, { signal, stdio: ['ignore', 'ignore', 'pipe'] });
+      let err = '';
+      p.stderr.on('data', (d) => { err = (err + d).slice(-2000); });
+      p.on('error', rej);
+      p.on('close', (code) => {
+        if (code !== 0) return rej(new Error(`adapter exit ${code}: ${err.trim().split('\n').pop() ?? ''}`));
+        const r = readJson(join(dir, `results/${task.id}.json`), null);
+        if (!r) return rej(new Error(`adapter wrote no results/${task.id}.json`));
+        res({ output: `results/${task.id}.json`, status: r.status === 'BLOCKED' ? 'BLOCKED' : 'DONE', blocker: r.blocker ?? null });
+      });
+    });
+  };
+}
+
+async function writeReportsLazy(dir) {
+  const mod = join(ROOT, 'orchestrator/report/index.mjs');
+  if (!existsSync(mod)) return { blocked: 'report module not built: orchestrator/report/index.mjs' };
+  const { writeReports } = await import(pathToFileURL(mod));
+  return { paths: await writeReports(dir) };
+}
+
+async function execute(dir, cfg) {
+  writeJson(join(dir, 'config.json'), cfg); // snapshot the config this run used
+  const state = loadState(dir);
+  await runTasks(dir, state, execAdapter(dir, cfg), {
+    concurrency: cfg.concurrency?.maxAdapters ?? 4, retries: cfg.retries?.max ?? 2, timeoutMs: cfg.timeouts?.adapterMs ?? 600_000, budgets: cfg.budgets,
+  });
+  const findings = consolidate(dir);
+  const cov = computeCoverage(dir);
+  const gate = evaluateGate(dir, cfg);
+  const rep = await writeReportsLazy(dir);
+  summary(dir, state, findings, cov, gate, rep);
+  return gate;
+}
+
+function summary(dir, state, findings, cov, gate, rep) {
+  const tally = (xs, k) => xs.reduce((a, x) => ({ ...a, [x[k]]: (a[x[k]] ?? 0) + 1 }), {});
+  const lines = [
+    `run ${state.runId}  (${dir})`,
+    `tasks: ${JSON.stringify(tally(state.tasks, 'status'))}`,
+    ...state.tasks.filter((t) => t.blocker).map((t) => `  ${t.status.padEnd(7)} ${t.id}: ${t.blocker}`),
+    `findings: ${findings.length} ${JSON.stringify(tally(findings, 'severity'))}`,
+    `coverage: ${cov.items.tested}/${cov.items.total} items exercised (${cov.items.pct}%)`,
+    `gate: ${gate.pass ? 'PASS' : 'FAIL'}`, ...gate.checks.filter((c) => !c.pass).map((c) => `  x ${c.name}: ${c.actual} (limit ${c.limit})${c.note ? ' - ' + c.note : ''}`),
+    rep.blocked ? `reports: BLOCKED - ${rep.blocked}` : `reports: ${rep.paths?.length ?? 0} files`,
+  ];
+  const b = budgetStatus(state, {});
+  if (b.usedPct != null) lines.push(`tokens: ${b.usedTokens} (${b.usedPct}% of budget)`);
+  out(lines.join('\n'), { runDir: dir, tasks: state.tasks, findings: findings.length, coverage: cov.items, gate, reports: rep });
+}
+
+const commands = {
+  async doctor() {
+    const major = Number(process.versions.node.split('.')[0]);
+    const tools = toolStatus();
+    out([`node ${process.versions.node} ${major >= 20 ? 'ok' : 'TOO OLD (need >=20)'}`, `target ${target} ${existsSync(target) ? 'ok' : 'MISSING'}`,
+      ...tools.map((t) => `${t.ok ? 'ok     ' : 'missing'} ${t.name}${t.ok ? '' : `  -> ${t.install}`}`)].join('\n'), { node: process.versions.node, tools });
+  },
+  async tools() {
+    const tools = toolStatus();
+    out(tools.map((t) => `${t.name.padEnd(11)} ${t.ok ? 'installed' : 'missing'}  install: ${t.install}`).join('\n'), tools);
+  },
+  async init() {
+    const dest = join(qaDir(target), 'config.json');
+    if (existsSync(dest)) return out(`config exists: ${dest}`);
+    mkdirSync(qaDir(target), { recursive: true });
+    copyFileSync(join(ROOT, 'config/default.json'), dest);
+    out(`created ${dest}\nAdd ".qa-nexus/" to the target's .gitignore (not done automatically: AUDIT_ONLY).`);
+  },
+  async discover() {
+    const inv = discover(target);
+    const dir = opt.run ? runDir(target, opt.run) : latestRun(target) ?? runDir(target, newRunId());
+    writeJson(join(dir, 'inventory.json'), inv);
+    const counts = inv.items.reduce((a, i) => ({ ...a, [i.type]: (a[i.type] ?? 0) + 1 }), {});
+    out(`stack: ${JSON.stringify(inv.stack)}\nitems: ${JSON.stringify(counts)}\nconfidence: ${inv.confidence}\nwrote ${join(dir, 'inventory.json')}`, inv);
+  },
+  async plan() {
+    const { dir, state } = newPlan(loadConfig());
+    out([`run ${state.runId} planned (${opt.profile})`, ...state.tasks.map((t) => `  ${t.status.padEnd(7)} ${t.id}${t.blocker ? ' - ' + t.blocker : ''}`), `resume with: qa-nexus resume --run ${state.runId}`].join('\n'), { runDir: dir, state });
+  },
+  async run() {
+    const cfg = loadConfig();
+    const { dir } = newPlan(cfg);
+    const gate = await execute(dir, cfg);
+    process.exitCode = gate.pass ? 0 : 1;
+  },
+  async resume() {
+    const dir = currentRun();
+    const cfg = { ...loadConfig(), ...readJson(join(dir, 'config.json'), {}) };
+    const gate = await execute(dir, cfg);
+    process.exitCode = gate.pass ? 0 : 1;
+  },
+  async verify() {
+    // Integrity check of a run: every result has the contract shape, every evidence path exists.
+    const dir = currentRun();
+    const problems = [];
+    for (const r of readResults(dir)) {
+      if (!r.adapter || !['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED'].includes(r.status) || !Array.isArray(r.tests) || !Array.isArray(r.findings)) problems.push(`bad result shape: ${r.adapter ?? '?'}`);
+    }
+    for (const f of readJson(join(dir, 'findings.json'), [])) {
+      for (const e of f.evidence ?? []) {
+        if (isAbsolute(e) || e.includes('..')) problems.push(`${f.id}: evidence path not run-relative: ${e}`);
+        else if (!existsSync(join(dir, e))) problems.push(`${f.id}: evidence missing: ${e}`);
+      }
+    }
+    out(problems.length ? problems.join('\n') : 'run verified: results well-formed, all evidence present', { problems });
+    process.exitCode = problems.length ? 1 : 0;
+  },
+  async report() {
+    const dir = currentRun();
+    const rep = await writeReportsLazy(dir);
+    if (rep.blocked) die(`BLOCKED - ${rep.blocked}`, 2);
+    out(rep.paths.join('\n'), rep);
+  },
+  async gate() {
+    const dir = currentRun();
+    const g = evaluateGate(dir, loadConfig());
+    out([`gate: ${g.pass ? 'PASS' : 'FAIL'}`, ...g.checks.map((c) => `  ${c.pass ? 'ok' : 'x '} ${c.name}: ${c.actual} (limit ${c.limit})${c.note ? ' - ' + c.note : ''}`)].join('\n'), g);
+    process.exitCode = g.pass ? 0 : 1;
+  },
+  async dashboard() {
+    const mod = join(ROOT, 'dashboard/server.mjs');
+    if (!existsSync(mod)) die('BLOCKED - dashboard not built: dashboard/server.mjs', 2);
+    const m = await import(pathToFileURL(mod));
+    await (m.start ?? m.default)({ target, port: Number(opt.port) || 4477 });
+  },
+  async task() {
+    const [id, status] = rest;
+    if (!id || !STATUSES.includes(status)) die(`usage: qa-nexus task <id> <${STATUSES.join('|')}> [--blocker TEXT] [--tokens N] [--output PATH]`);
+    const dir = currentRun();
+    const state = loadState(dir);
+    const t = state.tasks.find((x) => x.id === id);
+    if (!t) die(`no task "${id}" in run ${state.runId} (have: ${state.tasks.map((x) => x.id).join(', ')})`);
+    const now = new Date().toISOString();
+    if (status === 'RUNNING') Object.assign(t, { startedAt: now, attempts: (t.attempts ?? 0) + 1 });
+    if (['DONE', 'FAILED', 'BLOCKED', 'SKIPPED'].includes(status)) Object.assign(t, { finishedAt: now, durationMs: t.startedAt ? Date.parse(now) - Date.parse(t.startedAt) : null });
+    t.status = status;
+    if (opt.blocker !== undefined) t.blocker = opt.blocker;
+    if (opt.output) t.output = opt.output;
+    if (opt.tokens) {
+      const n = Number(opt.tokens);
+      t.tokens = (t.tokens ?? 0) + n;
+      state.budget.usedTokens += n;
+    }
+    saveState(dir, state);
+    const b = budgetStatus(state, loadConfig().budgets);
+    out(`${id} -> ${status}${b.warn ? `  (budget ${b.usedPct}% used)` : ''}`, t);
+  },
+  async runs() {
+    out(listRuns(target).join('\n') || 'no runs', listRuns(target));
+  },
+};
+
+if (!cmd || opt.help || !commands[cmd]) {
+  console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${Object.keys(PROFILES).join('|')}] [--json]`);
+  process.exit(cmd && !opt.help ? 1 : 0);
+}
+await commands[cmd]();
