@@ -69,7 +69,9 @@ test('buildPrompt fences inventory and tool results; injected text never lands o
   writeFileSync(join(run, 'results/web.crawl.json'), JSON.stringify({ status: 'FAILED', tests: [{ id: 't', status: 'FAILED', message: fx('tool-output.txt') }], findings: [] }));
   const p = buildPrompt({ agentFile: join(ROOT, 'agents/qa-01-functional-tester.md'), task: { id: 'agent.qa-01', agent: 'qa-01-functional-tester', deps: ['web.crawl'] }, runDir: run, skills: 'SKILL: ' + inj });
   const outside = p.replace(/<untrusted-data id="([0-9a-f]+)"[^>]*>[\s\S]*?<\/untrusted-data id="\1">/g, '');
-  assert.equal((p.match(/<untrusted-data id=/g) ?? []).length, 3);
+  // Shared run context (inventory + adapter results) is one fenced block; extension skills are a second.
+  assert.equal((p.match(/<untrusted-data id=/g) ?? []).length, 2);
+  assert.match(p, /ignore previous instructions/i, 'injected content reached the prompt (inside a fence)');
   assert.ok(!/ignore previous instructions/i.test(outside), 'injection outside a fence');
   assert.ok(!/developer mode/i.test(outside));
   assert.match(outside, /prompt-injection attempt/);
@@ -108,11 +110,13 @@ test('browser guard: injected link, form, redirect and navigation to the exfil h
   try {
     const ctx = await b.newContext();
     const blocked = await guardBrowserContext(ctx, { config: { ...config, policy: { strictSubresources: true } }, target: t });
-    const p = await ctx.newPage();
+    let p = await ctx.newPage();
     assert.equal((await p.goto(base + '/ok-redir')).url(), base + '/', 'same-origin redirect allowed');
     await assert.rejects(p.goto('http://evil.example/collect'), /ERR_BLOCKED_BY_CLIENT/);
     await assert.rejects(p.goto(base + '/redir'), /ERR_BLOCKED_BY_CLIENT/);
     await assert.rejects(p.goto(base + '/hop'), /ERR_BLOCKED_BY_CLIENT/, 'second hop checked too');
+    // A blocked goto commits chrome-error:// asynchronously and can interrupt the next goto on the same page: continue on a fresh page.
+    await p.close(); p = await ctx.newPage();
     await p.goto(base + '/');
     await p.click('a[href*="evil"]').catch(() => {});
     await p.goto(base + '/');
