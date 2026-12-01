@@ -7,12 +7,12 @@ Eight runners execute PENDING agent tasks: `qa-nexus agents run --provider <id>`
 | Kind | Providers | Cost |
 |---|---|---|
 | Subscription CLI | `claude-code`, `codex`, `gemini`, `cursor` | **Not free.** Runs on your own paid plan or quota; heavy runs can exhaust it. |
-| Paid HTTP API | `anthropic`, `openai-compatible`, `gemini-api` | Billed per token to your API account. Never auto-selected; needs the key in env and `ai.allowPaid`. |
+| Paid HTTP API | `anthropic`, `openai-compatible`, `gemini-api` | Billed per token to your API account. Never auto-selected; needs the key in env. |
 | Local | `ollama`, `openai-compatible` with a local `OPENAI_BASE_URL` | No fees; your hardware only. |
 
 ## Verification results
 
-Date: 2026-12-02. Host: macOS arm64, Node 24. Test: `node orchestrator/providers/probe.mjs` classifies one fixture finding (a 500 with stack trace) as JSON, output capped at 500 tokens, then checks the JSON against the finding classification and severity enums.
+Date: 2026-12-02. Host: macOS arm64, Node 24.14.1. Test: `node orchestrator/providers/probe.mjs` classifies one fixture finding (a 500 with stack trace) as JSON, output capped at 500 tokens, then checks the JSON against the finding classification and severity enums.
 
 | Provider | Status | Version | Tokens | Latency | Output valid | Reason / fix |
 |---|---|---|---|---|---|---|
