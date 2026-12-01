@@ -243,7 +243,7 @@ export async function guardBrowserContext(ctx, { config = {}, target, mode, bloc
 // Prompt-injection boundary. Strips terminal/control sequences and invisible bidi/zero-width characters, and fences the
 // content with a per-call nonce so text inside cannot forge the closing marker.
 // eslint-disable-next-line no-control-regex
-const CONTROL = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-_]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]|[​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
+const CONTROL = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-_]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]|[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 export const stripControl = (s) => String(s ?? '').replace(CONTROL, '');
 
 /** @param {string} source label (e.g. "inventory", "results of web.crawl") @param {unknown} content */
