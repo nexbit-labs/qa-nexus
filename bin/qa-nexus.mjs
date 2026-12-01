@@ -14,6 +14,8 @@ import { computeCoverage } from '../orchestrator/coverage.mjs';
 import { evaluateGate } from '../orchestrator/gate.mjs';
 import { budgetStatus } from '../orchestrator/budget.mjs';
 import { loadExtensions, execExtension } from '../orchestrator/extensions.mjs';
+import { withCache, adapterVersion } from '../orchestrator/cache.mjs';
+import { postGate } from '../orchestrator/history/post.mjs';
 import { runAgents, listProviders } from '../orchestrator/providers/index.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,7 +41,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -128,12 +130,14 @@ async function writeReportsLazy(dir) {
 async function execute(dir, cfg) {
   writeJson(join(dir, 'config.json'), cfg); // snapshot the config this run used
   const state = loadState(dir);
-  await runTasks(dir, state, execAdapter(dir, cfg, await loadExtensions(target, cfg)), {
+  if (opt['accept-heals']) process.env.QA_NEXUS_ACCEPT_HEALS = '1';
+  const exec = withCache(execAdapter(dir, cfg, await loadExtensions(target, cfg)), { dir, target, cfg, noCache: opt['no-cache'], toolVersion: adapterVersion(ROOT, ADAPTERS_DIR) });
+  await runTasks(dir, state, exec, {
     concurrency: cfg.concurrency?.maxAdapters ?? 4, retries: cfg.retries?.max ?? 2, timeoutMs: cfg.timeouts?.adapterMs ?? 600_000, budgets: cfg.budgets, runnable: isEngineTask,
   });
   const findings = consolidate(dir);
   const cov = computeCoverage(dir);
-  const gate = evaluateGate(dir, cfg);
+  const gate = postGate(dir, cfg, evaluateGate(dir, cfg)); // history + evidence hygiene; re-gates on recurring defects
   const rep = await writeReportsLazy(dir);
   summary(dir, state, findings, cov, gate, rep);
   return gate;

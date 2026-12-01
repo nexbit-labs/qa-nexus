@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { readJson, writeJson } from './state.mjs';
 import { readResults, isOpen } from './defects.mjs';
 
@@ -44,6 +44,12 @@ export function evaluateGate(runDir, config) {
     const a = tests.filter((t) => t.category === 'api');
     const failed = a.filter((t) => t.status === 'FAILED').length;
     check('API contracts', !hasApi || (a.length > 0 && failed === 0), hasApi ? (a.length ? `${failed} failed of ${a.length}` : 'no api results') : 'no APIs discovered', '0 failed', hasApi && !a.length ? 'not verified' : '');
+  }
+  // Recurring S0/S1: an open S0/S1 whose fingerprint the history ledger saw fixed and reappear (or a REGRESSION finding). On by default once history exists.
+  const ledger = readJson(join(resolve(runDir, '..', '..'), 'history', 'ledger.json'), null);
+  if (g.noRecurringS0S1 !== false && ledger) {
+    const n = count((f) => ['S0', 'S1'].includes(f.severity) && (f.category === 'regression' || ledger[f.fingerprint]?.recurrences > 0));
+    check('recurring S0/S1 findings', n === 0, n, 0);
   }
   if (g.minDiscoveryConfidence != null) check('discovery confidence', (inv.confidence ?? 0) >= g.minDiscoveryConfidence, inv.confidence ?? 0, g.minDiscoveryConfidence);
 
