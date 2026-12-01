@@ -226,7 +226,7 @@ const commands = {
     const m = await import(pathToFileURL(mod));
     const start = m.startDashboard ?? m.start ?? m.default;
     if (typeof start !== 'function') die('BLOCKED - dashboard/server.mjs exports no startDashboard()', 2);
-    await start({ target, port: Number(opt.port) || 4477 });
+    await start({ target, port: opt.port ? Number(opt.port) : undefined });
   },
   async task() {
     const [id, status] = rest;
