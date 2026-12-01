@@ -1,0 +1,7 @@
+{ "endpoints": [
+  { "method": "GET", "path": "/api/health", "status": 200, "keys": ["status"], "maxMs": 500 },
+  { "method": "GET", "path": "/api/users", "status": 200, "keys": ["id", "name"], "maxMs": 500 },
+  { "method": "GET", "path": "/api/admin", "status": 401, "maxMs": 500 },
+  { "method": "GET", "path": "/api/slow", "status": 200, "keys": ["ok"], "maxMs": 500 },
+  { "method": "POST", "path": "/api/signup", "body": { "email": "not-an-email" }, "status": 400, "maxMs": 500 }
+] }
