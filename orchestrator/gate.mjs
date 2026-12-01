@@ -47,7 +47,22 @@ export function evaluateGate(runDir, config) {
   }
   if (g.minDiscoveryConfidence != null) check('discovery confidence', (inv.confidence ?? 0) >= g.minDiscoveryConfidence, inv.confidence ?? 0, g.minDiscoveryConfidence);
 
-  const gate = { pass: checks.every((c) => c.pass), evaluatedAt: new Date().toISOString(), checks };
+  // READY / CONDITIONALLY READY / NOT READY / INSUFFICIENT EVIDENCE. A real failure beats missing evidence.
+  const failed = checks.filter((c) => !c.pass);
+  const real = failed.filter((c) => c.note !== 'not verified' && c.name !== 'discovery confidence');
+  const executed = tests.some((t) => t.status === 'PASSED' || t.status === 'FAILED');
+  const blocked = readResults(runDir).filter((r) => r.status === 'BLOCKED');
+  const openS2 = findings.some((f) => f.severity === 'S2');
+  let status;
+  if (real.length) status = 'NOT READY';
+  else if (failed.length || !executed) status = 'INSUFFICIENT EVIDENCE';
+  else if (blocked.length || openS2) status = 'CONDITIONALLY READY';
+  else status = 'READY';
+  const reasons = failed.map((c) => `${c.name}: ${c.actual} (limit ${c.limit})${c.note ? ' - ' + c.note : ''}`);
+  if (!executed) reasons.push('no tests executed');
+  if (status === 'CONDITIONALLY READY') reasons.push(...blocked.map((r) => `blocked: ${r.adapter} (${r.blocker})`), ...(openS2 ? ['open S2 finding(s)'] : []));
+  if (status === 'READY') reasons.push('all gate checks passed');
+  const gate = { pass: status === 'READY' || status === 'CONDITIONALLY READY', status, reasons, evaluatedAt: new Date().toISOString(), checks };
   writeJson(join(runDir, 'gate.json'), gate);
   return gate;
 }

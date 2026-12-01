@@ -143,7 +143,7 @@ function summary(dir, state, findings, cov, gate, rep) {
     ...state.tasks.filter((t) => t.blocker).map((t) => `  ${t.status.padEnd(7)} ${t.id}: ${t.blocker}`),
     `findings: ${findings.length} ${JSON.stringify(tally(findings, 'severity'))}`,
     `coverage: ${cov.items.tested}/${cov.items.total} items exercised (${cov.items.pct}%)`,
-    `gate: ${gate.pass ? 'PASS' : 'FAIL'}`, ...gate.checks.filter((c) => !c.pass).map((c) => `  x ${c.name}: ${c.actual} (limit ${c.limit})${c.note ? ' - ' + c.note : ''}`),
+    `gate: ${gate.status}`, ...gate.reasons.map((r) => `  - ${r}`),
     rep.blocked ? `reports: BLOCKED - ${rep.blocked}` : `reports: ${rep.paths?.length ?? 0} files`,
   ];
   const b = budgetStatus(state, {});

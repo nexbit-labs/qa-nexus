@@ -8,6 +8,9 @@ const EXECUTED = new Set(['PASSED', 'FAILED']);
 export function computeCoverage(runDir) {
   const inv = readJson(join(runDir, 'inventory.json'), { items: [] });
   const results = readResults(runDir);
+  // Runtime discovery (web.crawl meta.inventory) widens the denominator; static items win on id clash.
+  const ids = new Set(inv.items.map((i) => i.id));
+  for (const it of results.flatMap((r) => r.meta?.inventory ?? [])) if (it?.id && !ids.has(it.id)) { ids.add(it.id); inv.items.push(it); }
   const tests = results.flatMap((r) => r.tests ?? []);
   const executedItems = new Set(tests.filter((t) => EXECUTED.has(t.status) && t.itemId).map((t) => t.itemId));
 

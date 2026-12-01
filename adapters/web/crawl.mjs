@@ -26,10 +26,11 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config }) => {
     seen.add(url);
     const route = new URL(url).pathname;
     const page = await ctx.newPage(), consoleErrs = [];
+    const push = (t, extra = {}) => tests.push(Object.assign(t, { page: route }, extra));
     page.on('console', (m) => m.type() === 'error' && consoleErrs.push(m.text()));
     page.on('pageerror', (e) => consoleErrs.push(e.message));
     let resp;
-    try { resp = await page.goto(url, { timeout: tmo, waitUntil: 'load' }); } catch (e) { tests.push(test(`web.load.${route}`, 'functional', 'FAILED', redact(e.message))); await page.close(); continue; }
+    try { resp = await page.goto(url, { timeout: tmo, waitUntil: 'load' }); } catch (e) { push(test(`web.load.${route}`, 'functional', 'FAILED', redact(e.message))); await page.close(); continue; }
     const code = resp?.status() ?? 0;
     add('page', route, 'runtime', { status: code, title: await page.title() });
     if (code >= 400) { await page.close(); continue; } // broken-link finding is raised by the referrer check
@@ -59,6 +60,7 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config }) => {
       if (new URL(u).origin === origin) { if (!seen.has(u)) queue.push(u); }
       if (new URL(u).origin === origin) {
         const st = await status(u);
+        push(test(`web.link.${route}.${u}`, 'functional', st >= 400 || st === 0 ? 'FAILED' : 'PASSED', `HTTP ${st}`), { href: l.href });
         if (st >= 400 || st === 0) findings.push(finding({ title: `Broken link ${new URL(u).pathname} (${st})`, category: 'functional', classification: 'CONFIRMED_DEFECT', confidence: 0.95, severity: 'S2', priority: 'P1', route, feature: 'navigation', expected: 'link target returns 2xx/3xx', actual: `HTTP ${st}`, steps: [`open ${route}`, `follow "${l.text}"`], remediation: 'Fix or remove the link.' }));
       }
     }
@@ -72,22 +74,26 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config }) => {
       await page.screenshot({ path: join(runDir, shot), fullPage: true }).catch(() => {});
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
       const id = `web.overflow.${route}.${w}`;
-      if (sw > w + 1) { tests.push(test(id, 'responsive', 'FAILED', `scrollWidth ${sw} > ${w}`)); findings.push(finding({ title: `Horizontal overflow at ${w}px`, category: 'responsive', classification: 'CONFIRMED_DEFECT', confidence: 0.95, severity: 'S2', priority: 'P1', route, expected: `no horizontal scroll at ${w}px`, actual: `scrollWidth ${sw}px`, evidence: [shot] })); }
-      else tests.push(test(id, 'responsive', 'PASSED'));
+      if (sw > w + 1) { push(test(id, 'responsive', 'FAILED', `scrollWidth ${sw} > ${w}`)); findings.push(finding({ title: `Horizontal overflow at ${w}px`, category: 'responsive', classification: 'CONFIRMED_DEFECT', confidence: 0.95, severity: 'S2', priority: 'P1', route, expected: `no horizontal scroll at ${w}px`, actual: `scrollWidth ${sw}px`, evidence: [shot] })); }
+      else push(test(id, 'responsive', 'PASSED'));
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     try {
       const ax = await new AxeBuilder({ page }).analyze();
-      tests.push(test(`web.a11y.${route}`, 'accessibility', ax.violations.length ? 'FAILED' : 'PASSED', `${ax.violations.length} violations`));
+      push(test(`web.a11y.${route}`, 'accessibility', ax.violations.length ? 'FAILED' : 'PASSED', `${ax.violations.length} violations`));
       for (const v of ax.violations) findings.push(finding({ title: `axe: ${v.id} - ${v.help}`, category: 'accessibility', classification: 'CONFIRMED_DEFECT', confidence: 0.9, severity: { critical: 'S1', serious: 'S2', moderate: 'S3', minor: 'S4' }[v.impact] || 'S3', route, feature: v.id, expected: v.description, actual: redact(v.nodes.slice(0, 3).map((x) => x.html).join(' ')).slice(0, 400), remediation: v.helpUrl }));
-    } catch (e) { tests.push(test(`web.a11y.${route}`, 'accessibility', 'BLOCKED', e.message)); }
-    tests.push(test(`web.console.${route}`, 'functional', consoleErrs.length ? 'FAILED' : 'PASSED', `${consoleErrs.length} errors`));
+    } catch (e) { push(test(`web.a11y.${route}`, 'accessibility', 'BLOCKED', e.message)); }
+    push(test(`web.console.${route}`, 'functional', consoleErrs.length ? 'FAILED' : 'PASSED', `${consoleErrs.length} errors`));
     n++;
     await page.close();
   }
   const ver = browser.version(); await browser.close();
   writeFileSync(join(evDir, 'strings.json'), JSON.stringify(strings, null, 2));
-  items.forEach((it, i) => (it.id = `${it.type.toUpperCase()}-TMP${i}`));
-  const counters = {}; items.forEach((it) => (it.id = `${it.type.toUpperCase()}-${String((counters[it.type] = (counters[it.type] || 0) + 1)).padStart(3, '0')}`));
+  // Runtime ids carry an R so they never clash with static discovery ids (static wins on clash in coverage).
+  const counters = {}; items.forEach((it) => (it.id = `${it.type.toUpperCase()}-R${String((counters[it.type] = (counters[it.type] || 0) + 1)).padStart(3, '0')}`));
+  // Link each test to the item it exercised: link checks -> that link on that page, everything else -> the page.
+  const pageId = new Map(items.filter((i) => i.type === 'page').map((i) => [i.name, i.id]));
+  const linkId = new Map(items.filter((i) => i.type === 'link').map((i) => [`${i.source}|${i.name}`, i.id]));
+  for (const t of tests) { t.itemId = (t.href && linkId.get(`${t.page}|${t.href}`)) || pageId.get(t.page) || null; delete t.href; }
   return { tool: 'playwright', toolVersion: ver, tests, findings, meta: { inventory: items, pages: n } };
 }, import.meta.url);
