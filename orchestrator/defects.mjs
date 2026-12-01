@@ -1,0 +1,59 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readJson, writeJson } from './state.mjs';
+import { redact } from './redact.mjs';
+
+const SEV = ['S0', 'S1', 'S2', 'S3', 'S4'];
+const sevRank = (s) => (SEV.includes(s) ? SEV.indexOf(s) : SEV.length);
+const norm = (s = '') => String(s).toLowerCase().replace(/\d+/g, 'N').replace(/[^a-z0-9N]+/g, ' ').trim();
+
+export const fingerprint = (f) => createHash('sha1').update(`${f.category}|${f.route ?? ''}|${norm(f.title)}`).digest('hex');
+
+export function readResults(runDir) {
+  let files = [];
+  try { files = readdirSync(join(runDir, 'results')).filter((f) => f.endsWith('.json')).sort(); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  return files.map((f) => readJson(join(runDir, 'results', f)));
+}
+
+/**
+ * Merge every results/<adapter>.json finding into findings.json: fingerprint, dedupe (keep the most severe /
+ * most confident, merge evidence + reporters), keep DEF ids stable across re-runs, redact all text.
+ */
+export function consolidate(runDir) {
+  const prev = readJson(join(runDir, 'findings.json'), []);
+  const idByFp = new Map(prev.map((f) => [f.fingerprint, f.id]));
+  const statusByFp = new Map(prev.map((f) => [f.fingerprint, f]));
+  let next = Math.max(0, ...prev.map((f) => Number(f.id?.slice(4)) || 0));
+
+  const byFp = new Map();
+  for (const r of readResults(runDir)) {
+    for (const raw of r.findings ?? []) {
+      const f = { reportedBy: r.adapter, evidence: [], steps: [], sourceFiles: [], duplicates: [], status: 'OPEN', verification: 'UNVERIFIED', ...raw };
+      f.fingerprint ||= fingerprint(f);
+      const cur = byFp.get(f.fingerprint);
+      if (!cur) { byFp.set(f.fingerprint, f); continue; }
+      const [keep, drop] = sevRank(f.severity) < sevRank(cur.severity) || (f.severity === cur.severity && (f.confidence ?? 0) > (cur.confidence ?? 0)) ? [f, cur] : [cur, f];
+      keep.evidence = [...new Set([...keep.evidence, ...drop.evidence])];
+      keep.sourceFiles = [...new Set([...keep.sourceFiles, ...drop.sourceFiles])];
+      const reporters = new Set([keep.reportedBy, drop.reportedBy].join(',').split(','));
+      keep.reportedBy = [...reporters].filter(Boolean).join(',');
+      byFp.set(f.fingerprint, keep);
+    }
+  }
+
+  // Previous human/agent decisions (status, verification, classification) survive re-consolidation.
+  const out = [...byFp.values()]
+    .sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || a.fingerprint.localeCompare(b.fingerprint))
+    .map((f) => {
+      const old = statusByFp.get(f.fingerprint);
+      if (old) Object.assign(f, { status: old.status, verification: old.verification, verifiedBy: old.verifiedBy, classification: old.classification ?? f.classification });
+      f.id = idByFp.get(f.fingerprint) ?? `DEF-${String(++next).padStart(4, '0')}`;
+      return redact(f);
+    });
+  writeJson(join(runDir, 'findings.json'), out);
+  return out;
+}
+
+// Findings that count toward gates / open totals.
+export const isOpen = (f) => f.status === 'OPEN' && !['FALSE_POSITIVE', 'DUPLICATE'].includes(f.classification);

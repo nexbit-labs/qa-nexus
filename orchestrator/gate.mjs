@@ -1,0 +1,53 @@
+import { join } from 'node:path';
+import { readJson, writeJson } from './state.mjs';
+import { readResults, isOpen } from './defects.mjs';
+
+/**
+ * Release gate from config.gate. No evidence = not passed: a required check with no results fails with a reason,
+ * it is never assumed green. Vacuous checks (nothing to check) pass with a note.
+ */
+export function evaluateGate(runDir, config) {
+  const g = config.gate ?? {};
+  const findings = readJson(join(runDir, 'findings.json'), []).filter(isOpen);
+  const inv = readJson(join(runDir, 'inventory.json'), { items: [], confidence: 0 });
+  const tests = readResults(runDir).flatMap((r) => r.tests ?? []);
+  const journeys = config.criticalJourneys ?? [];
+  const checks = [];
+  const check = (name, pass, actual, limit, note = '') => checks.push({ name, pass, actual, limit, note });
+  const count = (fn) => findings.filter(fn).length;
+  const inJourney = (f) => journeys.some((j) => [f.feature, f.route].includes(typeof j === 'string' ? j : j.name ?? j.route));
+
+  if (g.maxOpenS0 != null) check('open S0 findings', count((f) => f.severity === 'S0') <= g.maxOpenS0, count((f) => f.severity === 'S0'), g.maxOpenS0);
+  if (g.maxOpenS1Security != null) {
+    const n = count((f) => f.severity === 'S1' && ['security', 'auth'].includes(f.category));
+    check('open S1 security/auth findings', n <= g.maxOpenS1Security, n, g.maxOpenS1Security);
+  }
+  if (g.maxOpenS1CriticalFlow != null) {
+    const n = count((f) => f.severity === 'S1' && inJourney(f));
+    check('open S1 findings on critical journeys', n <= g.maxOpenS1CriticalFlow, n, g.maxOpenS1CriticalFlow, journeys.length ? '' : 'no critical journeys configured');
+  }
+  if (g.maxCriticalVulns != null) {
+    const n = count((f) => f.category === 'security' && f.severity === 'S0');
+    check('critical vulnerabilities', n <= g.maxCriticalVulns, n, g.maxCriticalVulns);
+  }
+  if (g.requireCriticalJourneys) {
+    const missing = journeys.map((j) => (typeof j === 'string' ? j : j.name)).filter((name) =>
+      !tests.some((t) => t.category === 'journey' && t.status === 'PASSED' && (t.itemId === name || t.id.includes(name))));
+    check('critical journeys passed', missing.length === 0, missing.length ? `missing/failed: ${missing.join(', ')}` : 'all passed', 'all', journeys.length ? '' : 'no critical journeys configured');
+  }
+  if (g.requireBuild) {
+    const b = tests.filter((t) => t.category === 'build');
+    check('build passes', b.length > 0 && b.every((t) => t.status === 'PASSED'), b.length ? b.map((t) => t.status).join(',') : 'no build result', 'PASSED', b.length ? '' : 'not verified');
+  }
+  if (g.requireApiContracts) {
+    const hasApi = inv.items.some((i) => i.type === 'api');
+    const a = tests.filter((t) => t.category === 'api');
+    const failed = a.filter((t) => t.status === 'FAILED').length;
+    check('API contracts', !hasApi || (a.length > 0 && failed === 0), hasApi ? (a.length ? `${failed} failed of ${a.length}` : 'no api results') : 'no APIs discovered', '0 failed', hasApi && !a.length ? 'not verified' : '');
+  }
+  if (g.minDiscoveryConfidence != null) check('discovery confidence', (inv.confidence ?? 0) >= g.minDiscoveryConfidence, inv.confidence ?? 0, g.minDiscoveryConfidence);
+
+  const gate = { pass: checks.every((c) => c.pass), evaluatedAt: new Date().toISOString(), checks };
+  writeJson(join(runDir, 'gate.json'), gate);
+  return gate;
+}
