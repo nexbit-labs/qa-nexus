@@ -19,7 +19,7 @@ app.get('/', (req, res) => res.send(page('Shop', `<h1>Welcome to the shop</h1><p
 <div class="banner">Promo banner</div><a href="/old-deals">Deals</a>`))); // DEFECT 2: broken link /old-deals; DEFECT 3: typos; DEFECT 4: 1100px overflow on mobile
 
 app.get('/products', (req, res) => res.send(page('Products', `<h1>Products</h1><ul id="list"></ul>
-<input id="q" placeholder="search"><img src="/logo.svg">`, `
+<input id="q"><img src="/logo.svg">`, `
 fetch('/api/products').then(r => r.json()).then(ps => { list.innerHTML = ps.map(p => '<li>' + p.title + ' $' + p.price + '</li>').join(''); });
 console.error('products: tracking pixel failed');`))); // DEFECT 5: input without label, img without alt; DEFECT 6: console error
 

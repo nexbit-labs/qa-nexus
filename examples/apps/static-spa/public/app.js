@@ -3,7 +3,7 @@ const routes = [
   { path: '/', component: () => '<h1>Acme</h1><div class="hero">Recieve updates about our new relase.</div>' }, // DEFECT 1: typos; DEFECT 2: 900px hero overflows at 375px
   { path: '/pricing', component: () => { console.error('pricing: failed to load plan prices'); return '<h1>Pricing</h1><img src="/plan.svg"><p>From $9/mo.</p>'; } }, // DEFECT 3: console error; DEFECT 4: img without alt
   { path: '/team/:id', component: (p) => `<h1>Team member ${p.id}</h1><a href="/">Back</a>` },
-  { path: '/contact', component: () => '<h1>Contact</h1><form id="contact"><input name="email" placeholder="email"><button>Send</button></form>' }, // DEFECT 6: input without label
+  { path: '/contact', component: () => '<h1>Contact</h1><form id="contact"><input name="email"><button>Send</button></form>' }, // DEFECT 6: input without label
 ];
 const match = (path) => {
   for (const r of routes) {

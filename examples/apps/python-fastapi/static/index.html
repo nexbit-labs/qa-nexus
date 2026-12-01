@@ -2,7 +2,7 @@
 <style>body{font-family:sans-serif;margin:16px}.wide{width:1000px;background:#eee}</style></head><body>
 <nav><a href="/">Tasks</a> <a href="/about">About</a> <a href="/openapi.json">OpenAPI</a> <a href="/help">Help</a></nav>
 <h1>Tasks</h1><p>Mannage your taks here.</p><div class="wide">Wide status bar</div>
-<ul id="list"></ul><input id="title" placeholder="new task"><button onclick="add()">Add</button><img src="/static/pic.svg">
+<ul id="list"></ul><input id="title"><button onclick="add()">Add</button><img src="/static/pic.svg">
 <script>
 fetch('/api/tasks').then(r => r.json()).then(ts => { list.innerHTML = ts.map(t => '<li>' + t.title + '</li>').join(''); });
 function add() { fetch('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: title.value }) }); }
