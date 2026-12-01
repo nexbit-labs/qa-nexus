@@ -54,7 +54,7 @@ export function discover(target) {
   const { files, truncated } = walk(target);
   const items = [];
   const unreachable = [];
-  const add = (type, name, source, meta = {}) => items.push({ type, name, source, meta });
+  const add = (type, name, source, meta = {}) => items.push({ type, name, source: String(source).replace(/\\/g, '/'), meta });
   const stack = { languages: new Set(), frameworks: new Set(), platforms: new Set(), packageManagers: new Set() };
   const deps = new Set();
   const pkgNext = new Map(); // package dir -> depends on next; file routes use the NEAREST package.json (monorepo roots list every dep)

@@ -37,6 +37,7 @@ function makeRun() {
 }
 const task = (target, id = 'agent.qa-14-api-tester') => readJson(join(latestRun(target), 'state.json')).tasks.find((t) => t.id === id);
 
+const POSIX = { skip: process.platform === 'win32' && 'fake CLI is a #!/bin/sh script' };
 function fakeBin(name, script) {
   const d = mkdtempSync(join(tmpdir(), 'qan-bin-'));
   writeFileSync(join(d, name), `#!/bin/sh\n${script}\n`);
@@ -44,7 +45,7 @@ function fakeBin(name, script) {
   return d;
 }
 
-test('claude-code provider: fake CLI -> validated results file, tokens counted, bad findings dropped', () => {
+test('claude-code provider: fake CLI -> validated results file, tokens counted, bad findings dropped', POSIX, () => {
   const target = makeRun();
   assert.equal(task(target).status, 'PENDING');
   const bin = fakeBin('claude', `cat >/dev/null\ncat <<'EOF'\nSure! Here you go:\n\`\`\`json\n${REPLY}\n\`\`\`\nEOF`);
@@ -63,7 +64,7 @@ test('claude-code provider: fake CLI -> validated results file, tokens counted, 
   assert.equal(readJson(join(latestRun(target), 'findings.json')).length, 1); // consolidated
 });
 
-test('prompt: agent frontmatter stripped, context and output format included, stdin used', () => {
+test('prompt: agent frontmatter stripped, context and output format included, stdin used', POSIX, () => {
   const target = makeRun();
   const out = join(target, 'prompt.txt');
   const bin = fakeBin('claude', `cat > ${out}\necho '{"findings":[]}'`);
@@ -87,7 +88,7 @@ test('missing CLI / missing key => BLOCKED with reason; auto never picks paid AP
   assert.match(task(target).blocker, /GEMINI_API_KEY not set/);
 });
 
-test('invalid model output => FAILED after retry, nothing written', () => {
+test('invalid model output => FAILED after retry, nothing written', POSIX, () => {
   const target = makeRun();
   const bin = fakeBin('claude', 'cat >/dev/null\necho "I could not do it"');
   cli(['agents', 'run', '--provider', 'claude-code', '--max', '1', '--target', target], { PATH: bin + delimiter + process.env.PATH });

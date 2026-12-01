@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, chmodSync 
 import { tmpdir } from 'node:os';
 import { join, dirname, delimiter } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readJson, latestRun } from '../../orchestrator/state.mjs';
 import { loadExtensions } from '../../orchestrator/extensions.mjs';
 import { defineAdapter, defineAgent, defineProvider } from '../../sdk/index.mjs';
@@ -23,7 +23,7 @@ function makeTarget() {
   mkdirSync(join(q, 'skills/house-style'), { recursive: true });
   cpSync(join(HERE, '../../sdk/examples/adapter-todo-scan.mjs'), join(t, 'todo.mjs'));
   // the example imports ../index.mjs; point it at the real SDK
-  writeFileSync(join(t, 'todo.mjs'), readFileSync(join(t, 'todo.mjs'), 'utf8').replace("'../index.mjs'", `'${join(HERE, '../../sdk/index.mjs')}'`));
+  writeFileSync(join(t, 'todo.mjs'), readFileSync(join(t, 'todo.mjs'), 'utf8').replace("'../index.mjs'", `'${pathToFileURL(join(HERE, '../../sdk/index.mjs')).href}'`));
   writeFileSync(join(t, 'broken.mjs'), 'export default { id: "nodots" };');
   writeFileSync(join(q, 'agents/api-style-reviewer.md'), defineAgent({ name: 'api-style-reviewer', description: 'API style', adapters: ['api.contract'], prompt: 'Review API naming.' }).markdown);
   writeFileSync(join(q, 'agents/bad.md'), '---\nname: Bad Name\n---\nx');

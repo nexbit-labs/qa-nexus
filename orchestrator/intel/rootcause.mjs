@@ -13,7 +13,7 @@ function framesOf(text, target) {
   for (const m of text.matchAll(FRAME)) {
     let p = m[1].replace(/^(webpack(-internal)?:\/\/[^/]*\/|file:\/\/)/, '').replace(/^\.\//, '').replace(/\\/g, '/');
     if (p.includes('node_modules')) continue;
-    if (isAbsolute(p)) p = relative(target, p);
+    if (isAbsolute(p)) p = relative(target, p).replace(/\\/g, '/');
     if (!p.startsWith('..') && existsSync(join(target, p))) out.push({ file: p, line: Number(m[2]) });
   }
   return out;

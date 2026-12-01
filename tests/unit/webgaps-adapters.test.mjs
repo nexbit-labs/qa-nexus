@@ -52,7 +52,7 @@ test('auth: logs in, saves state 0600, BLOCKED on missing env, no secrets in res
   assert.equal(by['web.auth.alice'].status, 'PASSED');
   assert.equal(by['web.auth.ghost'].status, 'BLOCKED');
   assert.match(by['web.auth.ghost'].message, /FX_GHOST_USER/);
-  assert.equal(statSync(join(runDir, 'auth', 'admin.json')).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') assert.equal(statSync(join(runDir, 'auth', 'admin.json')).mode & 0o777, 0o600); // no POSIX modes on Windows
   assert.ok(!readFileSync(join(runDir, 'results', 'web.auth.json'), 'utf8').includes('x-pass'));
 });
 
