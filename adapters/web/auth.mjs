@@ -1,0 +1,110 @@
+// Role login -> Playwright storageState at <runDir>/auth/<role>.json. Also hosts small helpers shared by the
+// other web-gaps adapters (visual, matrix, rbac) so each stays one file.
+// Env values are read from process.env only and never logged. State files hold live cookies, so they are
+// chmod 600 inside the gitignored .qa-nexus/ dir and are never copied into results/findings.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, chmodSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { redact } from '../../orchestrator/redact.mjs';
+
+export const authFile = (runDir, role) => join(runDir, 'auth', `${String(role).replace(/[^\w.-]/g, '_')}.json`);
+export const targetOf = (runDir, target) => resolve(target ?? join(runDir, '..', '..', '..'));
+export const slug = (s) => String(s).replace(/^\/+|\/+$/g, '').replace(/[^\w.-]+/g, '_') || 'index';
+export const readJson = (f, d = null) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
+
+// Static routes only: dynamic segments need real ids we do not have.
+export function routesOf(runDir, config) {
+  const fromInv = (readJson(join(runDir, 'inventory.json'), {}).items ?? []).filter((i) => i.type === 'route').map((i) => i.name);
+  const all = (config.routes?.length ? config.routes : fromInv).filter((r) => typeof r === 'string' && r.startsWith('/') && !/[:[{*]/.test(r));
+  return [...new Set(all)];
+}
+
+export async function loadPlaywright() {
+  try { return await import('playwright'); } catch { return null; }
+}
+export const PW_BLOCKER = 'tool playwright not installed: npm install playwright && npx playwright install chromium';
+
+export const mkFinding = (o) => ({
+  id: null, classification: 'SUSPECTED_DEFECT', severity: 'S3', priority: 'P2', confidence: 0.7, verification: 'UNVERIFIED',
+  platform: 'web', status: 'OPEN', steps: [], evidence: [], sourceFiles: [], duplicates: [],
+  ...o,
+  fingerprint: createHash('sha1').update([o.category, o.route ?? '', String(o.title).toLowerCase().replace(/\d+/g, '#')].join('|')).digest('hex'),
+});
+
+// Wraps the common result shape + writes results/<adapter>.json (redacted).
+export function finish(runDir, adapter, startedAt, tests, findings, { blocker = null, tool = 'playwright' } = {}) {
+  const has = (s) => tests.some((t) => t.status === s);
+  const status = blocker ? 'BLOCKED' : has('FAILED') ? 'FAILED' : has('PASSED') ? 'PASSED' : has('BLOCKED') ? 'BLOCKED' : 'SKIPPED';
+  let toolVersion = null;
+  try { toolVersion = createRequire(import.meta.url)('playwright/package.json').version; } catch { /* optional */ }
+  const out = redact({
+    adapter, tool, toolVersion, status, blocker: blocker ?? (status === 'BLOCKED' ? tests.find((t) => t.status === 'BLOCKED')?.message ?? null : null),
+    startedAt: new Date(startedAt).toISOString(), durationMs: Date.now() - startedAt, tests, findings,
+  });
+  mkdirSync(join(runDir, 'results'), { recursive: true });
+  writeFileSync(join(runDir, 'results', `${adapter}.json`), JSON.stringify(out, null, 2));
+  return out;
+}
+
+export function cli(run) {
+  const a = process.argv.slice(2); const get = (k) => { const i = a.indexOf(`--${k}`); return i >= 0 ? a[i + 1] : undefined; };
+  const runDir = get('run-dir'); if (!runDir) { console.error('usage: --run-dir <dir> [--base-url URL] [--target DIR] [--config FILE]'); process.exit(2); }
+  const config = get('config') ? readJson(get('config'), {}) : {};
+  run({ runDir: resolve(runDir), baseUrl: get('base-url') ?? config.baseUrl, target: get('target'), config })
+    .then((r) => { console.log(`${r.adapter}: ${r.status} (${r.tests.length} tests, ${r.findings.length} findings)`); process.exit(0); }) // exit: a crashed browser child can keep the loop alive
+    .catch((e) => { console.error(e); process.exit(1); });
+}
+
+/** Browser context for a role (reuse from other adapters). role null/'anonymous' -> fresh unauthenticated context.
+ *  Throws if the role has no saved state (run auth first). */
+export async function contextFor(browser, role, runDir, opts = {}) {
+  if (!role || role === 'anonymous') return browser.newContext(opts);
+  const f = authFile(runDir, role);
+  if (!existsSync(f)) throw new Error(`no auth state for role "${role}" (auth adapter BLOCKED or not run)`);
+  return browser.newContext({ ...opts, storageState: f });
+}
+
+export async function run({ runDir, baseUrl, target, config = {} }) {
+  const t0 = Date.now(); const tests = []; const findings = [];
+  const roles = config.roles ?? [];
+  const pw = await loadPlaywright();
+  if (!pw) return finish(runDir, 'web.auth', t0, tests, findings, { blocker: PW_BLOCKER });
+  if (!baseUrl) return finish(runDir, 'web.auth', t0, tests, findings, { blocker: 'no baseUrl: pass --base-url' });
+  if (!roles.length) return finish(runDir, 'web.auth', t0, [{ id: 'web.auth', itemId: null, category: 'auth', status: 'SKIPPED', durationMs: 0, message: 'no config.roles' }], findings);
+  const browser = await pw.chromium.launch();
+  try {
+    for (const role of roles) {
+      const id = `web.auth.${role.name}`; const s0 = Date.now();
+      const envs = (role.steps ?? []).map((s) => s.valueEnv).filter(Boolean);
+      const missing = envs.filter((e) => !process.env[e]);
+      if (missing.length) { tests.push({ id, itemId: null, category: 'auth', status: 'BLOCKED', durationMs: 0, message: `missing env: ${missing.join(', ')}` }); continue; }
+      const ctx = await browser.newContext({ baseURL: baseUrl }); const page = await ctx.newPage();
+      try {
+        page.setDefaultTimeout(config.timeouts?.pageMs ?? 30000);
+        await page.goto(role.loginUrl ?? '/login');
+        const loginPath = new URL(page.url()).pathname;
+        for (const s of role.steps ?? []) {
+          if (s.goto) await page.goto(s.goto);
+          else if (s.fill !== undefined || (s.selector && s.valueEnv)) await page.fill(s.selector ?? s.fill, process.env[s.valueEnv]);
+          else if (s.click || s.selector) await page.click(s.selector ?? s.click);
+        }
+        await page.waitForLoadState('networkidle').catch(() => {});
+        if (new URL(page.url()).pathname === loginPath && !role.stayOnLoginUrl) {
+          tests.push({ id, itemId: null, category: 'auth', status: 'FAILED', durationMs: Date.now() - s0, message: 'still on login page after steps' });
+          findings.push(mkFinding({ title: `Login for role ${role.name} did not leave the login page`, description: 'After running the configured login steps the browser is still on the login URL; credentials may be wrong or login is broken.', category: 'auth', route: loginPath, role: role.name, actual: 'still on login page', expected: 'redirect to an authenticated page', reportedBy: 'web.auth', confidence: 0.6 }));
+        } else {
+          const f = authFile(runDir, role.name); mkdirSync(dirname(f), { recursive: true });
+          await ctx.storageState({ path: f }); chmodSync(f, 0o600);
+          tests.push({ id, itemId: null, category: 'auth', status: 'PASSED', durationMs: Date.now() - s0, message: 'storageState saved' });
+        }
+      } catch (e) {
+        tests.push({ id, itemId: null, category: 'auth', status: 'FAILED', durationMs: Date.now() - s0, message: String(e.message).split('\n')[0] });
+      } finally { await ctx.close(); }
+    }
+  } finally { await browser.close(); }
+  return finish(runDir, 'web.auth', t0, tests, findings);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) cli(run);
