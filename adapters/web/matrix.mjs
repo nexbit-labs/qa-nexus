@@ -1,7 +1,7 @@
 // Smoke pass per browser x network profile: loads, console errors, horizontal overflow; offline reload must show a real error page.
 // config.browsers (chromium|firefox|webkit), config.matrix: {profiles: [online|offline|slow-3g], maxRoutes, slowDelayMs}
 import { pathToFileURL } from 'node:url';
-import { loadPlaywright, PW_BLOCKER, routesOf, slug, mkFinding, finish, cli } from './auth.mjs';
+import { loadPlaywright, PW_BLOCKER, routesOf, slug, mkFinding, finish, cli, guardedContext } from './auth.mjs';
 
 export async function run({ runDir, baseUrl, config = {} }) {
   const t0 = Date.now(); const tests = []; const findings = []; const A = 'web.matrix';
@@ -19,12 +19,12 @@ export async function run({ runDir, baseUrl, config = {} }) {
     try {
       for (const profile of m.profiles) for (const route of routes) {
         const id = `web.matrix.${bname}.${profile}.${slug(route)}`; const s0 = Date.now();
-        const ctx = await browser.newContext({ baseURL: baseUrl }); const page = await ctx.newPage(); page.setDefaultTimeout(pageMs);
+        const ctx = await guardedContext(browser, { baseURL: baseUrl }, { config, runDir }); const page = await ctx.newPage(); page.setDefaultTimeout(pageMs);
         const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (c) => c.type() === 'error' && errs.push(c.text()));
         const problems = []; const cat = bname === 'chromium' ? 'network' : 'cross-browser';
         try {
           // ponytail: slow-3g = per-request delay via route(), no bandwidth cap; add CDP emulation for chromium if needed
-          if (profile === 'slow-3g') await ctx.route('**/*', async (r) => { await new Promise((x) => setTimeout(x, m.slowDelayMs)); r.continue().catch(() => {}); });
+          if (profile === 'slow-3g') await ctx.route('**/*', async (r) => { await new Promise((x) => setTimeout(x, m.slowDelayMs)); r.fallback().catch(() => {}); }); // fallback: the policy guard still runs
           const res = await page.goto(route);
           if (res && res.status() >= 400) problems.push(`HTTP ${res.status()}`);
           if (profile === 'offline') {

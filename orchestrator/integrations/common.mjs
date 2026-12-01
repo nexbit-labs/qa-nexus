@@ -5,6 +5,7 @@ import { readJson, writeJson, qaDir } from '../state.mjs';
 import { isOpen } from '../defects.mjs';
 import { redact } from '../redact.mjs';
 import { audit } from '../audit.mjs';
+import { authorize } from '../policy.mjs';
 
 export const cfgOf = (config, name) => ({ enabled: false, ...config?.integrations?.[name] });
 export const b64 = (s) => Buffer.from(s).toString('base64');
@@ -19,8 +20,8 @@ export async function http(url, { method = 'POST', headers = {}, body } = {}, fe
 /** 'live' only when the caller applied, the integration is enabled, and every required env var is set. */
 export function mode({ apply, cfg, env, needs = [] }) {
   const missing = needs.filter((k) => !env[k]);
-  if (!apply) return { live: false, reason: 'dry-run (no --apply)' };
-  if (cfg.enabled !== true) return { live: false, reason: 'integration not enabled (set integrations.<name>.enabled=true)' };
+  const d = authorize({ action: 'integration.write', data: { apply, name: '<name>' }, config: { integrations: { '<name>': cfg } } }); // callers audit
+  if (!d.allow) return { live: false, reason: d.reason };
   if (missing.length) return { live: false, reason: `missing credentials in env: ${missing.join(', ')}` };
   return { live: true };
 }

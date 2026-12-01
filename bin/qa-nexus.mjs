@@ -17,6 +17,7 @@ import { loadExtensions, execExtension } from '../orchestrator/extensions.mjs';
 import { withCache, adapterVersion } from '../orchestrator/cache.mjs';
 import { postGate } from '../orchestrator/history/post.mjs';
 import { runAgents, listProviders } from '../orchestrator/providers/index.mjs';
+import { authorize } from '../orchestrator/policy.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Override only for tests / local adapter development; default is the plugin's own adapters/.
@@ -55,8 +56,8 @@ function loadConfig() {
   const cfg = { ...base, ...local, gate: { ...base.gate, ...local.gate }, budgets: { ...base.budgets, ...local.budgets } };
   if (opt['base-url']) cfg.baseUrl = opt['base-url'];
   if (cfg.baseUrl) {
-    const host = new URL(cfg.baseUrl).hostname;
-    if (!(cfg.allowedHosts ?? []).includes(host)) die(`host "${host}" not in allowedHosts (${qaDir(target)}/config.json). Add it explicitly to test it.`);
+    const d = authorize({ action: 'navigate', url: cfg.baseUrl, config: cfg, target: existsSync(qaDir(target)) ? target : undefined, rateLimit: false });
+    if (!d.allow) die(`baseUrl refused by policy: ${d.reason} (${qaDir(target)}/config.json). Add the host to allowedHosts explicitly to test it.`);
   }
   return cfg;
 }

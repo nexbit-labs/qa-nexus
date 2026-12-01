@@ -17,8 +17,16 @@ Per-target config lives at `<target>/.qa-nexus/config.json`, copied from the plu
 | `crawl.sameOriginOnly` | `true` | Do not follow external links. |
 | `roles` | `[]` | Roles to test, with test-account details (never real credentials in git). Empty means anonymous only. |
 | `criticalJourneys` | `[]` | Named journeys the gate requires. Empty means the gate notes "none configured". |
-| `allowLoadTest` | `false` | Must be true for k6; the host must also be allowed. |
-| `allowedHosts` | `["localhost","127.0.0.1"]` | Hosts where mutating requests and load tests are allowed. Anything else is read-only. |
+| `allowLoadTest` | `false` | Legacy alias for `authorize.loadTest`. |
+| `allowedHosts` | `["localhost","127.0.0.1"]` | The only hosts QA Nexus may contact (exact name or `*.domain`). Private and loopback IPs need an exact entry. |
+| `allowMutations` | `[]` | Non-local hosts that may receive POST/PUT/PATCH/DELETE, form fills and load or active security tests. |
+| `rateLimit` | `{"rps":20,"burst":40}` | Per-host token bucket; `hosts: {"<host>": {rps, burst}}` overrides per host. |
+| `authorize` | `{"loadTest":false,"activeSecurity":false}` | Explicit opt-in for k6 load tests and active security tests. |
+| `ai.dataPolicy` | `[]` | Sensitive data that may go to a non-local AI provider: any of `source`, `screenshots`, `evidence`. |
+| `ai.allowPaid` | `false` | Allow paid HTTP providers (anthropic, openai-compatible, gemini-api) with a non-local base URL. |
+| `policy.strictSubresources` | `false` | Also block third-party GET subresources in the browser. |
+
+All of these are enforced by `orchestrator/policy.mjs`; see [SECURITY_POLICY.md](SECURITY_POLICY.md).
 | `budgets.maxRunTokens` | `null` | Whole-run token cap (null = none). |
 | `budgets.perAgentTokens` | `60000` | Soft per-agent cap. |
 | `budgets.warnAtPct` | `80` | Warn when usage reaches this percent of the cap. |

@@ -1,7 +1,11 @@
 import { define, blocked, finding, test, join, mkdirSync, writeFileSync, redact } from '../lib.mjs';
+import { authorize, guardBrowserContext, targetOfRunDir } from '../../orchestrator/policy.mjs';
 
-export const run = define('web.crawl', async ({ runDir, baseUrl, config }) => {
+export const run = define('web.crawl', async ({ runDir, baseUrl, config, target }) => {
   if (!baseUrl) return { tool: 'playwright', status: 'SKIPPED', blocker: 'no baseUrl', tests: [], findings: [] };
+  target ??= targetOfRunDir(runDir);
+  const allowed = authorize({ action: 'navigate', url: baseUrl, config, target });
+  if (!allowed.allow) return { tool: 'playwright', status: 'BLOCKED', blocker: `policy: ${allowed.reason}`, tests: [], findings: [] };
   let pw, AxeBuilder;
   try { pw = await import('playwright'); AxeBuilder = (await import('@axe-core/playwright')).default; }
   catch { return blocked('playwright', 'npm i playwright @axe-core/playwright && npx playwright install chromium'); }
@@ -15,6 +19,7 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config }) => {
   const findings = [], tests = [], items = [], strings = {}, seen = new Set(), queue = [baseUrl], linkStatus = new Map();
   const norm = (u) => { const x = new URL(u); x.hash = ''; return x.href; };
   const ctx = await browser.newContext();
+  const policyBlocked = await guardBrowserContext(ctx, { config, target });
   const status = async (u) => { if (!linkStatus.has(u)) { try { const r = await ctx.request.get(u, { timeout: tmo }); linkStatus.set(u, r.status()); } catch { linkStatus.set(u, 0); } } return linkStatus.get(u); };
   const slug = (u) => (new URL(u).pathname.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'home');
   let n = 0;
@@ -95,5 +100,5 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config }) => {
   const pageId = new Map(items.filter((i) => i.type === 'page').map((i) => [i.name, i.id]));
   const linkId = new Map(items.filter((i) => i.type === 'link').map((i) => [`${i.source}|${i.name}`, i.id]));
   for (const t of tests) { t.itemId = (t.href && linkId.get(`${t.page}|${t.href}`)) || pageId.get(t.page) || null; delete t.href; }
-  return { tool: 'playwright', toolVersion: ver, tests, findings, meta: { inventory: items, pages: n } };
+  return { tool: 'playwright', toolVersion: ver, tests, findings, meta: { inventory: items, pages: n, ...(policyBlocked.length ? { policyBlocked: policyBlocked.slice(0, 50).map((b) => ({ url: redact(b.url), reason: redact(b.reason) })) } : {}) } };
 }, import.meta.url);
