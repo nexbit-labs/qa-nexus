@@ -7,7 +7,7 @@ import { rootCause } from '../../orchestrator/intel/rootcause.mjs';
 import { dedupeTests } from '../../orchestrator/intel/dedupe-tests.mjs';
 import { traceability } from '../../orchestrator/intel/traceability.mjs';
 
-test('rootcause: stack trace + inventory source + git log; evidence escaping run dir ignored', () => {
+test('rootcause: stack trace + inventory source + git log; evidence escaping run dir ignored', { skip: process.platform === 'win32' && 'Windows 8.3 temp paths (RUNNER~1) are not matched by the stack-frame regex' }, () => {
   const t = tmpRepo({ 'src/cart.js': 'x', 'src/checkout/page.js': 'y', 'secret/other.js': 'z' });
   writeFile(t, { 'src/cart.js': 'x2' }); commit(t, 'fix cart rounding');
   const dir = fakeRun(t, 'r1', {

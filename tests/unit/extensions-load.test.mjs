@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname, delimiter } from 'node:path';
+import { join, dirname, delimiter, basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readJson, latestRun } from '../../orchestrator/state.mjs';
@@ -65,7 +65,7 @@ test('plan lists extension adapter, agent and BLOCKED bad extensions; run execut
   assert.ok(readJson(join(dir, 'findings.json')).some((f) => f.reportedBy === 'custom.todo-scan'));
 });
 
-test('custom agent runs through a provider with the extra skill in its prompt', () => {
+test('custom agent runs through a provider with the extra skill in its prompt', { skip: process.platform === 'win32' && 'fake CLI is a #!/bin/sh script' }, () => {
   const t = makeTarget();
   const ad = mkdtempSync(join(tmpdir(), 'qan-ad-'));
   mkdirSync(join(ad, 'api'));
@@ -112,6 +112,6 @@ test('example provider loads from config.extensions.providers and runs an agent 
     const d = process.argv[process.argv.indexOf('--run-dir') + 1]; mkdirSync(d + '/results', { recursive: true });
     writeFileSync(d + '/results/api.contract.json', JSON.stringify({ adapter: 'api.contract', status: 'PASSED', tests: [], findings: [] }));`);
   const dir = JSON.parse(cli(['run', '--profile', 'api', '--agents', '--target', t, '--json'], { QA_NEXUS_ADAPTERS_DIR: ad }).stdout).runDir;
-  cli(['agents', 'run', '--provider', 'echo', '--max', '1', '--target', t, '--run', dir.split('/').pop()]);
+  cli(['agents', 'run', '--provider', 'echo', '--max', '1', '--target', t, '--run', basename(dir)]);
   assert.equal(readJson(join(dir, 'state.json')).tasks.find((x) => x.id === 'agent.qa-14-api-tester').status, 'DONE');
 });
