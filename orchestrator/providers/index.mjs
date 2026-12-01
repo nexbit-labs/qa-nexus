@@ -18,7 +18,7 @@ import { runTasks } from '../engine.mjs';
  */
 
 const registry = new Map([claudeCode, codex, gemini, cursor, ollama, openaiCompatible, anthropic, geminiApi].map((p) => [p.id, p]));
-// "auto" only ever picks local, free providers: installed CLIs, then a running Ollama. Paid HTTP APIs must be named explicitly.
+// "auto" only ever picks local providers (installed CLIs on your plan, then a running Ollama), never a pay-per-token API. Paid HTTP APIs must be named explicitly.
 const AUTO = ['claude-code', 'codex', 'gemini', 'cursor', 'ollama'];
 
 /** Add or replace a provider. @param {Provider} p */

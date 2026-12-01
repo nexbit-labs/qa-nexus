@@ -39,10 +39,10 @@
     "127.0.0.1"
   ],
   "budgets": {
-    "maxRunTokens": null,
-    "perAgentTokens": 60000,
+    "maxRunTokens": 150000,
+    "perAgentTokens": 20000,
     "warnAtPct": 80,
-    "hardLimit": false
+    "hardLimit": true
   },
   "models": {
     "director": "opus",

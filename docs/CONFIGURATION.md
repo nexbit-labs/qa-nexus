@@ -19,10 +19,10 @@ Per-target config lives at `<target>/.qa-nexus/config.json`, copied from the plu
 | `criticalJourneys` | `[]` | Named journeys the gate requires. Empty means the gate notes "none configured". |
 | `allowLoadTest` | `false` | Must be true for k6; the host must also be allowed. |
 | `allowedHosts` | `["localhost","127.0.0.1"]` | Hosts where mutating requests and load tests are allowed. Anything else is read-only. |
-| `budgets.maxRunTokens` | `null` | Whole-run token cap (null = none). |
-| `budgets.perAgentTokens` | `60000` | Soft per-agent cap. |
+| `budgets.maxRunTokens` | `150000` | Whole-run token cap (null = none). |
+| `budgets.perAgentTokens` | `20000` | Per-agent cap; also the amount reserved before an agent starts. |
 | `budgets.warnAtPct` | `80` | Warn when usage reaches this percent of the cap. |
-| `budgets.hardLimit` | `false` | When true, stop dispatching at the cap instead of warning. |
+| `budgets.hardLimit` | `true` | When true, stop dispatching at the cap instead of warning. |
 | `models.director` | `"opus"` | Model for the director. |
 | `models.default` | `"sonnet"` | Default for specialists. |
 | `models.light` | `"haiku"` | Light work such as content checks. |

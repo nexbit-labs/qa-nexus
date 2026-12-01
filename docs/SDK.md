@@ -6,7 +6,7 @@
 import { defineAdapter, defineAgent, defineProvider, runProfile, discover, consolidate,
          computeCoverage, evaluateGate, writeReports, findingSchema, resultSchema } from 'qa-nexus/sdk';
 ```
-(Inside this repo: `../sdk/index.mjs`. The `qa-nexus/sdk` specifier needs `"exports": {"./sdk": "./sdk/index.mjs"}` in package.json.)
+(Inside this repo: `../sdk/index.mjs`.) Subpath exports: `qa-nexus` and `qa-nexus/sdk` (the SDK), `qa-nexus/adapters/<area>/<name>` (e.g. `qa-nexus/adapters/security/static`), `qa-nexus/providers` (`runAgents`, `listProviders`, `registerProvider`), `qa-nexus/schemas/finding` and `qa-nexus/schemas/result` (JSON Schema, import with `with { type: 'json' }`), `qa-nexus/package.json`. Verified by `tests/smoke/sdk-imports.test.mjs` (npm pack, install, import each).
 
 ## Run a profile
 ```js
@@ -67,10 +67,10 @@ CLI: `qa-nexus providers`, `qa-nexus agents run [--provider X] [--max N]`, `qa-n
 | `anthropic` | `ANTHROPIC_BASE_URL` (default api.anthropic.com) | `ANTHROPIC_API_KEY` |
 | `gemini-api` | `GEMINI_BASE_URL` (default Google) | `GEMINI_API_KEY` |
 
-`"auto"` picks the first available of claude-code, codex, gemini, cursor, ollama (all local and free to call). It never selects a paid HTTP API: name it explicitly. A missing CLI or key makes the task BLOCKED with the reason.
+`"auto"` picks the first available of claude-code, codex, gemini, cursor, ollama (they run on your own CLI login and spend your plan's quota; only a local Ollama costs nothing). It never selects a paid HTTP API: name it explicitly. A missing CLI or key makes the task BLOCKED with the reason.
 
 Key handling: keys come from env only, are sent only as a request header to that provider's endpoint, and are never logged or written to state/results. Base URLs come from env, never from the target's config, so a cloned repo cannot redirect your key. A key is never sent over plain `http` to a non-local host.
 
-Budget: `config.budgets.perAgentTokens` caps output tokens for HTTP providers; tokens (reported by the API, else estimated at 4 chars/token for CLIs) are added to the run budget and `budgets.hardLimit` blocks further agents. Concurrency is `config.concurrency.maxAgents`.
+Budget: see [COST_OPTIMIZATION.md](COST_OPTIMIZATION.md). Every agent reserves `budgets.perAgentTokens` before it starts and is reconciled with measured usage afterwards, so parallel agents cannot overshoot `budgets.maxRunTokens`. Provider setup status: [PROVIDERS.md](PROVIDERS.md).
 
 Limits: HTTP providers see only the prompt (inventory summary + dependency results), not the repo. CLI providers run read-only in the target dir. `qa-30-defect-verifier` and `qa-director` expect to drive files and other agents, so their headless output is not meaningful; run them from Claude Code.
