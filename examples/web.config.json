@@ -1,0 +1,24 @@
+{
+  "mode": "AUDIT_ONLY",
+  "baseUrl": "http://localhost:3000",
+  "browsers": ["chromium", "firefox", "webkit"],
+  "viewports": [375, 768, 1280],
+  "crawl": { "maxPages": 30, "sameOriginOnly": true },
+  "criticalJourneys": ["login", "checkout"],
+  "roles": [
+    {
+      "name": "admin",
+      "loginUrl": "/login",
+      "steps": [
+        { "selector": "#email", "valueEnv": "QA_ADMIN_USER" },
+        { "selector": "#password", "valueEnv": "QA_ADMIN_PASSWORD" },
+        { "click": "button[type=submit]" }
+      ]
+    }
+  ],
+  "rbac": [
+    { "role": "anonymous", "route": "/admin", "expect": "deny" },
+    { "role": "admin", "route": "/admin", "expect": "allow" }
+  ],
+  "performance": { "lcpMs": 2500, "cls": 0.1, "tbtMs": 300, "apiP95Ms": 800 }
+}

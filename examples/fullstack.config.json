@@ -1,0 +1,12 @@
+{
+  "mode": "AUDIT_ONLY",
+  "baseUrl": "http://localhost:3000",
+  "allowedHosts": ["localhost", "127.0.0.1"],
+  "allowLoadTest": true,
+  "browsers": ["chromium"],
+  "crawl": { "maxPages": 50, "sameOriginOnly": true },
+  "criticalJourneys": ["signup", "login", "checkout"],
+  "budgets": { "maxRunTokens": 400000, "perAgentTokens": 40000, "warnAtPct": 80, "hardLimit": true },
+  "performance": { "lcpMs": 2500, "cls": 0.1, "tbtMs": 300, "apiP95Ms": 500 },
+  "gate": { "maxOpenS0": 0, "maxOpenS1Security": 0, "maxOpenS1CriticalFlow": 0, "requireBuild": true, "requireApiContracts": true, "minDiscoveryConfidence": 0.7 }
+}
