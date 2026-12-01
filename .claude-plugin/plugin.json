@@ -1,0 +1,8 @@
+{
+  "name": "qa-nexus",
+  "version": "0.1.0",
+  "description": "Autonomous QA team for any app repo: discovery, deterministic tool adapters, 30 specialist QA agents, findings, coverage, quality gate and reports. AUDIT_ONLY by default.",
+  "author": { "name": "QA Nexus" },
+  "license": "MIT",
+  "keywords": ["qa", "testing", "accessibility", "security", "audit"]
+}

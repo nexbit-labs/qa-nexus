@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "playwright": { "command": "npx", "args": ["-y", "@playwright/mcp@0.0.86", "--headless"] },
+    "chrome-devtools": { "command": "npx", "args": ["-y", "chrome-devtools-mcp@1.14.0", "--headless"] },
+    "mobile": { "command": "npx", "args": ["-y", "@mobilenext/mobile-mcp@1.0.21"] }
+  }
+}
