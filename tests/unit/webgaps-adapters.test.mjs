@@ -108,7 +108,7 @@ test('gen-regression: writes only under .qa-nexus/regression, specs actually pas
   assert.equal(readdirSync(dir).filter((f) => f.endsWith('.spec.mjs')).length, 5); // dynamic route skipped
   assert.match(readFileSync(join(dir, 'about.spec.mjs'), 'utf8'), /#b/);
   // async: the fixture server shares this process, spawnSync would deadlock it. Expected failures: /bad (console error), /admin (403 anonymous)
-  const p = await promisify(execFile)('npx', ['playwright', 'test', '-c', join(dir, 'playwright.config.mjs'), '--reporter=line', '--timeout=10000'], { env: { ...process.env, QA_BASE_URL: fx.url }, cwd: process.cwd() }).catch((e) => e);
+  const p = await promisify(execFile)('npx', ['playwright', 'test', '-c', join(dir, 'playwright.config.mjs'), '--reporter=line', '--timeout=10000'], { env: { ...process.env, QA_BASE_URL: fx.url }, cwd: process.cwd(), shell: process.platform === 'win32' }).catch((e) => e);
   const o = p.stdout + p.stderr;
   assert.match(o, /2 failed/, o);
   assert.match(o, /3 passed/, o);
