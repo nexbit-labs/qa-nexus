@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { readJson, writeJson } from './state.mjs';
 import { readResults, isOpen } from './defects.mjs';
+import { computeCoverage } from './coverage.mjs';
 
 /**
  * Release gate from config.gate. No evidence = not passed: a required check with no results fails with a reason,
@@ -44,6 +45,10 @@ export function evaluateGate(runDir, config) {
     const a = tests.filter((t) => t.category === 'api');
     const failed = a.filter((t) => t.status === 'FAILED').length;
     check('API contracts', !hasApi || (a.length > 0 && failed === 0), hasApi ? (a.length ? `${failed} failed of ${a.length}` : 'no api results') : 'no APIs discovered', '0 failed', hasApi && !a.length ? 'not verified' : '');
+  }
+  if (g.minCoveragePct != null) {
+    const pct = computeCoverage(runDir).items.pct;
+    check('item coverage %', pct >= g.minCoveragePct, pct, g.minCoveragePct);
   }
   if (g.minDiscoveryConfidence != null) check('discovery confidence', (inv.confidence ?? 0) >= g.minDiscoveryConfidence, inv.confidence ?? 0, g.minDiscoveryConfidence);
 
