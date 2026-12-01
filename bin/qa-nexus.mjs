@@ -43,7 +43,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -78,7 +78,7 @@ function currentRun() {
 function chromiumToo(tools) {
   return tools.map((t) => {
     if (t.name !== 'playwright' || !t.ok) return t;
-    try { const exe = createRequire(import.meta.url)('playwright').chromium.executablePath(); return existsSync(exe) ? t : { ...t, ok: false, name: 'playwright (chromium browser)', install: 'npx playwright install chromium' }; } catch { return t; }
+    try { const exe = createRequire(import.meta.url)('playwright').chromium.executablePath(); return existsSync(exe) ? t : { ...t, ok: false, name: 'playwright (chromium browser)', install: 'qa-nexus doctor --fix' }; } catch { return t; }
   }).map((t) => (t.name.startsWith('playwright') ? { ...t, name: 'playwright' } : t));
 }
 
@@ -181,6 +181,10 @@ function summary(dir, state, findings, cov, gate, rep) {
 const commands = {
   async doctor() {
     const major = Number(process.versions.node.split('.')[0]);
+    if (opt.fix) { // download the browser build matching the bundled playwright (works for global installs too)
+      let cli; try { cli = join(dirname(createRequire(import.meta.url).resolve('playwright/package.json')), 'cli.js'); } catch { return die('playwright is not installed', 1); }
+      if (spawnSync(process.execPath, [cli, 'install', 'chromium'], { stdio: 'inherit' }).status !== 0) die('chromium download failed; retry, or check your network/proxy');
+    }
     const tools = toolStatus();
     if (process.argv.includes('--profile')) { // only what this profile needs; everything else is optional
       const cfg = loadConfig();
@@ -220,7 +224,7 @@ const commands = {
       if (opt.start && r.startCommand && r.appDown) { console.error(`starting: ${r.startCommand}`); app = await startApp(r.startCommand, r.target, r.baseUrl); }
       const args = [fileURLToPath(import.meta.url), 'run', '--target', r.target, '--profile', r.profile, ...(r.baseUrl ? ['--base-url', r.baseUrl] : []), ...(opt.agents ? ['--agents'] : []), ...(opt.json ? ['--json'] : []), ...(opt.base ? ['--base', opt.base] : [])];
       process.exitCode = spawnSync(process.execPath, args, { stdio: 'inherit' }).status ?? 1;
-    } catch (e) { if (e instanceof OnboardError) die(`${e.message}\n  fix: ${e.fix}`); else throw e; } finally { app?.stop(); r.cleanup(); }
+    } catch (e) { if (e instanceof OnboardError) die(`${e.message}\n  fix: ${e.fix}`); else throw e; } finally { app?.stop(); } // temp targets (URL/API/mobile/GitHub) are kept: the reports live there, the run summary prints the path
   },
   async discover() {
     const inv = discover(target);
