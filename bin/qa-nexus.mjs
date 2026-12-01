@@ -181,7 +181,9 @@ const commands = {
     out(`stack: ${JSON.stringify(inv.stack)}\nitems: ${JSON.stringify(counts)}\nconfidence: ${inv.confidence}\nwrote ${join(dir, 'inventory.json')}`, inv);
   },
   async plan() {
-    const { dir, state } = await newPlan(loadConfig());
+    const cfg = loadConfig();
+    const { dir, state } = await newPlan(cfg);
+    writeJson(join(dir, 'config.json'), cfg); // resume reads this snapshot (baseUrl, profile settings)
     out([`run ${state.runId} planned (${opt.profile})`, ...state.tasks.map((t) => `  ${t.status.padEnd(7)} ${t.id}${t.blocker ? ' - ' + t.blocker : ''}`), `resume with: qa-nexus resume --run ${state.runId}`].join('\n'), { runDir: dir, state });
   },
   async run() {
