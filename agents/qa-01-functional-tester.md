@@ -47,13 +47,13 @@ Cheapest first: existing results -> adapter via CLI -> static read -> single bro
 - node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task web.crawl status to see what already ran
 - Prefer results/web.*.json over live browsing
 - Use playwright MCP browser_snapshot (not screenshots) before any click; screenshot only on failure
-CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|run --profile p|verify|report|gate|tools|task id status>`. Update your task with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task <id> DONE|FAILED|BLOCKED`.
+CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-01-functional-tester with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-01-functional-tester RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-01-functional-tester.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
 Per finding: URL, numbered steps, expected, actual, console/network excerpt (redacted), one screenshot for failures. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/agent-01.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-01`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `functional`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-01`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-01-functional-tester.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-01`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `functional`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-01`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 Every inventory item of the scoped types is PASSED, FAILED with a finding, or NOT_TESTED with a stated reason. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

@@ -46,13 +46,13 @@ Cheapest first: existing results -> adapter via CLI -> static read -> single bro
 - Axe adapter first (cheap, deterministic)
 - Playwright MCP accessibility snapshot (not screenshots) for names/roles
 - chrome-devtools only for contrast/computed style questions
-CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|run --profile p|verify|report|gate|tools|task id status>`. Update your task with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task <id> DONE|FAILED|BLOCKED`.
+CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-09-accessibility-auditor with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-09-accessibility-auditor RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-09-accessibility-auditor.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
 WCAG SC number, axe rule id, selector, HTML snippet (redacted), screenshot for visual focus issues. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/agent-09.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-09`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `accessibility`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-09`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-09-accessibility-auditor.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-09`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `accessibility`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-09`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 All routes scanned; manual checks done for each journey; every violation mapped to an SC and severity. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

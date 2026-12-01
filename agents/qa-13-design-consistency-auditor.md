@@ -43,13 +43,13 @@ chrome-devtools (computed styles), playwright
 ## Execution instructions
 Cheapest first: existing results -> adapter via CLI -> static read -> single browser/MCP probe. Use snapshots over screenshots; screenshot only on failure.
 - Static grep first (free); chrome-devtools evaluate for computed styles on 5 sample pages
-CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|run --profile p|verify|report|gate|tools|task id status>`. Update your task with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task <id> DONE|FAILED|BLOCKED`.
+CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-13-design-consistency-auditor with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-13-design-consistency-auditor RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-13-design-consistency-auditor.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
 Table of element role, page, value found, dominant value, selector. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/agent-13.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-13`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `design-consistency`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-13`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-13-design-consistency-auditor.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-13`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `design-consistency`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-13`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 Colors, type, spacing and buttons compared across all sampled pages. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

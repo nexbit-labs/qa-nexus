@@ -1,14 +1,10 @@
 ---
-description: Resume an interrupted run - only non-DONE tasks whose deps are DONE
+description: Resume an interrupted run: only non-DONE tasks whose deps are DONE
 argument-hint: [runId]
 ---
 
-Mode: AUDIT_ONLY (no changes to the target). Follow skill qa-nexus:qa-orchestration and qa-nexus:safe-testing. Arguments: $ARGUMENTS
+Mode: AUDIT_ONLY. Follow skill qa-nexus:qa-orchestration. Arguments: $ARGUMENTS
 
-Steps:
-1. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume`
-2. Dispatch remaining agent tasks (at most 4 at a time)
-3. verify, gate, report
-
-Agents: qa-director.
-Use the least costly tool first, dispatch at most 4 agents concurrently, and finish with severity counts, blocked areas and the report path.
+1. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume` (add --run <id> if given) reruns pending adapters; DONE tasks are kept.
+2. As director, run remaining PENDING `agent.*` tasks (at most 4 at once, dependency order, qa-30 after the others, `agent.qa-director` last) and report each with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.<name> RUNNING|DONE|FAILED|BLOCKED --tokens N`.
+3. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume` again to reconsolidate, rebuild reports and re-run the gate.
