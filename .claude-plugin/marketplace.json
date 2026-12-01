@@ -1,0 +1,12 @@
+{
+  "name": "qa-nexus-local",
+  "description": "Local marketplace for the QA Nexus QA plugin",
+  "owner": { "name": "QA Nexus" },
+  "plugins": [
+    {
+      "name": "qa-nexus",
+      "source": "./",
+      "description": "Autonomous QA team: 30 specialist agents plus a deterministic engine. AUDIT_ONLY by default."
+    }
+  ]
+}
