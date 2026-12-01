@@ -25,7 +25,7 @@ const KNOWN = {
   ],
   'python-fastapi': [
     ['/api/tasks key mismatch', /\/api\/tasks: missing keys title/], ['empty title accepted', /POST \/api\/tasks: unexpected status/], ['missing id returns 200', /\/api\/tasks\/999: unexpected status/], ['admin stats no role check', /\/api\/admin\/stats/],
-    ['/api/report slow', /\/api\/report: slow response/], ['broken link /help', /Broken link \/help \(404\)/], ['overflow at 375px', /Horizontal overflow at 375px/], ['img without alt', /axe: image-alt/],
+    ['/api/report slow', /\/api\/report: slow response/], ['broken link /help', /Broken link \/help \(404\)/], ['overflow at 375px', /Horizontal overflow at 375px/], ['img without alt', /axe: image-alt/], ['typos (README "+" row)', /Mannage|taks/],
   ],
   'static-spa': [
     ['typos', /recieve|relase/i], ['overflow at 375px', /Horizontal overflow at 375px/], ['console error', /Console error/], ['img without alt', /axe: image-alt/], ['soft 404', /\/no-such-page: unexpected status/], ['input without label', /axe: label/], ['/config.json key mismatch', /\/config\.json: missing keys apiBase/],
@@ -50,11 +50,11 @@ async function bench(key) {
   const known = KNOWN[key], runs = [];
   for (let i = 0; i < RUNS; i++) {
     const since = Date.now(), t0 = since, r = await validateApp(name);
-    const titles = [...new Set(r.runs.flatMap((x) => x.titles))];
+    const titles = [...new Set(r.runs.flatMap((x) => x.titles).map((t) => t.replace(/\(\d+ms\)/, '(Nms)')))]; // timings vary run to run
     const hit = known.map(([d, re]) => ({ defect: d, found: titles.some((t) => re.test(t)) }));
     runs.push({ wallMs: Date.now() - t0, profileMs: Object.fromEntries(r.runs.map((x) => [x.profile, x.ms])), titles, hit,
-      unmatched: titles.filter((t) => !known.some(([, re]) => re.test(t))), coverage: Object.fromEntries(r.runs.map((x) => [x.profile, x.coverage?.items?.pct ?? null])),
-      gate: Object.fromEntries(r.runs.map((x) => [x.profile, x.gate])), blocked: [...new Set(r.runs.flatMap((x) => x.blocked))], tokens: tokensUsed(target, since), itemsDiscovered: r.items.length });
+      unmatched: titles.filter((t) => !known.some(([, re]) => re.test(t))), coverage: Object.fromEntries(r.runs.map((x) => [x.profile, x.coverage?.pct ?? null])),
+      gate: Object.fromEntries(r.runs.map((x) => [x.profile, x.gate])), blocked: [...new Set(r.runs.flatMap((x) => x.blocked).filter((b) => !b.startsWith('agent.')))], tokens: tokensUsed(target, since), itemsDiscovered: r.items.length });
   }
   const all = runs.map((r) => new Set(r.titles)), union = new Set(all.flatMap((s) => [...s])), inter = [...union].filter((t) => all.every((s) => s.has(t)));
   const detected = known.map(([d], j) => ({ defect: d, runsFound: runs.filter((r) => r.hit[j].found).length }));
