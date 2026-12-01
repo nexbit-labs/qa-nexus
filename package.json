@@ -6,8 +6,8 @@
   "description": "QA Nexus: multi-agent QA plugin for Claude Code with deterministic test adapters",
   "bin": { "qa-nexus": "bin/qa-nexus.mjs" },
   "scripts": {
-    "test": "node --test tests/unit tests/integration",
-    "test:smoke": "node --test tests/smoke",
+    "test": "node --test 'tests/unit/*.test.mjs' 'tests/integration/*.test.mjs'",
+    "test:smoke": "node --test 'tests/smoke/*.test.mjs'",
     "fixture": "node tests/fixtures/app/server.mjs",
     "dashboard": "node bin/qa-nexus.mjs dashboard"
   },
