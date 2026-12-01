@@ -44,6 +44,6 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Root cause analysis, synthetic test data, i18n testing, LLM app evaluation | PLANNED | adapter/agent per item with fixture test |
 | Bounded self-healing selectors (never weakens assertions) | PLANNED | heal only locator, keep assertion; every heal logged as finding |
 | External integrations: GitHub Issues/Actions, Jira, Azure DevOps, Sentry, OpenTelemetry, notifications | PLANNED | dry-run default; writes need explicit config; audit log entry per call |
-| Prompt-injection defence, audit log, evidence retention, test-data cleanup, provider data policy | PARTIAL (safe-testing skill, guard hook, redaction) | untrusted content fenced in prompts; source/screenshots never sent to unapproved provider (test) |
+| Prompt-injection defence, audit log, evidence retention, test-data cleanup, provider data policy | PARTIAL (central policy, audit log, untrusted() fencing, output validator, provider data policy WORKING: `policy-*.test.mjs`; evidence retention and test-data cleanup PLANNED) | untrusted content fenced in prompts; source/screenshots never sent to unapproved provider (test) |
 | SBOM, reproducible build, dependency scanning in CI | PLANNED | CycloneDX SBOM in release; lockfile build reproducible |
 | Benchmarking methodology | PLANNED | doc + script measuring detection rate on fixtures (no invented numbers) |

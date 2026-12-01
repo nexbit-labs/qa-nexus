@@ -64,6 +64,9 @@ export function check(cmd, env = process.env, cfg = null) {
       /\s(-d|--data\S*|-F|--form\S*|-T|--upload-file|--json)(\s|=)/.test(cmd);
     if (mutating && remote.length) return block(`mutating curl to non-local host ${remote[0]}`);
   }
+  // Policy state (allowlists, approval, audit trail) must not be rewritten by a QA agent to widen its own permissions.
+  if (cfg && /\.qa-nexus\/(config\.json|approval\.json|audit\.log|browser-host)/.test(cmd) && /(>|\btee\b|\bcp\b|\bmv\b|\bln\b|\bdd\b|\brm\b|\btruncate\b|\bsed\s+-i|\bperl\s+-[a-z]*i|writeFile|appendFile|\bopen\()/.test(cmd))
+    return block('QA agents may not modify .qa-nexus policy state (config.json, approval.json, audit.log, browser-host)');
   if (cfg && /\b(curl|wget|xh|http|https)\s/.test(cmd)) {
     for (const h of hosts) {
       const d = authorize({ action: 'request', url: `http://${h.includes(':') && !h.startsWith('[') ? `[${h}]` : h}/`, config: cfg, rateLimit: false, log: false });
