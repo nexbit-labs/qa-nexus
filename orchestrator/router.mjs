@@ -76,15 +76,19 @@ const task = (id, kind, deps = [], extra = {}) => ({
  * Agent tasks: PENDING only with `agents: true` (a Claude session will drive them), else SKIPPED (headless).
  * Full profile includes every agent; other profiles include agents whose adapters are all in the profile.
  */
-export function planTasks(profile, { platforms = [], baseUrl = null, config = {}, agents = false } = {}) {
-  const ids = PROFILES[profile];
-  if (!ids) throw new Error(`unknown profile "${profile}" (have: ${Object.keys(PROFILES).join(', ')})`);
+export function planTasks(profile, { platforms = [], baseUrl = null, config = {}, agents = false, extensions = null } = {}) {
+  const base = PROFILES[profile];
+  if (!base) throw new Error(`unknown profile "${profile}" (have: ${Object.keys(PROFILES).join(', ')})`);
+  // Extension adapters (orchestrator/extensions.mjs) join `full` and any profile they list; `requires` = {platforms, needsUrl, deps}.
+  const custom = (extensions?.adapters ?? []).filter((x) => profile === 'full' || x.profiles.includes(profile));
+  const ids = [...base, ...custom.map((x) => x.id)];
+  const A = { ...ADAPTERS, ...Object.fromEntries(custom.map((x) => [x.id, x.requires])) };
   const ctx = { platforms, baseUrl, config };
-  const useAuth = ids.includes('web.auth') && !ADAPTERS['web.auth'].when(ctx);
+  const useAuth = ids.includes('web.auth') && !A['web.auth'].when(ctx);
   const tasks = [task('discover', 'engine')];
 
   for (const id of ids) {
-    const a = ADAPTERS[id];
+    const a = A[id];
     const deps = ['discover', ...(a.deps ?? []).filter((d) => ids.includes(d))];
     if (useAuth && id.startsWith('web.') && id !== 'web.auth' && !deps.includes('web.auth')) deps.push('web.auth');
     let skip = null;
@@ -94,7 +98,9 @@ export function planTasks(profile, { platforms = [], baseUrl = null, config = {}
     tasks.push(task(id, 'adapter', deps, skip ? { status: 'SKIPPED', blocker: skip } : { output: `results/${id}.json` }));
   }
 
-  const picked = Object.entries(AGENTS).filter(([, d]) => profile === 'full' || (d.length && d.every((x) => ids.includes(x))));
+  for (const p of extensions?.problems ?? []) tasks.push(task(p.taskId, 'engine', [], { status: 'BLOCKED', blocker: p.reason }));
+  // Custom agents (extensions) appear in every profile; like built-ins they are SKIPPED unless `agents` is set.
+  const picked = [...Object.entries(AGENTS).filter(([, d]) => profile === 'full' || (d.length && d.every((x) => ids.includes(x)))), ...(extensions?.agents ?? []).map((a) => [a.name, a.adapters])];
   if (!picked.length) return tasks;
   const agentTask = (name, deps, platformSkip) => task(`agent.${name}`, 'agent', deps, {
     agent: name,
