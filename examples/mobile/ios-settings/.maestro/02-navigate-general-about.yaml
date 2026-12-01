@@ -1,0 +1,10 @@
+appId: com.apple.Preferences
+name: General > About, then back
+---
+- launchApp
+- tapOn: "General"
+- assertVisible: "About"
+- tapOn: "About"
+- assertVisible: "Name"
+- back
+- assertVisible: "Software Update"

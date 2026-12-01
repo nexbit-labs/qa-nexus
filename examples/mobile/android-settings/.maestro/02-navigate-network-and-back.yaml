@@ -1,0 +1,8 @@
+appId: com.android.settings
+name: Network & internet, then back
+---
+- launchApp
+- tapOn: "Network & internet"
+- assertVisible: "Internet"
+- back
+- assertVisible: "Network & internet"
