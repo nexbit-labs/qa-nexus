@@ -1,0 +1,546 @@
+{
+  "adapter": "agent.qa-30",
+  "tool": "curl+playwright",
+  "toolVersion": null,
+  "status": "PASSED",
+  "blocker": null,
+  "startedAt": "2026-12-01T20:59:16.688Z",
+  "durationMs": 300000,
+  "tests": [
+    {
+      "id": "qa30.verify.4589bb66",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0001 S1: axe: label - Form elements must have labels"
+    },
+    {
+      "id": "qa30.verify.47889ba3",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0002 S1: GET /api/admin: accessible without authentication"
+    },
+    {
+      "id": "qa30.verify.e0267ab2",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0003 S1: axe: image-alt - Images must have alternative text"
+    },
+    {
+      "id": "qa30.verify.05bb43db",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0021 S2: Signup accepts empty and malformed email"
+    },
+    {
+      "id": "qa30.verify.0b974729",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0022 S2: Nav link 'Old pricing' leads to 404 dead end"
+    },
+    {
+      "id": "qa30.verify.0c8f295b",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0004 S2: Broken link /missing (404)"
+    },
+    {
+      "id": "qa30.verify.34b2bb2b",
+      "itemId": "PAGE-R003",
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0023 S2: Signup form has no CSRF protection; cross-origin POST accepted"
+    },
+    {
+      "id": "qa30.verify.43954a6c",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0005 S2: POST /api/signup: unexpected status"
+    },
+    {
+      "id": "qa30.verify.84e2ae25",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0006 S2: Horizontal overflow at 320px"
+    },
+    {
+      "id": "qa30.verify.a8d31d60",
+      "itemId": "route:/",
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0024 S2: Home: wide banner overflows 375px viewport (horizontal scroll)"
+    },
+    {
+      "id": "qa30.verify.b793341f",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0025 S2: Signup has no confirmation page; form posts to JSON endpoint"
+    },
+    {
+      "id": "qa30.verify.df24cf0d",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0007 S2: GET /api/users: missing keys name"
+    },
+    {
+      "id": "qa30.verify.18ccc80a",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0008 S3: axe: landmark-one-main - Document should have one main landmark"
+    },
+    {
+      "id": "qa30.verify.2d1a77e1",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0010 S3: axe: landmark-one-main - Document should have one main landmark"
+    },
+    {
+      "id": "qa30.verify.40068280",
+      "itemId": "PAGE-R001",
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0029 S3: Security headers missing on all responses (CSP, X-Frame-Options, nosniff, Referrer-Policy)"
+    },
+    {
+      "id": "qa30.verify.654451a8",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0031 S3: Health endpoint is liveness only"
+    },
+    {
+      "id": "qa30.verify.8da6ba37",
+      "itemId": "route:/",
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0032 S3: Home: action buttons Save/Cancel/Reset have uneven gaps and touch right against banner and icon/input"
+    },
+    {
+      "id": "qa30.verify.99a078ce",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0033 S3: GET /api/slow p95 1511ms exceeds 800ms budget"
+    },
+    {
+      "id": "qa30.verify.a164fdef",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0012 S3: axe: landmark-one-main - Document should have one main landmark"
+    },
+    {
+      "id": "qa30.verify.c070dcc0",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0014 S3: axe: region - All page content should be contained by landmarks"
+    },
+    {
+      "id": "qa30.verify.c163a504",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0015 S3: axe: region - All page content should be contained by landmarks"
+    },
+    {
+      "id": "qa30.verify.c6a0d8dc",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0016 S3: axe: region - All page content should be contained by landmarks"
+    },
+    {
+      "id": "qa30.verify.d3b35442",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0017 S3: GET /api/slow: slow response (1504ms)"
+    },
+    {
+      "id": "qa30.verify.9a60cc0d",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0039 S4: Health endpoint is only /api/health; /health is 404, and it checks nothing"
+    },
+    {
+      "id": "qa30.verify.c3163231",
+      "itemId": null,
+      "category": "regression",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "reproduced DEF-0020 S4: Inconsistent button spacing"
+    }
+  ],
+  "findings": [
+    {
+      "id": null,
+      "fingerprint": "0b974729680757058f1270a32f05570ef244adcc",
+      "title": "Duplicate of 0c8f295b: Nav link 'Old pricing' leads to 404 dead end",
+      "description": "Same root cause as 0c8f295b22e649a7c97d7f220937278f3a317939; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S2",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "GET /",
+        "click Old pricing (/missing)"
+      ],
+      "expected": "Pricing page or redirect",
+      "actual": "404 page with no nav or way back",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "0c8f295b22e649a7c97d7f220937278f3a317939"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "43954a6c57c8d05307a9f979915e22a9f836f7c5",
+      "title": "Duplicate of 05bb43db: POST /api/signup: unexpected status",
+      "description": "Same root cause as 05bb43db7aebea24ba9ac7a7fec1e943dc5bcc83; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S2",
+      "priority": "P1",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "route": "/api/signup",
+      "feature": "contract",
+      "platform": "api",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "POST /api/signup"
+      ],
+      "expected": "HTTP 400",
+      "actual": "HTTP 200",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "05bb43db7aebea24ba9ac7a7fec1e943dc5bcc83"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "a8d31d60a4febf859b0c830b03c39067eafe76a2",
+      "title": "Duplicate of 84e2ae25: Home: wide banner overflows 375px viewport (horizontal scroll)",
+      "description": "Same root cause as 84e2ae25d3c135abac67067f7beed065cd921053; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S2",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "Open / at 375px width"
+      ],
+      "expected": "Banner fits viewport",
+      "actual": "Grey 'Wide banner' block stays ~1200px wide; page is wider than viewport, header text wraps in a narrow column",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "84e2ae25d3c135abac67067f7beed065cd921053"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "2d1a77e1c22727d708285fbf64e1b2be1786a644",
+      "title": "Duplicate of 18ccc80a: axe: landmark-one-main - Document should have one main landmark",
+      "description": "Same root cause as 18ccc80ac7702313af7ddac2338d5631ad97a65a; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S3",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "route": "/about",
+      "feature": "landmark-one-main",
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [],
+      "expected": "Ensure the document has a main landmark",
+      "actual": "<html lang=\"en\">",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "18ccc80ac7702313af7ddac2338d5631ad97a65a"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "a164fdefd947161a8e512e2c7fb4ced33130201b",
+      "title": "Duplicate of 18ccc80a: axe: landmark-one-main - Document should have one main landmark",
+      "description": "Same root cause as 18ccc80ac7702313af7ddac2338d5631ad97a65a; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S3",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "route": "/signup",
+      "feature": "landmark-one-main",
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [],
+      "expected": "Ensure the document has a main landmark",
+      "actual": "<html lang=\"en\">",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "18ccc80ac7702313af7ddac2338d5631ad97a65a"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "c070dcc0cb6dca788dbab77ea4adc98f8cb3fb7b",
+      "title": "Duplicate of c6a0d8dc: axe: region - All page content should be contained by landmarks",
+      "description": "Same root cause as c6a0d8dc46780811923ef3bb02879c2a9cf6dcbd; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S3",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "route": "/about",
+      "feature": "region",
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [],
+      "expected": "Ensure all page content is contained by landmarks",
+      "actual": "<h1>About us</h1> <p>We sell widgets.</p> <a href=\"/\">Home</a>",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "c6a0d8dc46780811923ef3bb02879c2a9cf6dcbd"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "c163a5043e71056be3e191d284a321b75bd892bd",
+      "title": "Duplicate of c6a0d8dc: axe: region - All page content should be contained by landmarks",
+      "description": "Same root cause as c6a0d8dc46780811923ef3bb02879c2a9cf6dcbd; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S3",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "route": "/signup",
+      "feature": "region",
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [],
+      "expected": "Ensure all page content is contained by landmarks",
+      "actual": "<h1>Create account</h1> <label for=\"e\">Email</label> <input id=\"e\" name=\"email\" type=\"text\" style=\"\">",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "c6a0d8dc46780811923ef3bb02879c2a9cf6dcbd"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "d3b354423446eacb7409cedb01557250bacf1775",
+      "title": "Duplicate of 99a078ce: GET /api/slow: slow response (1504ms)",
+      "description": "Same root cause as 99a078ceac58fab54d1b5ed155f6250d5a8224e2; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S3",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "route": "/api/slow",
+      "feature": "contract",
+      "platform": "api",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "GET /api/slow"
+      ],
+      "expected": "<= 500ms",
+      "actual": "1504ms",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "99a078ceac58fab54d1b5ed155f6250d5a8224e2"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "9a60cc0d856722f78f456e6709b38bf2db6d4b82",
+      "title": "Duplicate of 654451a8: Health endpoint is only /api/health; /health is 404, and it checks nothing",
+      "description": "Same root cause as 654451a854fcc1e8e20e9b11ee7400930b899d1b; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S4",
+      "priority": "P3",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "curl /health -> 404",
+        "source line 28 returns static {status:ok}"
+      ],
+      "expected": "Conventional health path with readiness info",
+      "actual": "Static ok response, no dependency check",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "654451a854fcc1e8e20e9b11ee7400930b899d1b"
+      ],
+      "status": "OPEN"
+    },
+    {
+      "id": null,
+      "fingerprint": "c316323111779e5312a96fe2b6c2238e4beb8932",
+      "title": "Duplicate of 8da6ba37: Inconsistent button spacing",
+      "description": "Same root cause as 8da6ba37a3ab2a0e6aa719ce33f8f3d8e5aec660; merged by qa-30.",
+      "category": "regression",
+      "classification": "DUPLICATE",
+      "severity": "S4",
+      "priority": "P3",
+      "confidence": 0.9,
+      "verification": "VERIFIED",
+      "route": "/",
+      "feature": null,
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [],
+      "expected": "uniform spacing between buttons",
+      "actual": "margin-right values: 4px, 23px, 9px",
+      "evidence": [
+        "evidence/qa30-repro.txt"
+      ],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": null,
+      "remediation": null,
+      "reportedBy": "qa-30",
+      "verifiedBy": "qa-30-defect-verifier",
+      "duplicates": [
+        "8da6ba37a3ab2a0e6aa719ce33f8f3d8e5aec660"
+      ],
+      "status": "OPEN"
+    }
+  ]
+}

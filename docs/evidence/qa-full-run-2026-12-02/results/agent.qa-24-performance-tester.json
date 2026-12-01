@@ -1,0 +1,16 @@
+{"adapter":"agent.qa-24","status":"FAILED","blocker":null,
+"tests":[
+{"id":"perf.lcp","category":"performance","status":"PASSED","message":"LCP 755ms <= 2500 (lighthouse, 1 run from adapter)"},
+{"id":"perf.cls","category":"performance","status":"PASSED","message":"CLS 0.000 <= 0.1"},
+{"id":"perf.tbt","category":"performance","status":"PASSED","message":"TBT 8ms <= 300"},
+{"id":"perf.api.p95./api/health","category":"performance","status":"PASSED","message":"p95 13ms (n=10) <= 800"},
+{"id":"perf.api.p95./api/users","category":"performance","status":"PASSED","message":"p95 9ms (n=10) <= 800"},
+{"id":"perf.api.p95./api/admin","category":"performance","status":"PASSED","message":"p95 6ms (n=10) <= 800"},
+{"id":"perf.api.p95./api/slow","category":"performance","status":"FAILED","message":"p95 1511ms (n=10) > 800"},
+{"id":"perf.bundle-images-trace","category":"performance","status":"NOT_TESTED","message":"Out of scope for the 6-call budget; no web vitals breach to trace"}],
+"findings":[{"id":null,"classification":"CONFIRMED_DEFECT","severity":"S3","priority":"P2","confidence":0.9,"verification":"UNVERIFIED","route":"/api/slow","feature":"api latency","platform":"api","role":null,"preconditions":null,
+"steps":["curl -s -o /dev/null -w '%{time_total}' http://localhost:4599/api/slow x10 sequential GET","sort, take p95"],
+"expected":"p95 <= 800ms (config.performance.apiP95Ms)","actual":"p95 1511ms, all 10 samples about 1.5s (consistent, not jitter; suggests a fixed delay or blocking work, cause unknown without source)",
+"evidence":["curl x10: slow p95=1511ms; health 13ms; users 9ms; admin 6ms","results/api.contract.json: 1504ms"],
+"sourceFiles":[],"rootCause":null,"impact":"Endpoint exceeds the p95 budget by about 89%","remediation":"Find the fixed delay or blocking call in the /api/slow handler; cache or make it async",
+"verifiedBy":null,"duplicates":["d3b354423446eacb7409cedb01557250bacf1775"],"status":"OPEN","description":"Same endpoint as api.contract latency finding; adds p95 vs the 800ms budget.","title":"GET /api/slow p95 1511ms exceeds 800ms budget","category":"performance","reportedBy":"qa-24"}]}

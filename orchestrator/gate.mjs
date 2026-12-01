@@ -36,7 +36,7 @@ export function evaluateGate(runDir, config) {
     check('critical journeys passed', missing.length === 0, missing.length ? `missing/failed: ${missing.join(', ')}` : 'all passed', 'all', journeys.length ? '' : 'no critical journeys configured');
   }
   if (g.requireBuild) {
-    const b = tests.filter((t) => t.category === 'build');
+    const b = tests.filter((t) => t.category === 'build' && (t.status === 'PASSED' || t.status === 'FAILED')); // NOT_TESTED/SKIPPED are not evidence either way
     check('build passes', b.length > 0 && b.every((t) => t.status === 'PASSED'), b.length ? b.map((t) => t.status).join(',') : 'no build result', 'PASSED', b.length ? '' : 'not verified');
   }
   if (g.requireApiContracts) {

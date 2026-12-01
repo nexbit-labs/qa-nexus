@@ -74,3 +74,22 @@ Run `20261201T203851Z-8ca3` on the fixture app (`tests/fixtures/app`, localhost:
 Bugs found by this run and fixed on main: resume lost `baseUrl` (plan now snapshots config), report writer crashed on agent results without test ids (`normalizeResult`), verifier DUPLICATE decisions were not applied and invalid agent enums were accepted (consolidate now validates and applies reclassifications), user-wide guard hook blocked `rm -rf` in unrelated projects (now active only in QA workspaces).
 
 Not verified: the `qa-director` agent itself orchestrating subagents. In this run the lead session followed the `qa-orchestration` skill (plan → adapters → ≤4 specialists → verifier → re-consolidate). Claude Code subagents cannot reliably spawn their own subagents, so the director workflow is designed to run in the main session via `/qa-nexus:qa-full`; that command path still needs one recorded live run.
+
+## `/qa-nexus:qa-full` through a live Claude Code session — 2026-12-02
+
+Invoked as the `qa-nexus:qa-full` skill in the Claude Code desktop app against the fixture (localhost:4599), run `20261201T205338Z-39e9`, budget "≤ 8 specialists + verifier, ~200k tokens". Evidence: [docs/evidence/qa-full-run-2026-12-02/](evidence/qa-full-run-2026-12-02/).
+
+| Step | Result |
+|---|---|
+| `plan --profile full --agents` | 45 tasks: 14 adapters + 31 agent tasks |
+| Adapter wave (`resume`) | 11 adapters DONE, 3 SKIPPED with reasons (no roles, no rbac, load test not authorized); 20 findings |
+| Director selection | 8 specialists chosen by risk for a web+API app (qa-01, 04, 07, 12, 16, 24, 27, 29); 20 recorded SKIPPED with reason; android/ios SKIPPED "platform not detected" |
+| Parallel execution | two waves of 4 concurrent subagents; every task went RUNNING → DONE via `qa-nexus task` and wrote its results file |
+| Independent verification (qa-30) | 12/12 S1+S2 reproduced; 25 findings VERIFIED; 10 duplicates merged; 0 false positives |
+| Consolidation + reports | 42 findings → 32 open (S1 3, S2 6, S3 16, S4 7); 148 report files |
+| Gate / recommendation | **NOT READY**: unauthenticated `/api/admin` (S1, verified); discovery confidence 0.2 (fixture has no source repo). Build check PASSED from qa-29 evidence |
+| Measured cost | 185,567 subagent tokens (harness-measured; within the 200k cap): qa-01 20.1k, qa-04 16.4k, qa-07 21.7k, qa-12 21.3k, qa-16 24.3k, qa-24 18.2k, qa-27 19.0k, qa-29 15.6k, qa-30 29.0k. Wall time ≈ 6 min |
+
+Defects in QA Nexus found by this run and fixed on main: plugin agents had no MCP tool access (frontmatter `tools` listed only built-ins; now browser/devtools/mobile tools are granted); gate build check failed on NOT_TESTED build tests (now counts executed tests only); trivy silently produced no output when a host Docker credential helper is configured without Docker (adapter now uses an empty `DOCKER_CONFIG`).
+
+Still open from this run: planner marks android/ios agents PENDING on a web-only stack (director had to skip them; capability-based selection is being built in the profiles branch); the director role is performed by the main session following the skill, not by the `qa-director` subagent.

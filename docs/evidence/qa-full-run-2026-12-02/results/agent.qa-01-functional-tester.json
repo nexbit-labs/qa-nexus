@@ -1,0 +1,129 @@
+{
+ "adapter": "agent.qa-01",
+ "status": "FAILED",
+ "blocker": null,
+ "tests": [
+  {
+   "id": "qa01.signup.validation",
+   "itemId": "PAGE-R003",
+   "category": "functional",
+   "status": "FAILED",
+   "durationMs": 0,
+   "message": "empty/invalid email accepted",
+   "page": "/signup"
+  },
+  {
+   "id": "qa01.home.buttons",
+   "itemId": "BUTTON-R001",
+   "category": "functional",
+   "status": "FAILED",
+   "durationMs": 0,
+   "message": "no handler (static)",
+   "page": "/"
+  },
+  {
+   "id": "qa01.home.buttons.cancel",
+   "itemId": "BUTTON-R002",
+   "category": "functional",
+   "status": "FAILED",
+   "durationMs": 0,
+   "message": "no handler (static)",
+   "page": "/"
+  },
+  {
+   "id": "qa01.home.buttons.reset",
+   "itemId": "BUTTON-R003",
+   "category": "functional",
+   "status": "FAILED",
+   "durationMs": 0,
+   "message": "no handler (static)",
+   "page": "/"
+  },
+  {
+   "id": "qa01.home.search",
+   "itemId": "INPUT-R001",
+   "category": "functional",
+   "status": "NOT_TESTED",
+   "durationMs": 0,
+   "message": "q input has no form/handler; nothing to submit",
+   "page": "/"
+  },
+  {
+   "id": "qa01.logo",
+   "itemId": "PAGE-R001",
+   "category": "functional",
+   "status": "PASSED",
+   "durationMs": 0,
+   "message": "/logo.svg 200",
+   "page": "/"
+  }
+ ],
+ "findings": [
+  {
+   "id": null,
+   "classification": "CONFIRMED_DEFECT",
+   "severity": "S2",
+   "priority": "P2",
+   "confidence": 0.9,
+   "verification": "UNVERIFIED",
+   "route": "/signup",
+   "feature": "form validation",
+   "platform": "web",
+   "role": null,
+   "preconditions": null,
+   "steps": [
+    "POST /api/signup email= (empty)",
+    "POST /api/signup email=notanemail"
+   ],
+   "expected": "4xx / validation error; email field required, type=email",
+   "actual": "HTTP 200 {\"ok\":true} for both; input is type=text without required",
+   "evidence": [
+    "results/web.crawl.json"
+   ],
+   "sourceFiles": [],
+   "rootCause": null,
+   "impact": null,
+   "remediation": null,
+   "verifiedBy": null,
+   "duplicates": [],
+   "status": "OPEN",
+   "description": "",
+   "title": "Signup accepts empty and malformed email",
+   "category": "functional",
+   "reportedBy": "qa-01"
+  },
+  {
+   "id": null,
+   "classification": "SUSPECTED_DEFECT",
+   "severity": "S3",
+   "priority": "P2",
+   "confidence": 0.7,
+   "verification": "UNVERIFIED",
+   "route": "/",
+   "feature": "buttons",
+   "platform": "web",
+   "role": null,
+   "preconditions": null,
+   "steps": [
+    "open /",
+    "click Save, Cancel, Reset (source: bare <button>, no form/handler)"
+   ],
+   "expected": "each control performs its labelled action or gives feedback",
+   "actual": "No handler or form; clicks do nothing (static source review, not browser-clicked)",
+   "evidence": [
+    "results/web.crawl.json"
+   ],
+   "sourceFiles": [],
+   "rootCause": null,
+   "impact": null,
+   "remediation": null,
+   "verifiedBy": null,
+   "duplicates": [],
+   "status": "OPEN",
+   "description": "",
+   "title": "Save/Cancel/Reset buttons have no behavior",
+   "category": "functional",
+   "reportedBy": "qa-01"
+  }
+ ]
+}

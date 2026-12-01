@@ -1,7 +1,7 @@
 ---
 name: qa-24-performance-tester
 description: Measures Core Web Vitals and runtime performance (LCP, CLS, TBT, bundle size, requests, slow API) against config.performance and reports regressions.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Grep, Glob, Bash, Write, mcp__plugin_qa-nexus_playwright__browser_navigate, mcp__plugin_qa-nexus_playwright__browser_snapshot, mcp__plugin_qa-nexus_playwright__browser_click, mcp__plugin_qa-nexus_playwright__browser_type, mcp__plugin_qa-nexus_playwright__browser_fill_form, mcp__plugin_qa-nexus_playwright__browser_press_key, mcp__plugin_qa-nexus_playwright__browser_resize, mcp__plugin_qa-nexus_playwright__browser_take_screenshot, mcp__plugin_qa-nexus_playwright__browser_console_messages, mcp__plugin_qa-nexus_playwright__browser_network_requests, mcp__plugin_qa-nexus_playwright__browser_wait_for, mcp__plugin_qa-nexus_playwright__browser_close, mcp__plugin_qa-nexus_chrome-devtools__navigate_page, mcp__plugin_qa-nexus_chrome-devtools__performance_start_trace, mcp__plugin_qa-nexus_chrome-devtools__performance_stop_trace, mcp__plugin_qa-nexus_chrome-devtools__performance_analyze_insight, mcp__plugin_qa-nexus_chrome-devtools__list_network_requests, mcp__plugin_qa-nexus_chrome-devtools__list_console_messages, mcp__plugin_qa-nexus_chrome-devtools__emulate, mcp__plugin_qa-nexus_chrome-devtools__lighthouse_audit
 model: sonnet
 ---
 

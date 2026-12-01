@@ -1,0 +1,21 @@
+qa-30 defect verifier reproduction log, 2026-12-02, target http://localhost:4599 (AUDIT_ONLY, local fixture)
+Method: curl (1 attempt each, deterministic) + one Playwright chromium probe; /api/slow timed 3x.
+47889ba3 GET /api/admin -> 200 JSON (body redacted), contract expects 401. REPRODUCED.
+4589bb66 / input[name=q] type=text, no label/aria-label (Playwright count 1). REPRODUCED.
+e0267ab2 / <img src=/logo.svg> no alt (Playwright count 1). REPRODUCED.
+05bb43db POST /api/signup email='' -> 200 {"ok":true}; email=notanemail -> 200. Input type=text, no required. REPRODUCED.
+43954a6c contracts.json POST /api/signup {email:not-an-email} expects 400 -> 200. REPRODUCED. Same root cause as 05bb43db (no server-side email validation).
+34b2bb2b POST /api/signup with Origin: http://qa16-canary.invalid -> 200; form has no token field. REPRODUCED.
+0c8f295b / nav 'Old pricing' href=/missing -> 404. REPRODUCED.
+0b974729 /missing 404 page body is only <h1>Not found</h1>, no nav/link. REPRODUCED. Same root cause (dead link to /missing) as 0c8f295b.
+84e2ae25 Playwright 320px scrollWidth 1216 (.wide width:1200px + 16px margin). REPRODUCED.
+a8d31d60 Playwright 375px scrollWidth 1216, same .wide banner. REPRODUCED. Duplicate of 84e2ae25.
+b793341f /signup form submit lands on /api/signup raw {"ok":true}, no link back. REPRODUCED.
+df24cf0d GET /api/users -> [{"id":1,"username":"ann"}]; contract keys id,name. REPRODUCED.
+S3/S4 sampled for duplicate checks:
+99a078ce / d3b35442 /api/slow 1.505s, 1.504s, 1.504s (budget 800ms / contract 500ms). REPRODUCED, same root cause.
+40068280 HEAD / no CSP, X-Frame-Options, nosniff, Referrer-Policy. REPRODUCED.
+654451a8 / 9a60cc0d /api/health -> {"status":"ok"} only, /health 404. REPRODUCED, same root cause.
+8da6ba37 / c3163231 buttons margin-right 4px/23px/9px in shared CSS. REPRODUCED, same root cause.
+18ccc80a 2d1a77e1 a164fdef / c6a0d8dc c070dcc0 c163a504: shared layout has no <main> or landmarks on /, /about, /signup. REPRODUCED; one root cause per axe rule.
+False positives: none found among checked items.

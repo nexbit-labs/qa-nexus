@@ -1,0 +1,39 @@
+{
+  "adapter": "agent.qa-director",
+  "tool": "claude-code",
+  "status": "PASSED",
+  "tests": [
+    {
+      "id": "director.recommendation",
+      "category": "release",
+      "status": "PASSED",
+      "message": "Release recommendation: NOT READY"
+    }
+  ],
+  "findings": [],
+  "meta": {
+    "recommendation": "NOT READY",
+    "reasons": [
+      "open S1 security/auth findings: 1 (limit 0)",
+      "discovery confidence: 0.2 (limit 0.6)"
+    ],
+    "selected": [
+      "qa-01",
+      "qa-04",
+      "qa-07",
+      "qa-12",
+      "qa-16",
+      "qa-24",
+      "qa-27",
+      "qa-29",
+      "qa-30"
+    ],
+    "skipped_reason": "budget 8 specialists; risk-ranked for a small web+API app; android/ios not detected",
+    "open_by_severity": {
+      "S1": 3,
+      "S2": 6,
+      "S3": 16,
+      "S4": 7
+    }
+  }
+}
