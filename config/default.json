@@ -1,22 +1,84 @@
 {
   "mode": "AUDIT_ONLY",
   "baseUrl": null,
-  "concurrency": { "maxAgents": 4, "maxAdapters": 4 },
-  "timeouts": { "adapterMs": 600000, "pageMs": 30000 },
-  "retries": { "max": 2 },
-  "viewports": [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920],
-  "browsers": ["chromium"],
-  "crawl": { "maxPages": 50, "sameOriginOnly": true },
+  "concurrency": {
+    "maxAgents": 4,
+    "maxAdapters": 4
+  },
+  "timeouts": {
+    "adapterMs": 600000,
+    "pageMs": 30000
+  },
+  "retries": {
+    "max": 2
+  },
+  "viewports": [
+    320,
+    360,
+    375,
+    390,
+    414,
+    768,
+    1024,
+    1280,
+    1440,
+    1920
+  ],
+  "browsers": [
+    "chromium"
+  ],
+  "crawl": {
+    "maxPages": 50,
+    "sameOriginOnly": true
+  },
   "roles": [],
   "criticalJourneys": [],
   "allowLoadTest": false,
-  "allowedHosts": ["localhost", "127.0.0.1"],
-  "budgets": { "maxRunTokens": null, "perAgentTokens": 60000, "warnAtPct": 80, "hardLimit": false },
-  "models": { "director": "opus", "default": "sonnet", "light": "haiku" },
-  "performance": { "lcpMs": 2500, "cls": 0.1, "tbtMs": 300, "apiP95Ms": 800 },
+  "allowedHosts": [
+    "localhost",
+    "127.0.0.1"
+  ],
+  "budgets": {
+    "maxRunTokens": null,
+    "perAgentTokens": 60000,
+    "warnAtPct": 80,
+    "hardLimit": false
+  },
+  "models": {
+    "director": "opus",
+    "default": "sonnet",
+    "light": "haiku"
+  },
+  "performance": {
+    "lcpMs": 2500,
+    "cls": 0.1,
+    "tbtMs": 300,
+    "apiP95Ms": 800
+  },
   "gate": {
-    "maxOpenS0": 0, "maxOpenS1Security": 0, "maxOpenS1CriticalFlow": 0,
-    "requireCriticalJourneys": true, "requireBuild": true, "requireApiContracts": true,
-    "maxCriticalVulns": 0, "minDiscoveryConfidence": 0.6
+    "maxOpenS0": 0,
+    "maxOpenS1Security": 0,
+    "maxOpenS1CriticalFlow": 0,
+    "requireCriticalJourneys": true,
+    "requireBuild": true,
+    "requireApiContracts": true,
+    "maxCriticalVulns": 0,
+    "minDiscoveryConfidence": 0.6
+  },
+  "routes": [],
+  "rbac": [],
+  "visual": {
+    "threshold": 0.01,
+    "mask": [],
+    "update": false
+  },
+  "matrix": {
+    "networks": [
+      "offline",
+      "slow-3g"
+    ]
+  },
+  "regression": {
+    "outDir": null
   }
 }
