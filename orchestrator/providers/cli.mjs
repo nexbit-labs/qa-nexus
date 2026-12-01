@@ -1,8 +1,8 @@
 // Providers that shell out to an installed agent CLI. They use the user's own CLI login; no key handling here.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, delimiter } from 'node:path';
+import { join } from 'node:path';
+import { onPath, spawnBin } from '../bin.mjs';
 import { buildPrompt, estimateTokens } from './prompt.mjs';
 import { redact } from '../redact.mjs';
 import { readJson } from '../state.mjs';
@@ -10,12 +10,13 @@ import { authorize } from '../policy.mjs';
 
 const MAX_OUT = 4 << 20;
 
-/** @param {string} bin @returns {boolean} true when an executable named bin is on PATH */
-export const onPath = (bin) => (process.env.PATH ?? '').split(delimiter).some((d) => d && existsSync(join(d, bin)));
+export { onPath };
 
 function exec(bin, args, { input, cwd, signal }) {
   return new Promise((resolve) => {
-    const p = spawn(bin, args, { cwd, signal, stdio: ['pipe', 'pipe', 'pipe'] });
+    let p;
+    try { p = spawnBin(bin, args, { cwd, signal, stdio: ['pipe', 'pipe', 'pipe'] }); }
+    catch (e) { resolve({ code: -1, stdout: '', stderr: e.message }); return; }
     let stdout = '', stderr = '';
     p.stdout.on('data', (d) => { if (stdout.length < MAX_OUT) stdout += d; });
     p.stderr.on('data', (d) => { stderr = (stderr + d).slice(-2000); });

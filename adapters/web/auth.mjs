@@ -2,7 +2,8 @@
 // other web-gaps adapters (visual, matrix, rbac) so each stays one file.
 // Env values are read from process.env only and never logged. State files hold live cookies, so they are
 // chmod 600 inside the gitignored .qa-nexus/ dir and are never copied into results/findings.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, chmodSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { lockDown } from '../lib.mjs';
 import { join, resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -104,7 +105,7 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
           findings.push(mkFinding({ title: `Login for role ${role.name} did not leave the login page`, description: 'After running the configured login steps the browser is still on the login URL; credentials may be wrong or login is broken.', category: 'auth', route: loginPath, role: role.name, actual: 'still on login page', expected: 'redirect to an authenticated page', reportedBy: 'web.auth', confidence: 0.6 }));
         } else {
           const f = authFile(runDir, role.name); mkdirSync(dirname(f), { recursive: true });
-          await ctx.storageState({ path: f }); chmodSync(f, 0o600);
+          await ctx.storageState({ path: f }); lockDown(f);
           tests.push({ id, itemId: null, category: 'auth', status: 'PASSED', durationMs: Date.now() - s0, message: 'storageState saved' });
         }
       } catch (e) {

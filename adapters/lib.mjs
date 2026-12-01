@@ -1,8 +1,9 @@
 // Shared adapter helpers (stream B). Stdlib only.
-import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, existsSync, chmodSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { execFile } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { execBin } from '../orchestrator/bin.mjs';
 import { pathToFileURL } from 'node:url';
 
 export const args = (argv = process.argv.slice(2)) => {
@@ -25,10 +26,16 @@ export const redact = (s) => String(s)
   .replace(/((?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*["']?)[^\s"',;]{4,}/gi, '$1[REDACTED]')
   .replace(/\b(AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-[\w-]{20,})\b/g, '[REDACTED_KEY]');
 
+/** Make a secret-bearing file private to the current user: chmod 0600 on POSIX, an owner-only ACL (icacls) on Windows. */
+export function lockDown(file) {
+  chmodSync(file, 0o600);
+  if (process.platform === 'win32') execFileSync('icacls', [file, '/inheritance:r', '/grant:r', `${process.env.USERNAME}:F`], { stdio: 'ignore' });
+}
+
 export const isLocal = (url) => { try { return ['localhost', '127.0.0.1', '[::1]', '::1'].includes(new URL(url).hostname); } catch { return false; } };
 
 export const sh = (cmd, a, opt = {}) => new Promise((res) =>
-  execFile(cmd, a, { maxBuffer: 1 << 28, timeout: 600000, ...opt }, (err, stdout, stderr) =>
+  execBin(cmd, a, { maxBuffer: 1 << 28, timeout: 600000, ...opt }, (err, stdout, stderr) =>
     res({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, missing: err?.code === 'ENOENT', stdout, stderr: stderr || '' })));
 
 export const fp = (category, route, title) =>

@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, extname, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import { readResults } from '../defects.mjs';
 import { computeCoverage } from '../coverage.mjs';
@@ -163,7 +164,7 @@ function chromePdf(htmlPath, pdfPath) {
   const cands = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium', 'chromium-browser'].filter(Boolean);
   for (const c of cands) {
     try {
-      const r = spawnSync(c, ['--headless=new', '--disable-gpu', '--no-sandbox', `--print-to-pdf=${pdfPath}`, '--no-pdf-header-footer', `file://${htmlPath}`], { timeout: 30000, stdio: 'ignore' });
+      const r = spawnSync(c, ['--headless=new', '--disable-gpu', '--no-sandbox', `--print-to-pdf=${pdfPath}`, '--no-pdf-header-footer', pathToFileURL(htmlPath).href], { timeout: 30000, stdio: 'ignore' });
       if (r.status === 0 && existsSync(pdfPath)) return null;
     } catch { /* next */ }
   }
