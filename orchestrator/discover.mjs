@@ -39,7 +39,7 @@ const readSafe = (f) => { try { return statSync(f).size <= MAX_BYTES ? readFileS
 
 // Next.js file route -> URL path: app/(group)/users/[id]/page.tsx -> /users/[id]
 function nextRoute(rel) {
-  const parts = rel.split(sep);
+  const parts = rel.split('/'); // rel is posix-normalised by the caller
   const i = parts.lastIndexOf('app') >= 0 ? parts.lastIndexOf('app') : parts.lastIndexOf('pages');
   if (i < 0) return null;
   const segs = parts.slice(i + 1).filter((s) => !/^\(.*\)$/.test(s) && !s.startsWith('@'));
@@ -72,7 +72,7 @@ export function discover(target) {
     for (const d of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
       deps.add(d);
       if (FRAMEWORKS[d]) { stack.frameworks.add(FRAMEWORKS[d][0]); if (FRAMEWORKS[d][1]) stack.platforms.add(FRAMEWORKS[d][1]); }
-      if (INTEGRATIONS.test(d)) add('integration', d, `${relative(target, f)}:1`);
+      if (INTEGRATIONS.test(d)) add('integration', d, `${relative(target, f).split(sep).join('/')}:1`);
     }
   }
   // Python manifests: name match only, no version parsing
@@ -89,7 +89,7 @@ export function discover(target) {
     const ext = extname(f);
     if (LANG[ext]) stack.languages.add(LANG[ext]);
     if (!CODE.has(ext)) continue;
-    const rel = relative(target, f);
+    const rel = relative(target, f).split(sep).join('/');
     if (/(^|[/\\])(tests?|__tests__|e2e|spec)[/\\]|\.(test|spec)\.[jt]sx?$/.test(rel)) continue;
 
     // Next.js file routes

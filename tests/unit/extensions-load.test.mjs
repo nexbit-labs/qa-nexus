@@ -1,17 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync, chmodSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname, delimiter, basename } from 'node:path';
+import { join, dirname, basename, delimiter } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { baseEnv, fakeCli } from '../helpers/platform.mjs';
 import { readJson, latestRun } from '../../orchestrator/state.mjs';
 import { loadExtensions } from '../../orchestrator/extensions.mjs';
 import { defineAdapter, defineAgent, defineProvider } from '../../sdk/index.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CLI = join(HERE, '../../bin/qa-nexus.mjs');
-const cli = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
+const cli = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: baseEnv(env) });
 
 function makeTarget() {
   const t = mkdtempSync(join(tmpdir(), 'qan-ext-'));
@@ -65,7 +66,7 @@ test('plan lists extension adapter, agent and BLOCKED bad extensions; run execut
   assert.ok(readJson(join(dir, 'findings.json')).some((f) => f.reportedBy === 'custom.todo-scan'));
 });
 
-test('custom agent runs through a provider with the extra skill in its prompt', { skip: process.platform === 'win32' && 'fake CLI is a #!/bin/sh script' }, () => {
+test('custom agent runs through a provider with the extra skill in its prompt', () => {
   const t = makeTarget();
   const ad = mkdtempSync(join(tmpdir(), 'qan-ad-'));
   mkdirSync(join(ad, 'api'));
@@ -73,10 +74,8 @@ test('custom agent runs through a provider with the extra skill in its prompt', 
     const d = process.argv[process.argv.indexOf('--run-dir') + 1]; mkdirSync(d + '/results', { recursive: true });
     writeFileSync(d + '/results/api.contract.json', JSON.stringify({ adapter: 'api.contract', status: 'PASSED', tests: [], findings: [] }));`);
   cli(['run', '--profile', 'api', '--agents', '--target', t], { QA_NEXUS_ADAPTERS_DIR: ad });
-  const bin = mkdtempSync(join(tmpdir(), 'qan-bin-'));
   const out = join(t, 'prompt.txt');
-  writeFileSync(join(bin, 'claude'), `#!/bin/sh\ncat >> ${out}\necho '{"findings":[{"title":"Verb in path","category":"api","severity":"S3"}]}'\n`);
-  chmodSync(join(bin, 'claude'), 0o755);
+  const bin = fakeCli('claude', { reply: '{"findings":[{"title":"Verb in path","category":"api","severity":"S3"}]}', capture: out });
   cli(['agents', 'run', '--provider', 'claude-code', '--target', t], { PATH: bin + delimiter + process.env.PATH });
   const dir = latestRun(t);
   const task = readJson(join(dir, 'state.json')).tasks.find((x) => x.id === 'agent.api-style-reviewer');

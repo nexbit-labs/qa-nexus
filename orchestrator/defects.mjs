@@ -5,6 +5,9 @@ import { readJson, writeJson } from './state.mjs';
 import { redact } from './redact.mjs';
 
 const SEV = ['S0', 'S1', 'S2', 'S3', 'S4'];
+const CLASSES = ['CONFIRMED_DEFECT', 'SUSPECTED_DEFECT', 'PRODUCT_IMPROVEMENT', 'MISSING_FEATURE', 'DESIGN_RECOMMENDATION', 'TECH_DEBT', 'FALSE_POSITIVE', 'DUPLICATE', 'BLOCKED_VERIFICATION', 'REGRESSION'];
+const RECLASS = ['DUPLICATE', 'FALSE_POSITIVE'];
+const VERIF = ['UNVERIFIED', 'VERIFIED', 'NOT_REPRODUCED'];
 const sevRank = (s) => (SEV.includes(s) ? SEV.indexOf(s) : SEV.length);
 const norm = (s = '') => String(s).toLowerCase().replace(/\d+/g, 'N').replace(/[^a-z0-9N]+/g, ' ').trim();
 
@@ -37,10 +40,20 @@ export function consolidate(runDir) {
   let next = Math.max(0, ...prev.map((f) => Number(f.id?.slice(4)) || 0));
 
   const byFp = new Map();
+  const reclass = new Map(); // verifier decisions: fingerprint -> DUPLICATE / FALSE_POSITIVE, applied last
   for (const r of readResults(runDir)) {
     for (const raw of r.findings ?? []) {
       const f = { reportedBy: r.adapter, evidence: [], steps: [], sourceFiles: [], duplicates: [], status: 'OPEN', verification: 'UNVERIFIED', ...raw };
+      // Untrusted (agent-written) enums: anything unknown is downgraded, never trusted.
+      if (!CLASSES.includes(f.classification)) f.classification = 'SUSPECTED_DEFECT';
+      if (!SEV.includes(f.severity)) f.severity = 'S3';
+      if (!VERIF.includes(f.verification)) f.verification = 'UNVERIFIED';
       f.fingerprint ||= fingerprint(f);
+      if (RECLASS.includes(f.classification)) { // order-independent: results files sort alphabetically
+
+        reclass.set(f.fingerprint, { classification: f.classification, duplicates: f.duplicates, verifiedBy: f.verifiedBy ?? r.adapter });
+        continue;
+      }
       const cur = byFp.get(f.fingerprint);
       if (!cur) { byFp.set(f.fingerprint, f); continue; }
       const [keep, drop] = sevRank(f.severity) < sevRank(cur.severity) || (f.severity === cur.severity && (f.confidence ?? 0) > (cur.confidence ?? 0)) ? [f, cur] : [cur, f];
@@ -57,7 +70,9 @@ export function consolidate(runDir) {
     .sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || a.fingerprint.localeCompare(b.fingerprint))
     .map((f) => {
       const old = statusByFp.get(f.fingerprint);
-      if (old) Object.assign(f, { status: old.status, verification: old.verification, verifiedBy: old.verifiedBy, classification: old.classification ?? f.classification });
+      if (old) Object.assign(f, { status: old.status, verification: old.verification, verifiedBy: old.verifiedBy, classification: CLASSES.includes(old.classification) ? old.classification : f.classification, duplicates: old.duplicates?.length ? old.duplicates : f.duplicates });
+      const rc = reclass.get(f.fingerprint);
+      if (rc) Object.assign(f, { classification: rc.classification, duplicates: [...new Set([...(f.duplicates ?? []), ...(rc.duplicates ?? [])])], verifiedBy: rc.verifiedBy });
       f.id = idByFp.get(f.fingerprint) ?? `DEF-${String(++next).padStart(4, '0')}`;
       return redact(f);
     });

@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import { loadPlaywright, PW_BLOCKER, routesOf, slug, targetOf, mkFinding, finish, cli, authFile } from './auth.mjs';
+import { loadPlaywright, PW_BLOCKER, routesOf, slug, targetOf, mkFinding, finish, cli, authFile, guardedContext } from './auth.mjs';
 
 // Minimal PNG decoder: 8-bit, non-interlaced, color type 2 (RGB) or 6 (RGBA) -- what Playwright emits.
 export function decodePng(buf) {
@@ -52,8 +52,8 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
   const browser = await pw.chromium.launch();
   try {
     for (const vw of v.viewports) {
-      const ctx = await browser.newContext({ viewport: { width: vw, height: 800 }, baseURL: baseUrl, reducedMotion: 'reduce',
-        ...(v.role && existsSync(authFile(runDir, v.role)) ? { storageState: authFile(runDir, v.role) } : {}) });
+      const ctx = await guardedContext(browser, { viewport: { width: vw, height: 800 }, baseURL: baseUrl, reducedMotion: 'reduce',
+        ...(v.role && existsSync(authFile(runDir, v.role)) ? { storageState: authFile(runDir, v.role) } : {}) }, { config, runDir, target });
       for (const route of routes) {
         const id = `web.visual.${slug(route)}.${vw}`; const s0 = Date.now(); const page = await ctx.newPage();
         const res = (status, message) => tests.push({ id, itemId: null, category: 'visual', status, durationMs: Date.now() - s0, message });

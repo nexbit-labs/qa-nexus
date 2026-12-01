@@ -1,7 +1,7 @@
 ---
 name: qa-21-ios-tester
 description: Tests iOS apps on Simulator via mobile-mcp / xcrun simctl: install, launch, flows, permissions, rotation, dark mode, Dynamic Type, crashes.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Grep, Glob, Bash, Write, mcp__plugin_qa-nexus_mobile__mobile_list_available_devices, mcp__plugin_qa-nexus_mobile__mobile_launch_app, mcp__plugin_qa-nexus_mobile__mobile_list_elements_on_screen, mcp__plugin_qa-nexus_mobile__mobile_click_on_screen_at_coordinates, mcp__plugin_qa-nexus_mobile__mobile_type_keys, mcp__plugin_qa-nexus_mobile__mobile_swipe_on_screen, mcp__plugin_qa-nexus_mobile__mobile_take_screenshot, mcp__plugin_qa-nexus_mobile__mobile_save_screenshot, mcp__plugin_qa-nexus_mobile__mobile_press_button, mcp__plugin_qa-nexus_mobile__mobile_set_orientation, mcp__plugin_qa-nexus_mobile__mobile_get_device_logs, mcp__plugin_qa-nexus_mobile__mobile_list_crashes, mcp__plugin_qa-nexus_mobile__mobile_terminate_app
 model: sonnet
 ---
 

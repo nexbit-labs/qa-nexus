@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Finding",
+  "type": "object",
+  "required": [
+    "title",
+    "category",
+    "severity"
+  ],
+  "properties": {
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "functional",
+        "business-logic",
+        "ui",
+        "ux",
+        "accessibility",
+        "responsive",
+        "visual",
+        "content",
+        "design-consistency",
+        "api",
+        "database",
+        "security",
+        "auth",
+        "integration",
+        "code-quality",
+        "android",
+        "ios",
+        "cross-browser",
+        "device",
+        "performance",
+        "load",
+        "network",
+        "reliability",
+        "regression",
+        "build"
+      ]
+    },
+    "classification": {
+      "enum": [
+        "CONFIRMED_DEFECT",
+        "SUSPECTED_DEFECT",
+        "PRODUCT_IMPROVEMENT",
+        "MISSING_FEATURE",
+        "DESIGN_RECOMMENDATION",
+        "TECH_DEBT",
+        "FALSE_POSITIVE",
+        "DUPLICATE",
+        "BLOCKED_VERIFICATION"
+      ]
+    },
+    "severity": {
+      "enum": [
+        "S0",
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "verification": {
+      "enum": [
+        "UNVERIFIED",
+        "VERIFIED",
+        "NOT_REPRODUCED"
+      ]
+    },
+    "route": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "feature": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "platform": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "role": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "preconditions": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "expected": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actual": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sourceFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rootCause": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "impact": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remediation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reportedBy": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verifiedBy": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "duplicates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "OPEN",
+        "FIXED",
+        "WONTFIX"
+      ]
+    }
+  }
+}

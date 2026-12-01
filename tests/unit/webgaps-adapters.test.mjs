@@ -2,7 +2,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
 import { deflateSync } from 'node:zlib';
 import { start } from '../fixtures/webgaps/server.mjs';
@@ -52,7 +53,12 @@ test('auth: logs in, saves state 0600, BLOCKED on missing env, no secrets in res
   assert.equal(by['web.auth.alice'].status, 'PASSED');
   assert.equal(by['web.auth.ghost'].status, 'BLOCKED');
   assert.match(by['web.auth.ghost'].message, /FX_GHOST_USER/);
-  if (process.platform !== 'win32') assert.equal(statSync(join(runDir, 'auth', 'admin.json')).mode & 0o777, 0o600); // no POSIX modes on Windows
+  const state = join(runDir, 'auth', 'admin.json');
+  if (process.platform === 'win32') { // no POSIX modes on NTFS: the ACL must be owner-only (inheritance removed, no Everyone/Users)
+    const acl = execFileSync('icacls', [state], { encoding: 'utf8' });
+    assert.ok(acl.includes(process.env.USERNAME), acl);
+    assert.ok(!/Everyone|BUILTIN\\Users|Authenticated Users/.test(acl), acl);
+  } else assert.equal(statSync(state).mode & 0o777, 0o600);
   assert.ok(!readFileSync(join(runDir, 'results', 'web.auth.json'), 'utf8').includes('x-pass'));
 });
 
@@ -108,7 +114,7 @@ test('gen-regression: writes only under .qa-nexus/regression, specs actually pas
   assert.equal(readdirSync(dir).filter((f) => f.endsWith('.spec.mjs')).length, 5); // dynamic route skipped
   assert.match(readFileSync(join(dir, 'about.spec.mjs'), 'utf8'), /#b/);
   // async: the fixture server shares this process, spawnSync would deadlock it. Expected failures: /bad (console error), /admin (403 anonymous)
-  const p = await promisify(execFile)('npx', ['playwright', 'test', '-c', join(dir, 'playwright.config.mjs'), '--reporter=line', '--timeout=10000'], { env: { ...process.env, QA_BASE_URL: fx.url }, cwd: process.cwd(), shell: process.platform === 'win32' }).catch((e) => e);
+  const p = await promisify(execFile)(process.execPath, [join(createRequire(import.meta.url).resolve('playwright/package.json'), '..', 'cli.js'), 'test', '-c', join(dir, 'playwright.config.mjs'), '--reporter=line', '--timeout=10000'], { env: { ...process.env, QA_BASE_URL: fx.url }, cwd: process.cwd() }).catch((e) => e);
   const o = p.stdout + p.stderr;
   assert.match(o, /2 failed/, o);
   assert.match(o, /3 passed/, o);

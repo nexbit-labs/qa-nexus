@@ -1,6 +1,7 @@
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { readJson, writeJson } from './state.mjs';
 import { readResults, isOpen } from './defects.mjs';
+import { computeCoverage } from './coverage.mjs';
 
 /**
  * Release gate from config.gate. No evidence = not passed: a required check with no results fails with a reason,
@@ -36,7 +37,7 @@ export function evaluateGate(runDir, config) {
     check('critical journeys passed', missing.length === 0, missing.length ? `missing/failed: ${missing.join(', ')}` : 'all passed', 'all', journeys.length ? '' : 'no critical journeys configured');
   }
   if (g.requireBuild) {
-    const b = tests.filter((t) => t.category === 'build');
+    const b = tests.filter((t) => t.category === 'build' && (t.status === 'PASSED' || t.status === 'FAILED')); // NOT_TESTED/SKIPPED are not evidence either way
     check('build passes', b.length > 0 && b.every((t) => t.status === 'PASSED'), b.length ? b.map((t) => t.status).join(',') : 'no build result', 'PASSED', b.length ? '' : 'not verified');
   }
   if (g.requireApiContracts) {
@@ -44,6 +45,16 @@ export function evaluateGate(runDir, config) {
     const a = tests.filter((t) => t.category === 'api');
     const failed = a.filter((t) => t.status === 'FAILED').length;
     check('API contracts', !hasApi || (a.length > 0 && failed === 0), hasApi ? (a.length ? `${failed} failed of ${a.length}` : 'no api results') : 'no APIs discovered', '0 failed', hasApi && !a.length ? 'not verified' : '');
+  }
+  if (g.minCoveragePct != null) {
+    const pct = computeCoverage(runDir).items.pct;
+    check('item coverage %', pct >= g.minCoveragePct, pct, g.minCoveragePct);
+  }
+  // Recurring S0/S1: an open S0/S1 whose fingerprint the history ledger saw fixed and reappear (or a REGRESSION finding). On by default once history exists.
+  const ledger = readJson(join(resolve(runDir, '..', '..'), 'history', 'ledger.json'), null);
+  if (g.noRecurringS0S1 !== false && ledger) {
+    const n = count((f) => ['S0', 'S1'].includes(f.severity) && (f.category === 'regression' || ledger[f.fingerprint]?.recurrences > 0));
+    check('recurring S0/S1 findings', n === 0, n, 0);
   }
   if (g.minDiscoveryConfidence != null) check('discovery confidence', (inv.confidence ?? 0) >= g.minDiscoveryConfidence, inv.confidence ?? 0, g.minDiscoveryConfidence);
 

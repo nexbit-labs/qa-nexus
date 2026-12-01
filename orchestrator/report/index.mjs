@@ -2,8 +2,11 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, extname, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import { readResults } from '../defects.mjs';
+import { computeCoverage } from '../coverage.mjs';
+import { deltaSection } from '../history/post.mjs';
 
 // redaction: use stream A's helper when present, else a small local fallback
 let redact = (s) => String(s)
@@ -48,7 +51,7 @@ export function load(runDir) {
   let findings = rd('findings.json');
   if (!Array.isArray(findings)) findings = results.flatMap((r) => r.findings || []);
   findings = findings.map((f, i) => ({ ...f, id: f.id || `DEF-${String(i + 1).padStart(4, '0')}` }));
-  return { state: rd('state.json', {}), inventory: rd('inventory.json', { items: [] }), results, findings, gate: rd('gate.json'), cov: rd('coverage.json') };
+  return { state: rd('state.json', {}), inventory: rd('inventory.json', { items: [] }), results, findings, gate: rd('gate.json'), cov: computeCoverage(runDir) }; // coverage.json is the single source of item-coverage numbers
 }
 
 export function analyze(d) {
@@ -62,9 +65,10 @@ export function analyze(d) {
     const executed = EXEC.reduce((n, s) => n + c[s], 0);
     return { area, discovered: total, executed, ...c, coverage: pct(executed, total), ran: total > 0 };
   });
-  const execItems = new Set(tests.filter((t) => EXEC.includes(t.status)).map((t) => t.itemId));
-  const itemCov = { discovered: items.length, executed: items.filter((i) => execItems.has(i.id)).length };
-  itemCov.coverage = pct(itemCov.executed, itemCov.discovered);
+  const c = d.cov;
+  const itemCov = c?.items
+    ? { discovered: c.items.total, executed: c.items.tested, coverage: c.items.pct, interacted: c.interaction?.interacted ?? 0, interaction: c.interaction?.pct ?? 0, byType: c.byType ?? {}, gaps: c.gaps ?? [] }
+    : { discovered: items.length, executed: 0, coverage: 0, interacted: 0, interaction: 0, byType: {}, gaps: [] };
   const open = d.findings.filter(isOpen);
   const sev = {}; for (const f of open) sev[f.severity || 'S4'] = (sev[f.severity || 'S4'] || 0) + 1;
   const blocked = [
@@ -84,6 +88,7 @@ export function analyze(d) {
   return { tests, items, coverage, itemCov, open, sev, blocked, gate: { status, reasons }, executed };
 }
 
+const itemCovMd = (c) => `Discovery coverage = ${c.executed} items with any executed test / ${c.discovered} discovered = ${c.coverage}%  \nInteraction coverage = ${c.interacted} items actually exercised (focus, hover, click, fill, spell) / ${c.discovered} discovered = ${c.interaction}%  \n_Source: coverage.json._\n\n${table(['Type', 'Discovered', 'Interacted', 'Interaction %', 'Passed', 'Failed', 'Not tested'], Object.entries(c.byType).map(([t, b]) => [t, b.discovered, b.interacted, b.interactionPct + '%', b.passed, b.failed, b.not_tested]))}\n${c.gaps.length ? `Gaps (not interacted):\n\n${table(['Item', 'Type', 'Name', 'Reason'], c.gaps.slice(0, 50).map((g) => [g.id, g.type, g.name, g.reason]))}` : ''}\n`;
 const FORMULA = 'coverage = executed (PASSED+FAILED) / discovered (all tests in the dimension except NOT_APPLICABLE); BLOCKED, SKIPPED and NOT_TESTED are shown separately and never count as executed.';
 const covTable = (a) => table(['Dimension', 'Discovered', 'Executed', 'Coverage %', 'PASSED', 'FAILED', 'BLOCKED', 'SKIPPED', 'NOT_TESTED'],
   a.coverage.map((c) => [c.area, c.discovered, c.executed, c.ran ? c.coverage : 'NOT RUN', c.PASSED, c.FAILED, c.BLOCKED, c.SKIPPED, c.NOT_TESTED]));
@@ -159,7 +164,7 @@ function chromePdf(htmlPath, pdfPath) {
   const cands = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium', 'chromium-browser'].filter(Boolean);
   for (const c of cands) {
     try {
-      const r = spawnSync(c, ['--headless=new', '--disable-gpu', '--no-sandbox', `--print-to-pdf=${pdfPath}`, '--no-pdf-header-footer', `file://${htmlPath}`], { timeout: 30000, stdio: 'ignore' });
+      const r = spawnSync(c, ['--headless=new', '--disable-gpu', '--no-sandbox', `--print-to-pdf=${pdfPath}`, '--no-pdf-header-footer', pathToFileURL(htmlPath).href], { timeout: 30000, stdio: 'ignore' });
       if (r.status === 0 && existsSync(pdfPath)) return null;
     } catch { /* next */ }
   }
@@ -175,7 +180,7 @@ export async function writeReports(runDir) {
   const blockedMd = `## Blocked / untested\n${table(['What', 'Why'], a.blocked.map((b) => [b.what, b.why]))}`;
 
   put('executive-summary.md', `# Executive summary\n\n${head}${gateMd}\n- Tests executed: ${a.executed} of ${a.tests.length}\n- Open defects: ${a.open.length} (${Object.entries(a.sev).map(([k, v]) => `${k}:${v}`).join(', ') || 'none'})\n- Dimensions not run: ${a.coverage.filter((c) => !c.ran).map((c) => c.area).join(', ') || 'none'}\n\n## Top defects\n${defTable(a.open.slice().sort((x, y) => String(x.severity).localeCompare(String(y.severity))).slice(0, 5))}`);
-  put('full-report.md', `# QA full report\n\n${head}${gateMd}\n## Coverage\n_${FORMULA}_\n\n${covTable(a)}\nInventory-item coverage = ${a.itemCov.executed} items with an executed test / ${a.itemCov.discovered} discovered = ${a.itemCov.coverage}%\n\n## Open defects\n${defTable(a.open)}\n${blockedMd}\n## Areas\n${Object.keys(AREAS).map((x) => `- ${x}: ${a.coverage.find((c) => c.area === x).ran ? 'see ' + x + '.md' : 'NOT RUN'}`).join('\n')}\n`);
+  put('full-report.md', `# QA full report\n\n${head}${gateMd}\n## Coverage\n_${FORMULA}_\n\n${covTable(a)}\n${itemCovMd(a.itemCov)}\n## Open defects\n${defTable(a.open)}\n${blockedMd}\n## Areas\n${Object.keys(AREAS).map((x) => `- ${x}: ${a.coverage.find((c) => c.area === x).ran ? 'see ' + x + '.md' : 'NOT RUN'}`).join('\n')}\n${(() => { const h = deltaSection(runDir); return h ? `\n## History\n${h}\n` : ''; })()}`);
   for (const area of Object.keys(AREAS)) put(`${area}.md`, areaReport(area, d, a));
 
   const cols = ['id', 'title', 'severity', 'priority', 'classification', 'category', 'status', 'verification', 'confidence', 'route', 'platform', 'evidence', 'remediation'];
@@ -184,7 +189,7 @@ export async function writeReports(runDir) {
   put('traceability.md', `# Traceability (inventory item → tests → findings)\n\n${table(['Item', 'Name', 'Tests', 'Findings'], a.items.map((i) => [i.id, i.name,
     a.tests.filter((t) => t.itemId === i.id).map((t) => `${t.id}:${t.status}`).join('; ') || 'NOT_TESTED',
     d.findings.filter((f) => f.itemId === i.id || f.feature === i.id || (f.route && f.route === i.name)).map((f) => f.id).join(', ')]))}`);
-  put('coverage-matrix.md', `# Coverage matrix\n\n_${FORMULA}_\n\n${covTable(a)}\n## By platform\n${table(['Platform', 'Findings (open)'], [...new Set(d.findings.map((f) => f.platform || 'unspecified'))].map((p) => [p, a.open.filter((f) => (f.platform || 'unspecified') === p).length]))}`);
+  put('coverage-matrix.md', `# Coverage matrix\n\n_${FORMULA}_\n\n${covTable(a)}\n## Item coverage\n${itemCovMd(a.itemCov)}\n## By platform\n${table(['Platform', 'Findings (open)'], [...new Set(d.findings.map((f) => f.platform || 'unspecified'))].map((p) => [p, a.open.filter((f) => (f.platform || 'unspecified') === p).length]))}`);
   put('production-readiness.md', `# Production readiness\n\n${gateMd}\n## Criteria\n${table(['Criterion', 'Result'], [
     ['No open confirmed S0/S1', a.open.some((f) => ['S0', 'S1'].includes(f.severity) && f.classification !== 'SUSPECTED_DEFECT') ? 'FAIL' : 'PASS'],
     ['No open S2', a.open.some((f) => f.severity === 'S2') ? 'FAIL' : 'PASS'],

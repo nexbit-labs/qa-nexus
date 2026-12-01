@@ -13,6 +13,13 @@ Coverage is computed from the discovered inventory (`inventory.json`), never fro
 
 BLOCKED, SKIPPED and NOT_TESTED are never counted as passed and never dropped from the report.
 
+## Discovery vs interaction coverage (`coverage.json`)
+
+- `discovery`: items discovered (`static` from inventory.json, `runtime` from adapter `meta.inventory`). `items.pct`: items with any executed test.
+- `interaction`: items with an executed test flagged `interaction: true` (focus, hover, click, fill, spell; set by `web.interact`, `content.spell`). Distinct from discovery: a link status check discovers, a Tab/hover/click exercises.
+- `byType[type]`: `discovered, interacted, passed, failed, not_tested, reasons{}, interactionPct`. `gaps[]` lists each non-interacted item with its reason (e.g. button clicks on non-local hosts).
+- Runtime ids are stable hashes of route + role + accessible name + selector path; `web.interact` adds `state` items (disabled, empty, error, loading). The report reads these numbers from `coverage.json` only.
+
 ## Discovery completeness
 
 `inventory.json.confidence` (0–1) plus an `unreachable` list (dynamic or inaccessible areas that cannot be enumerated). The gate fails below `gate.minDiscoveryConfidence` (default 0.6). Low confidence means coverage percentages are over a possibly incomplete denominator; reports say so.

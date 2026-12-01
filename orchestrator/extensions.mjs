@@ -6,6 +6,7 @@ import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { qaDir, writeJson } from './state.mjs';
+import { onPath } from './bin.mjs';
 import { PROFILES } from './router.mjs';
 import { findingSchema, RESULT_STATUSES, TEST_STATUSES, validate } from '../sdk/schemas.mjs';
 
@@ -151,7 +152,6 @@ export function normalizeResult(id, r, { startedAt = isoNow(), durationMs = 0, t
   };
 }
 
-const onPath = (bin) => (process.env.PATH ?? '').split(':').some((d) => d && existsSync(join(d, bin)));
 
 /**
  * Engine hook: run the task if it belongs to an extension (bad extension -> BLOCKED, extension adapter -> in-process run).

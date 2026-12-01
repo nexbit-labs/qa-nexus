@@ -1,0 +1,143 @@
+{
+  "adapter": "agent.qa-12",
+  "tool": "static-read",
+  "status": "DONE",
+  "blocker": null,
+  "startedAt": "2026-12-01T20:53:38Z",
+  "tests": [
+    {
+      "id": "content.grammar.placeholder-grep",
+      "itemId": null,
+      "category": "content",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "No lorem, TODO, undefined, NaN, {{ or %s tokens in evidence/web/strings.json"
+    },
+    {
+      "id": "content.grammar.terminology-signup",
+      "itemId": null,
+      "category": "content",
+      "status": "FAILED",
+      "durationMs": 0,
+      "message": "Same concept labelled 'Sign up' (/), 'Create account' (/signup heading) and 'Join' (/signup submit)"
+    },
+    {
+      "id": "content.grammar.microcopy",
+      "itemId": null,
+      "category": "content",
+      "status": "FAILED",
+      "durationMs": 0,
+      "message": "'Wide banner' and 'Old pricing' read as dev/unclear labels without context"
+    },
+    {
+      "id": "content.grammar.cspell-triage",
+      "itemId": null,
+      "category": "content",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "Spelling findings from content.spell not repeated here; proper nouns and code words not present in strings"
+    }
+  ],
+  "findings": [
+    {
+      "id": null,
+      "classification": "SUSPECTED_DEFECT",
+      "severity": "S4",
+      "priority": "P3",
+      "confidence": 0.6,
+      "verification": "UNVERIFIED",
+      "route": "/signup",
+      "feature": "signup",
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "Open / and read the nav link 'Sign up'",
+        "Follow it to /signup and read the heading 'Create account' and the submit button 'Join'"
+      ],
+      "expected": "One consistent label for the account-creation action across nav, heading and submit button (e.g. 'Sign up' everywhere, or 'Create account' everywhere)",
+      "actual": "Nav: \"Sign up\" (route /); heading: \"Create account\" and submit: \"Join\" (route /signup)",
+      "evidence": ["evidence/web/strings.json"],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": "Users may not recognise 'Join' as the same action as the 'Sign up' link",
+      "remediation": "Use one term for the action, e.g. change submit 'Join' to 'Sign up' or 'Create account' to match the nav link.",
+      "verifiedBy": null,
+      "duplicates": [],
+      "status": "OPEN",
+      "description": "Terminology for the same concept differs across pages.",
+      "title": "Inconsistent account-creation terminology: 'Sign up' / 'Create account' / 'Join'",
+      "category": "content",
+      "fingerprint": null,
+      "reportedBy": "qa-12"
+    },
+    {
+      "id": null,
+      "classification": "SUSPECTED_DEFECT",
+      "severity": "S3",
+      "priority": "P3",
+      "confidence": 0.5,
+      "verification": "UNVERIFIED",
+      "route": "/",
+      "feature": null,
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "Open / and check whether the text 'Wide banner' is visible to visitors"
+      ],
+      "expected": "Customer-facing banner copy or an accessible image description, not a developer layout label",
+      "actual": "\"Wide banner\" (in strings for route /)",
+      "evidence": ["evidence/web/strings.json"],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": "If rendered visibly, a placeholder label appears on the live home page and looks unfinished",
+      "remediation": "Replace with real banner copy, or confirm the string is a hidden/alt label and exclude it from visible text.",
+      "verifiedBy": null,
+      "duplicates": [],
+      "status": "OPEN",
+      "description": "Dev-style placeholder label found in UI text list.",
+      "title": "Possible placeholder text 'Wide banner' on home page",
+      "category": "content",
+      "fingerprint": null,
+      "reportedBy": "qa-12"
+    },
+    {
+      "id": null,
+      "classification": "SUSPECTED_DEFECT",
+      "severity": "S4",
+      "priority": "P4",
+      "confidence": 0.4,
+      "verification": "UNVERIFIED",
+      "route": "/",
+      "feature": null,
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "Open / and read the item 'Old pricing' with no surrounding context"
+      ],
+      "expected": "Label states what the visitor will get, e.g. 'Previous pricing (archived)' or a link to a current pricing page",
+      "actual": "\"Old pricing\" (in strings for route /)",
+      "evidence": ["evidence/web/strings.json"],
+      "sourceFiles": [],
+      "rootCause": null,
+      "impact": "Visitors cannot tell whether this is a link, a heading or a retired page",
+      "remediation": "Clarify the label's purpose or remove it from the visible home page if it is leftover content.",
+      "verifiedBy": null,
+      "duplicates": [],
+      "status": "OPEN",
+      "description": "Unclear microcopy without context; confirm the element's role before filing.",
+      "title": "Unclear microcopy 'Old pricing' on home page",
+      "category": "content",
+      "fingerprint": null,
+      "reportedBy": "qa-12"
+    }
+  ],
+  "notes": [
+    "Not filed: 'Welcome to Fixture Shop' and 'We sell widgets.' look like fixture/demo copy for this target; confirm before treating as defects.",
+    "Not filed: 'About' nav vs 'About us' page heading, and 'Reset' beside 'Save'/'Cancel', are acceptable as written.",
+    "Casing: all listed strings use sentence case consistently; no title-case drift found.",
+    "Static review of evidence/web/strings.json only; no browser probe run, so rendered visibility of strings is UNVERIFIED."
+  ]
+}

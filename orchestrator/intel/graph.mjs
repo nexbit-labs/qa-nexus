@@ -6,13 +6,16 @@ const EXTS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte'];
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.qa-nexus', 'coverage', '.nuxt', 'out']);
 const IMPORT_RE = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"\n]+)['"]/g;
 
+/** Target-relative paths are always '/'-separated so inventory, git and findings agree on every OS. */
+export const toPosix = (p) => p.split(sep).join('/');
+
 export function listSources(target, max = 5000) {
   const files = [];
   const walk = (d) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
       if (files.length >= max) return;
       if (e.isDirectory()) { if (!SKIP.has(e.name)) walk(join(d, e.name)); }
-      else if (EXTS.includes(extname(e.name))) files.push(relative(target, join(d, e.name)).split(sep).join('/'));
+      else if (EXTS.includes(extname(e.name))) files.push(toPosix(relative(target, join(d, e.name))));
     }
   };
   walk(resolve(target));

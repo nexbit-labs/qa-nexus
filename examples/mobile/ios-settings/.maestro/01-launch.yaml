@@ -1,0 +1,7 @@
+appId: com.apple.Preferences
+name: Settings launches and shows its top-level list
+---
+- launchApp:
+    clearState: false
+- assertVisible: "Settings"
+- assertVisible: "General"

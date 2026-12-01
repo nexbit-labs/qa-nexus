@@ -5,16 +5,24 @@ import { join, dirname, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { createRequire } from 'node:module';
 import { qaDir, runDir, newRunId, readJson, writeJson, loadState, saveState, latestRun, listRuns } from '../orchestrator/state.mjs';
 import { runTasks } from '../orchestrator/engine.mjs';
 import { planTasks, PROFILES, isEngineTask } from '../orchestrator/router.mjs';
 import { discover } from '../orchestrator/discover.mjs';
+import { resolveProfile, applyProfile, detectCapabilities, profileNames } from '../orchestrator/profiles.mjs';
+import { detectHints, nextSteps } from './qa-nexus-init.mjs';
+import { onboard, startApp, doctorFor, OnboardError } from '../orchestrator/onboard.mjs';
 import { consolidate, readResults } from '../orchestrator/defects.mjs';
 import { computeCoverage } from '../orchestrator/coverage.mjs';
 import { evaluateGate } from '../orchestrator/gate.mjs';
 import { budgetStatus } from '../orchestrator/budget.mjs';
+import { onPath, spawnBinSync } from '../orchestrator/bin.mjs';
 import { loadExtensions, execExtension } from '../orchestrator/extensions.mjs';
+import { withCache, adapterVersion } from '../orchestrator/cache.mjs';
+import { postGate } from '../orchestrator/history/post.mjs';
 import { runAgents, listProviders } from '../orchestrator/providers/index.mjs';
+import { authorize } from '../orchestrator/policy.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Override only for tests / local adapter development; default is the plugin's own adapters/.
@@ -39,7 +47,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -53,10 +61,15 @@ function loadConfig() {
   const cfg = { ...base, ...local, gate: { ...base.gate, ...local.gate }, budgets: { ...base.budgets, ...local.budgets } };
   if (opt['base-url']) cfg.baseUrl = opt['base-url'];
   if (cfg.baseUrl) {
-    const host = new URL(cfg.baseUrl).hostname;
-    if (!(cfg.allowedHosts ?? []).includes(host)) die(`host "${host}" not in allowedHosts (${qaDir(target)}/config.json). Add it explicitly to test it.`);
+    const d = authorize({ action: 'navigate', url: cfg.baseUrl, config: cfg, target: existsSync(qaDir(target)) ? target : undefined, rateLimit: false });
+    if (!d.allow) die(`baseUrl refused by policy: ${d.reason} (${qaDir(target)}/config.json). Add the host to allowedHosts explicitly to test it.`);
   }
   return cfg;
+}
+
+// Profile limits/safety/gate expectations applied to the config of a NEW run (resume and gate read the run's snapshot).
+function withProfile(cfg) {
+  try { return applyProfile(resolveProfile(opt.profile, cfg).def, cfg); } catch (e) { return die(e.message); }
 }
 
 function currentRun() {
@@ -65,11 +78,19 @@ function currentRun() {
   return dir;
 }
 
+// playwright resolving is not enough: the browser binary must be downloaded too.
+function chromiumToo(tools) {
+  return tools.map((t) => {
+    if (t.name !== 'playwright' || !t.ok) return t;
+    try { const exe = createRequire(import.meta.url)('playwright').chromium.executablePath(); return existsSync(exe) ? t : { ...t, ok: false, name: 'playwright (chromium browser)', install: 'qa-nexus doctor --fix' }; } catch { return t; }
+  }).map((t) => (t.name.startsWith('playwright') ? { ...t, name: 'playwright' } : t));
+}
+
 function toolStatus() {
   return Object.entries(TOOLS).map(([name, [check, install]]) => {
     let ok;
     if (name === 'playwright') { try { import.meta.resolve('playwright'); ok = true; } catch { ok = false; } }
-    else ok = spawnSync('sh', ['-c', `${check} >/dev/null 2>&1`], { timeout: 20_000 }).status === 0;
+    else { const [c, ...a] = check.split(' '); ok = onPath(c) && spawnBinSync(c, a, { timeout: 20_000, stdio: 'ignore' }).status === 0; }
     return { name, ok, install };
   });
 }
@@ -78,8 +99,14 @@ async function newPlan(cfg) {
   const id = newRunId();
   const dir = runDir(target, id);
   const inv = discover(target);
+  if (cfg.services?.length) inv.services = cfg.services; // multi-service targets: one entry (name, dir, baseUrl, startCommand) per service
   writeJson(join(dir, 'inventory.json'), inv);
-  const tasks = planTasks(opt.profile, { platforms: inv.stack.platforms, baseUrl: cfg.baseUrl, config: cfg, agents: opt.agents, extensions: await loadExtensions(target, cfg) });
+  let impact = null;
+  if (resolveProfile(opt.profile, cfg).def.diff) {
+    if (!opt.base) die('profile diff needs a base ref: qa-nexus run --profile diff --base origin/main');
+    try { impact = (await import('../orchestrator/intel/impact.mjs')).analyzeImpact({ target, base: opt.base, head: opt.head ?? 'HEAD', config: cfg, runDir: dir }); } catch (e) { die(`${e.message}. Is --base a valid git ref in ${target}?`); }
+  }
+  const tasks = planTasks(opt.profile, { platforms: inv.stack.platforms, capabilities: detectCapabilities(target, inv), impact, baseUrl: cfg.baseUrl, config: cfg, agents: opt.agents, extensions: await loadExtensions(target, cfg) });
   Object.assign(tasks.find((t) => t.id === 'discover'), { status: 'DONE', output: 'inventory.json', attempts: 1 });
   const now = new Date().toISOString();
   const state = { runId: id, target, mode: cfg.mode, profile: opt.profile, baseUrl: cfg.baseUrl ?? null, createdAt: now, updatedAt: now,
@@ -128,12 +155,14 @@ async function writeReportsLazy(dir) {
 async function execute(dir, cfg) {
   writeJson(join(dir, 'config.json'), cfg); // snapshot the config this run used
   const state = loadState(dir);
-  await runTasks(dir, state, execAdapter(dir, cfg, await loadExtensions(target, cfg)), {
+  if (opt['accept-heals']) process.env.QA_NEXUS_ACCEPT_HEALS = '1';
+  const exec = withCache(execAdapter(dir, cfg, await loadExtensions(target, cfg)), { dir, target, cfg, noCache: opt['no-cache'], toolVersion: adapterVersion(ROOT, ADAPTERS_DIR) });
+  await runTasks(dir, state, exec, {
     concurrency: cfg.concurrency?.maxAdapters ?? 4, retries: cfg.retries?.max ?? 2, timeoutMs: cfg.timeouts?.adapterMs ?? 600_000, budgets: cfg.budgets, runnable: isEngineTask,
   });
   const findings = consolidate(dir);
   const cov = computeCoverage(dir);
-  const gate = evaluateGate(dir, cfg);
+  const gate = postGate(dir, cfg, evaluateGate(dir, cfg)); // history + evidence hygiene; re-gates on recurring defects
   const rep = await writeReportsLazy(dir);
   summary(dir, state, findings, cov, gate, rep);
   return gate;
@@ -158,7 +187,20 @@ function summary(dir, state, findings, cov, gate, rep) {
 const commands = {
   async doctor() {
     const major = Number(process.versions.node.split('.')[0]);
+    if (opt.fix) { // download the browser build matching the bundled playwright (works for global installs too)
+      let cli; try { cli = join(dirname(createRequire(import.meta.url).resolve('playwright/package.json')), 'cli.js'); } catch { return die('playwright is not installed', 1); }
+      if (spawnSync(process.execPath, [cli, 'install', 'chromium'], { stdio: 'inherit' }).status !== 0) die('chromium download failed; retry, or check your network/proxy');
+    }
     const tools = toolStatus();
+    if (process.argv.includes('--profile')) { // only what this profile needs; everything else is optional
+      const cfg = loadConfig();
+      const ids = planTasks(opt.profile, { baseUrl: 'http://localhost', config: cfg }).filter((t) => t.kind === 'adapter' && t.status !== 'SKIPPED').map((t) => t.id);
+      const d = doctorFor(ids, chromiumToo(tools));
+      out([`profile ${opt.profile}: node ${process.versions.node} ${major >= 20 ? 'ok' : 'TOO OLD (need >=20)'}`, 'required:', ...(d.required.length ? d.required : [{ name: '(nothing beyond node)', ok: true }]).map((t) => `  ${t.ok ? 'ok     ' : 'MISSING'} ${t.name}${t.ok ? '' : `  -> ${t.install}`}`),
+        'optional (other profiles / richer results):', ...d.optional.map((t) => `  ${t.ok ? 'ok     ' : 'missing'} ${t.name}${t.ok ? '' : `  -> ${t.install}`}`)].join('\n'), { node: process.versions.node, profile: opt.profile, ...d });
+      process.exitCode = d.ok && major >= 20 ? 0 : 1;
+      return;
+    }
     out([`node ${process.versions.node} ${major >= 20 ? 'ok' : 'TOO OLD (need >=20)'}`, `target ${target} ${existsSync(target) ? 'ok' : 'MISSING'}`,
       ...tools.map((t) => `${t.ok ? 'ok     ' : 'missing'} ${t.name}${t.ok ? '' : `  -> ${t.install}`}`)].join('\n'), { node: process.versions.node, tools });
   },
@@ -171,7 +213,24 @@ const commands = {
     if (existsSync(dest)) return out(`config exists: ${dest}`);
     mkdirSync(qaDir(target), { recursive: true });
     copyFileSync(join(ROOT, 'config/default.json'), dest);
-    out(`created ${dest}\nAdd ".qa-nexus/" to the target's .gitignore (not done automatically: AUDIT_ONLY).`);
+    const det = detectHints(target); // fill baseUrl from package.json/compose/.env.example when we can see it
+    if (det.baseUrl) writeJson(dest, { ...readJson(dest), baseUrl: det.baseUrl });
+    out(`created ${dest}\nAdd ".qa-nexus/" to the target's .gitignore (not done automatically: AUDIT_ONLY).\n${nextSteps(target, det)}`);
+  },
+  // `test <url | path | github-url | openapi.json | app.apk | flows-dir>`: onboard (ask only what is missing), then `run`.
+  async test() {
+    const arg = rest[0];
+    let r;
+    try {
+      r = await onboard(arg, { yes: opt.yes, ci: opt.ci, authorizeHost: opt['authorize-host'], baseUrl: opt['base-url'], profile: process.argv.includes('--profile') ? opt.profile : null });
+    } catch (e) { if (e instanceof OnboardError) return die(`${e.message}${e.fix ? `\n  fix: ${e.fix}` : ''}`); throw e; }
+    for (const n of r.notes) console.error(n);
+    let app;
+    try {
+      if (opt.start && r.startCommand && r.appDown) { console.error(`starting: ${r.startCommand}`); app = await startApp(r.startCommand, r.target, r.baseUrl); }
+      const args = [fileURLToPath(import.meta.url), 'run', '--target', r.target, '--profile', r.profile, ...(r.baseUrl ? ['--base-url', r.baseUrl] : []), ...(opt.agents ? ['--agents'] : []), ...(opt.json ? ['--json'] : []), ...(opt.base ? ['--base', opt.base] : [])];
+      process.exitCode = spawnSync(process.execPath, args, { stdio: 'inherit' }).status ?? 1;
+    } catch (e) { if (e instanceof OnboardError) die(`${e.message}\n  fix: ${e.fix}`); else throw e; } finally { app?.stop(); } // temp targets (URL/API/mobile/GitHub) are kept: the reports live there, the run summary prints the path
   },
   async discover() {
     const inv = discover(target);
@@ -181,13 +240,13 @@ const commands = {
     out(`stack: ${JSON.stringify(inv.stack)}\nitems: ${JSON.stringify(counts)}\nconfidence: ${inv.confidence}\nwrote ${join(dir, 'inventory.json')}`, inv);
   },
   async plan() {
-    const cfg = loadConfig();
+    const cfg = withProfile(loadConfig());
     const { dir, state } = await newPlan(cfg);
     writeJson(join(dir, 'config.json'), cfg); // resume reads this snapshot (baseUrl, profile settings)
     out([`run ${state.runId} planned (${opt.profile})`, ...state.tasks.map((t) => `  ${t.status.padEnd(7)} ${t.id}${t.blocker ? ' - ' + t.blocker : ''}`), `resume with: qa-nexus resume --run ${state.runId}`].join('\n'), { runDir: dir, state });
   },
   async run() {
-    const cfg = loadConfig();
+    const cfg = withProfile(loadConfig());
     const { dir } = await newPlan(cfg);
     const gate = await execute(dir, cfg);
     process.exitCode = gate.pass ? 0 : 1;
@@ -222,7 +281,7 @@ const commands = {
   },
   async gate() {
     const dir = currentRun();
-    const g = evaluateGate(dir, loadConfig());
+    const g = evaluateGate(dir, { ...loadConfig(), ...readJson(join(dir, 'config.json'), {}) });
     out([`gate: ${g.pass ? 'PASS' : 'FAIL'}`, ...g.checks.map((c) => `  ${c.pass ? 'ok' : 'x '} ${c.name}: ${c.actual} (limit ${c.limit})${c.note ? ' - ' + c.note : ''}`)].join('\n'), g);
     process.exitCode = g.pass ? 0 : 1;
   },
@@ -285,7 +344,7 @@ const commands = {
 Object.assign(commands, (await import('../orchestrator/intel/cli.mjs')).default({ target, opt, rest, out, die, currentRun, loadConfig }));
 
 if (!cmd || opt.help || !commands[cmd]) {
-  console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${Object.keys(PROFILES).join('|')}] [--agents] [--json]`);
+  console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${profileNames().join('|')}] [--agents] [--json]`);
   process.exit(cmd && !opt.help ? 1 : 0);
 }
 await commands[cmd]();

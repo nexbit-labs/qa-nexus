@@ -17,7 +17,7 @@ export async function run({ runDir, baseUrl, config = {} }) {
       const id = `web.rbac.${role}.${slug(route)}`; const s0 = Date.now();
       const done = (status, message) => tests.push({ id, itemId: null, category: 'auth', status, durationMs: Date.now() - s0, message });
       if (role !== 'anonymous' && !existsSync(authFile(runDir, role))) { done('BLOCKED', `no auth state for role ${role} (login blocked or auth not run)`); continue; }
-      const ctx = await contextFor(browser, role, runDir, { baseURL: baseUrl });
+      const ctx = await contextFor(browser, role, runDir, { baseURL: baseUrl }, config);
       try {
         const page = await ctx.newPage();
         const res = await page.goto(route, { timeout: config.timeouts?.pageMs ?? 30000 });

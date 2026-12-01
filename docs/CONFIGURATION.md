@@ -17,12 +17,19 @@ Per-target config lives at `<target>/.qa-nexus/config.json`, copied from the plu
 | `crawl.sameOriginOnly` | `true` | Do not follow external links. |
 | `roles` | `[]` | Roles to test, with test-account details (never real credentials in git). Empty means anonymous only. |
 | `criticalJourneys` | `[]` | Named journeys the gate requires. Empty means the gate notes "none configured". |
-| `allowLoadTest` | `false` | Must be true for k6; the host must also be allowed. |
-| `allowedHosts` | `["localhost","127.0.0.1"]` | Hosts where mutating requests and load tests are allowed. Anything else is read-only. |
-| `budgets.maxRunTokens` | `null` | Whole-run token cap (null = none). |
-| `budgets.perAgentTokens` | `60000` | Soft per-agent cap. |
+| `allowLoadTest` | `false` | Legacy alias for `authorize.loadTest`. |
+| `allowedHosts` | `["localhost","127.0.0.1"]` | The only hosts QA Nexus may contact (exact name or `*.domain`). Private and loopback IPs need an exact entry. |
+| `allowMutations` | `[]` | Non-local hosts that may receive POST/PUT/PATCH/DELETE, form fills and load or active security tests. |
+| `rateLimit` | `{"rps":20,"burst":40}` | Per-host token bucket; `hosts: {"<host>": {rps, burst}}` overrides per host. |
+| `authorize` | `{"loadTest":false,"activeSecurity":false}` | Explicit opt-in for k6 load tests and active security tests. |
+| `ai.dataPolicy` | `[]` | Sensitive data that may go to a non-local AI provider: any of `source`, `screenshots`, `evidence`. |
+| `ai.allowPaid` | `false` | Allow paid HTTP providers (anthropic, openai-compatible, gemini-api) with a non-local base URL. |
+| `policy.strictSubresources` | `false` | Also block third-party GET subresources in the browser. |
+
+| `budgets.maxRunTokens` | `150000` | Whole-run token cap (null = none). |
+| `budgets.perAgentTokens` | `20000` | Per-agent cap; also the amount reserved before an agent starts. |
 | `budgets.warnAtPct` | `80` | Warn when usage reaches this percent of the cap. |
-| `budgets.hardLimit` | `false` | When true, stop dispatching at the cap instead of warning. |
+| `budgets.hardLimit` | `true` | When true, stop dispatching at the cap instead of warning. |
 | `models.director` | `"opus"` | Model for the director. |
 | `models.default` | `"sonnet"` | Default for specialists. |
 | `models.light` | `"haiku"` | Light work such as content checks. |

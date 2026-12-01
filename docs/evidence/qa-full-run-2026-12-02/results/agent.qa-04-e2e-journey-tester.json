@@ -1,0 +1,7 @@
+{"adapter":"agent.qa-04","note":"HTTP-level walk via curl; Playwright MCP unavailable, no screenshots taken","tests":[
+{"id":"journey:landing-to-about","category":"journey","status":"PASSED"},
+{"id":"journey:landing-to-signup-to-confirmation","category":"journey","status":"FAILED"},
+{"id":"journey:landing-to-pricing","category":"journey","status":"FAILED"}],
+"findings":[
+{"id":null,"title":"Signup has no confirmation page; form posts to JSON endpoint","category":"functional","classification":"defect","severity":"S2","priority":"P2","confidence":"medium","steps":["GET /","click Sign up","submit email on /signup","POST /api/signup"],"expected":"Confirmation page or message","actual":"Browser lands on raw {\"ok\":true} JSON, dead end with no link back; email field type=text (no validation)","evidence":["curl POST /api/signup -> 200 {\"ok\":true}"],"reportedBy":"qa-04"},
+{"id":null,"title":"Nav link 'Old pricing' leads to 404 dead end","category":"functional","classification":"defect","severity":"S2","priority":"P2","confidence":"high","steps":["GET /","click Old pricing (/missing)"],"expected":"Pricing page or redirect","actual":"404 page with no nav or way back","evidence":["curl /missing -> 404"],"reportedBy":"qa-04"}]}

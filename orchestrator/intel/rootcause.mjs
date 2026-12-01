@@ -4,16 +4,16 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, relative, isAbsolute, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { readJson, writeJson } from '../state.mjs';
-import { sourceFile } from './graph.mjs';
+import { sourceFile, toPosix } from './graph.mjs';
 
-const FRAME = /(?:\(|\s|^)((?:[A-Za-z]:)?[\w@./\\ -]*?[\w.-]+\.(?:[mc]?[jt]sx?|vue|svelte|py|java|kt|swift|rb|go)):(\d+)(?::\d+)?/gm;
+const FRAME = /(?:\(|\s|^)((?:[A-Za-z]:)?[\w@~./\\ -]*?[\w.-]+\.(?:[mc]?[jt]sx?|vue|svelte|py|java|kt|swift|rb|go)):(\d+)(?::\d+)?/gm;
 
 function framesOf(text, target) {
   const out = [];
   for (const m of text.matchAll(FRAME)) {
     let p = m[1].replace(/^(webpack(-internal)?:\/\/[^/]*\/|file:\/\/)/, '').replace(/^\.\//, '').replace(/\\/g, '/');
     if (p.includes('node_modules')) continue;
-    if (isAbsolute(p)) p = relative(target, p).replace(/\\/g, '/');
+    if (isAbsolute(p)) p = toPosix(relative(target, p));
     if (!p.startsWith('..') && existsSync(join(target, p))) out.push({ file: p, line: Number(m[2]) });
   }
   return out;

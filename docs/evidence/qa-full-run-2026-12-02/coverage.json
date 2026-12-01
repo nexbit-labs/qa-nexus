@@ -1,0 +1,131 @@
+{
+  "items": {
+    "total": 32,
+    "tested": 11,
+    "pct": 34
+  },
+  "byType": {
+    "page": {
+      "total": 4,
+      "tested": 3
+    },
+    "link": {
+      "total": 5,
+      "tested": 5
+    },
+    "button": {
+      "total": 4,
+      "tested": 3
+    },
+    "input": {
+      "total": 2,
+      "tested": 0
+    },
+    "text": {
+      "total": 16,
+      "tested": 0
+    },
+    "form": {
+      "total": 1,
+      "tested": 0
+    }
+  },
+  "byCategory": {
+    "functional": {
+      "FAILED": 6,
+      "NOT_TESTED": 1,
+      "PASSED": 7
+    },
+    "journey": {
+      "PASSED": 1,
+      "FAILED": 2
+    },
+    "ui": {
+      "FAILED": 2,
+      "PASSED": 1
+    },
+    "content": {
+      "PASSED": 4,
+      "FAILED": 3
+    },
+    "security": {
+      "FAILED": 3,
+      "PASSED": 5,
+      "BLOCKED": 2
+    },
+    "performance": {
+      "PASSED": 9,
+      "FAILED": 1,
+      "NOT_TESTED": 1
+    },
+    "uncategorized": {
+      "PASSED": 3,
+      "NOT_TESTED": 1,
+      "BLOCKED": 1
+    },
+    "build": {
+      "PASSED": 4,
+      "NOT_TESTED": 1
+    },
+    "regression": {
+      "PASSED": 25,
+      "SKIPPED": 2
+    },
+    "release": {
+      "PASSED": 1
+    },
+    "api": {
+      "PASSED": 1,
+      "FAILED": 4
+    },
+    "android": {
+      "NOT_APPLICABLE": 1
+    },
+    "responsive": {
+      "FAILED": 7,
+      "PASSED": 23
+    },
+    "accessibility": {
+      "FAILED": 3
+    },
+    "network": {
+      "FAILED": 2,
+      "PASSED": 1
+    },
+    "visual": {
+      "SKIPPED": 1
+    }
+  },
+  "tests": {
+    "FAILED": 33,
+    "NOT_TESTED": 4,
+    "PASSED": 85,
+    "BLOCKED": 3,
+    "NOT_APPLICABLE": 1,
+    "SKIPPED": 3
+  },
+  "untested": [
+    "INPUT-R001",
+    "TEXT-R001",
+    "TEXT-R002",
+    "TEXT-R003",
+    "TEXT-R004",
+    "TEXT-R005",
+    "TEXT-R006",
+    "TEXT-R007",
+    "TEXT-R008",
+    "TEXT-R009",
+    "TEXT-R010",
+    "TEXT-R011",
+    "TEXT-R012",
+    "BUTTON-R004",
+    "FORM-R001",
+    "INPUT-R002",
+    "TEXT-R013",
+    "TEXT-R014",
+    "TEXT-R015",
+    "TEXT-R016",
+    "PAGE-R004"
+  ],
+  "blockedAdapters": []
+}

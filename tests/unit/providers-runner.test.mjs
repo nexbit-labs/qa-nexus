@@ -7,15 +7,16 @@ import { join, dirname, delimiter } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readJson, latestRun } from '../../orchestrator/state.mjs';
+import { baseEnv, fakeCli } from '../helpers/platform.mjs';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '../../bin/qa-nexus.mjs');
 const REPLY = JSON.stringify({ summary: 's', tests: [{ id: 'T1', itemId: null, category: 'api', status: 'FAILED' }],
   findings: [{ title: 'GET /ping leaks stack trace', category: 'api', severity: 'S2', verification: 'VERIFIED', evidence: ['/etc/passwd', 'evidence/a.png'] }, { title: 'bad one', category: 'nope', severity: 'S9' }] });
-const cli = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
+const cli = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: baseEnv(env) });
 
 // The fake HTTP server lives in this process, so calls made while it is up must not block the event loop.
 const cliAsync = (args, env = {}) => new Promise((res) => {
-  const p = spawn(process.execPath, [CLI, ...args], { env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env } });
+  const p = spawn(process.execPath, [CLI, ...args], { env: baseEnv(env) });
   let stdout = '', stderr = '';
   p.stdout.on('data', (d) => (stdout += d)); p.stderr.on('data', (d) => (stderr += d));
   p.on('close', (status) => res({ status, stdout, stderr }));
@@ -37,18 +38,10 @@ function makeRun() {
 }
 const task = (target, id = 'agent.qa-14-api-tester') => readJson(join(latestRun(target), 'state.json')).tasks.find((t) => t.id === id);
 
-const POSIX = { skip: process.platform === 'win32' && 'fake CLI is a #!/bin/sh script' };
-function fakeBin(name, script) {
-  const d = mkdtempSync(join(tmpdir(), 'qan-bin-'));
-  writeFileSync(join(d, name), `#!/bin/sh\n${script}\n`);
-  chmodSync(join(d, name), 0o755);
-  return d;
-}
-
-test('claude-code provider: fake CLI -> validated results file, tokens counted, bad findings dropped', POSIX, () => {
+test('claude-code provider: fake CLI -> validated results file, tokens counted, bad findings dropped', () => {
   const target = makeRun();
   assert.equal(task(target).status, 'PENDING');
-  const bin = fakeBin('claude', `cat >/dev/null\ncat <<'EOF'\nSure! Here you go:\n\`\`\`json\n${REPLY}\n\`\`\`\nEOF`);
+  const bin = fakeCli('claude', { reply: `Sure! Here you go:\n\`\`\`json\n${REPLY}\n\`\`\`\n` });
   const r = cli(['agents', 'run', '--provider', 'claude-code', '--max', '1', '--target', target], { PATH: bin + delimiter + process.env.PATH });
   assert.match(r.stdout, /provider claude-code, 1 task/, r.stderr);
   const t = task(target);
@@ -64,10 +57,10 @@ test('claude-code provider: fake CLI -> validated results file, tokens counted, 
   assert.equal(readJson(join(latestRun(target), 'findings.json')).length, 1); // consolidated
 });
 
-test('prompt: agent frontmatter stripped, context and output format included, stdin used', POSIX, () => {
+test('prompt: agent frontmatter stripped, context and output format included, stdin used', () => {
   const target = makeRun();
   const out = join(target, 'prompt.txt');
-  const bin = fakeBin('claude', `cat > ${out}\necho '{"findings":[]}'`);
+  const bin = fakeCli('claude', { reply: '{"findings":[]}', capture: out });
   cli(['agents', 'run', '--provider', 'claude-code', '--max', '1', '--target', target], { PATH: bin + delimiter + process.env.PATH });
   const p = readFileSync(out, 'utf8');
   assert.ok(!p.startsWith('---'));
@@ -88,9 +81,9 @@ test('missing CLI / missing key => BLOCKED with reason; auto never picks paid AP
   assert.match(task(target).blocker, /GEMINI_API_KEY not set/);
 });
 
-test('invalid model output => FAILED after retry, nothing written', POSIX, () => {
+test('invalid model output => FAILED after retry, nothing written', () => {
   const target = makeRun();
-  const bin = fakeBin('claude', 'cat >/dev/null\necho "I could not do it"');
+  const bin = fakeCli('claude', { reply: 'I could not do it' });
   cli(['agents', 'run', '--provider', 'claude-code', '--max', '1', '--target', target], { PATH: bin + delimiter + process.env.PATH });
   assert.equal(task(target).status, 'FAILED');
   assert.match(task(target).blocker, /not a JSON object/);
@@ -151,7 +144,7 @@ test('keyed provider refuses plain http to a non-local host', async () => {
   try {
     const r = await anthropic.runAgent({ prompt: 'x', task: { id: 't' }, runDir: '/nonexistent', agentFile: '' });
     assert.equal(r.status, 'BLOCKED');
-    assert.match(r.blocker, /plain http/);
+    assert.match(r.blocker, /plain http|allowPaid/); // policy blocks a paid remote provider before any key is sent
   } finally { delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_BASE_URL; }
 });
 

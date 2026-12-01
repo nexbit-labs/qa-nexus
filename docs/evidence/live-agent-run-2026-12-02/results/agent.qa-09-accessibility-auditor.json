@@ -1,0 +1,9 @@
+{"adapter":"agent.qa-09","tool":"playwright","status":"DONE",
+"tests":[
+{"id":"qa09.focus-order./","category":"accessibility","status":"PASSED","message":"Tab order About, Sign up, Old pricing, Save, Cancel, Reset, input; default focus outline (auto 1px) present on all"},
+{"id":"qa09.form-label./","category":"accessibility","status":"NOT_TESTED","message":"Input q has no label/aria-label; left to axe (label rule) to avoid duplicate"},
+{"id":"qa09.target-size./","category":"accessibility","status":"FAILED","message":"Buttons 21px tall, 4/23/9px gaps"}],
+"findings":[{"id":null,"category":"accessibility","title":"Buttons below 24x24 CSS px minimum target size (WCAG 2.5.8)","classification":"CONFIRMED_DEFECT","severity":"S3","priority":"P3","confidence":0.8,
+"steps":["Open http://localhost:4599/","Measure Save/Cancel/Reset buttons"],
+"expected":"Targets at least 24x24 CSS px, or 24px spacing exception","actual":"Buttons measure 46x21, 57x21, 51x21 with 4-23px gaps; Save and Cancel (4px gap) fail the spacing exception",
+"evidence":["evidence/qa09-focus.png"],"reportedBy":"qa-09"}]}
