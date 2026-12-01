@@ -1,0 +1,7 @@
+{ "endpoints": [
+  { "method": "GET", "path": "/api/health", "status": 200, "keys": ["status"], "maxMs": 500 },
+  { "method": "GET", "path": "/api/products", "status": 200, "keys": ["id", "name", "price"], "maxMs": 500 },
+  { "method": "POST", "path": "/api/products", "body": { "name": "Bad", "price": -5 }, "status": 400, "maxMs": 500 },
+  { "method": "GET", "path": "/api/admin/users", "status": 401, "maxMs": 500 },
+  { "method": "GET", "path": "/api/reports", "status": 200, "keys": ["rows"], "maxMs": 500 }
+] }

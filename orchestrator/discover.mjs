@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
-import { join, relative, extname, sep } from 'node:path';
+import { join, relative, extname, sep, dirname } from 'node:path';
 
 // Static discovery of a target repo -> inventory.json (see docs/CONTRACTS.md). Regex-based on purpose:
 // cheap, no deps, and every item carries file:line so agents can verify it. Runtime crawl (stream B) adds the rest.
@@ -16,6 +16,8 @@ const FRAMEWORKS = {
   '@prisma/client': ['prisma', null], typeorm: ['typeorm', null], mongoose: ['mongoose', null], 'drizzle-orm': ['drizzle', null],
 };
 const INTEGRATIONS = /^(stripe|razorpay|@?paypal|twilio|@sendgrid|nodemailer|@aws-sdk\/[\w-]+|aws-sdk|firebase|firebase-admin|@firebase\/[\w-]+|@supabase\/[\w-]+|@sentry\/[\w-]+|posthog[\w-]*|mixpanel[\w-]*|@google-cloud\/[\w-]+|googleapis|@googlemaps\/[\w-]+|openai|@anthropic-ai\/sdk|algoliasearch|pusher|socket\.io|ioredis|redis|bullmq|@slack\/[\w-]+|auth0|@clerk\/[\w-]+|next-auth|passport[\w-]*|@react-native-firebase\/[\w-]+|onesignal[\w-]*|react-native-google-mobile-ads|@?mapbox[\w/-]*)$/;
+
+const ARIA = /^(img|image|button|link|text|heading|navigation|main|dialog|alert|list|listitem|tab|tablist|presentation|none|banner|search|form|region|status|menu|menuitem|checkbox|radio|switch|progressbar|slider|combobox|option|row|cell|grid|table|group|article|figure|separator|tooltip|header|summary|adjustable|label)$/;
 
 function walk(root) {
   const files = [];
@@ -55,6 +57,9 @@ export function discover(target) {
   const add = (type, name, source, meta = {}) => items.push({ type, name, source, meta });
   const stack = { languages: new Set(), frameworks: new Set(), platforms: new Set(), packageManagers: new Set() };
   const deps = new Set();
+  const pkgNext = new Map(); // package dir -> depends on next; file routes use the NEAREST package.json (monorepo roots list every dep)
+  const isNextFile = (f) => { for (let d = dirname(f); d.length >= target.length; d = dirname(d)) if (nextCfg.has(d) || pkgNext.get(d)) return true; else if (pkgNext.has(d)) return false; return false; };
+  const nextCfg = new Set(files.filter((f) => /[/\\]next\.config\.[cm]?[jt]s$/.test(f)).map(dirname)); // hoisted installs: app has no `next` in its own package.json
 
   // Manifests and lockfiles
   for (const [file, pm] of [['package-lock.json', 'npm'], ['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn'], ['bun.lockb', 'bun'], ['bun.lock', 'bun'], ['requirements.txt', 'pip'], ['pyproject.toml', 'python'], ['Gemfile', 'bundler'], ['go.mod', 'go'], ['pubspec.yaml', 'pub'], ['Podfile', 'cocoapods']]) {
@@ -63,11 +68,18 @@ export function discover(target) {
   for (const f of files.filter((f) => f.endsWith(sep + 'package.json'))) {
     const pkg = (() => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } })();
     if (!pkg) continue;
+    pkgNext.set(dirname(f), !!{ ...pkg.dependencies, ...pkg.devDependencies }.next);
     for (const d of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
       deps.add(d);
       if (FRAMEWORKS[d]) { stack.frameworks.add(FRAMEWORKS[d][0]); if (FRAMEWORKS[d][1]) stack.platforms.add(FRAMEWORKS[d][1]); }
       if (INTEGRATIONS.test(d)) add('integration', d, `${relative(target, f)}:1`);
     }
+  }
+  // Python manifests: name match only, no version parsing
+  const PY = { fastapi: 'api', flask: 'api', django: 'api', starlette: 'api', sanic: 'api', sqlalchemy: null, sqlmodel: null };
+  for (const f of files.filter((f) => /(^|[/\\])(requirements[\w.-]*\.txt|pyproject\.toml)$/.test(f))) {
+    const t = readSafe(f)?.toLowerCase() ?? '';
+    for (const [d, pf] of Object.entries(PY)) if (new RegExp(`(^|[\\s"'\\[,])${d}(?![\\w-])`, 'm').test(t)) { stack.frameworks.add(d); if (pf) stack.platforms.add(pf); }
   }
   if (files.some((f) => /(^|[/\\])(build\.gradle(\.kts)?|AndroidManifest\.xml)$/.test(f))) stack.platforms.add('android');
   if (files.some((f) => /\.xcodeproj[/\\]|Info\.plist$/.test(f)) || deps.has('expo') || deps.has('react-native') && existsSync(join(target, 'ios'))) stack.platforms.add('ios');
@@ -81,7 +93,7 @@ export function discover(target) {
     if (/(^|[/\\])(tests?|__tests__|e2e|spec)[/\\]|\.(test|spec)\.[jt]sx?$/.test(rel)) continue;
 
     // Next.js file routes
-    if (/(^|[/\\])(app|pages)[/\\]/.test(rel) && /\.(tsx?|jsx?|mjs)$/.test(ext) && (deps.has('next') || stack.frameworks.has('next'))) {
+    if (/(^|[/\\])(app|pages)[/\\]/.test(rel) && /\.(tsx?|jsx?|mjs)$/.test(ext) && isNextFile(f)) {
       const r = nextRoute(rel);
       if (r) {
         const isApi = /[/\\]route\.[jt]sx?$/.test(rel) || r.startsWith('/api');
@@ -93,8 +105,20 @@ export function discover(target) {
     if (!text) continue;
     const scan = (re, fn) => { for (const m of text.matchAll(re)) fn(m, `${rel}:${lineOf(text, m.index)}`); };
 
-    // Express / Fastify / Koa / Hono style
-    scan(/\b(?:app|router|server|api|fastify|r)\.(get|post|put|patch|delete)\(\s*['"`](\/[^'"`]*)['"`]/g, (m, src) => add('api', `${m[1].toUpperCase()} ${m[2]}`, src));
+    // Express / Fastify / Koa / Hono style (not Python decorators, handled below)
+    scan(/(?<!@)\b(?:app|router|server|api|fastify|r)\.(get|post|put|patch|delete)\(\s*['"`](\/[^'"`]*)['"`]/g, (m, src) => add('api', `${m[1].toUpperCase()} ${m[2]}`, src));
+    if (ext === '.py') {
+      // FastAPI / Flask decorators; APIRouter(prefix=...) is prepended per router variable
+      const prefix = {};
+      for (const m of text.matchAll(/(\w+)\s*=\s*APIRouter\([^)]*prefix\s*=\s*['"]([^'"]*)['"]/g)) prefix[m[1]] = m[2];
+      scan(/@(\w+)\.(get|post|put|patch|delete)\(\s*['"](\/[^'"]*)['"]/g, (m, src) => add('api', `${m[2].toUpperCase()} ${(prefix[m[1]] ?? '') + m[3]}`, src, { framework: 'python' }));
+      scan(/@\w+\.route\(\s*['"](\/[^'"]*)['"]/g, (m, src) => add('api', `GET ${m[1]}`, src, { framework: 'flask' }));
+      scan(/^class\s+(\w+)\((?:\w+\.)?(?:BaseModel|Model|SQLModel|Base|DeclarativeBase)\)/gm, (m, src) => add('entity', m[1], src, { orm: 'python' }));
+    }
+    // Roles referenced in guards/checks: requireRole('admin'), role === 'admin', role: 'admin', Depends(require_role("admin"))
+    scan(/\b(?:requireRole|hasRole|require_role|has_role|Roles|authorize)\(\s*\[?\s*['"`](\w+)['"`]/g, (m, src) => add('role', m[1], src));
+    if (ext !== '.html') scan(/\b(?:role|userRole|user\.role)\s*(?:===?|!==?|:)\s*['"`](\w+)['"`]/g, (m, src) => { if (!ARIA.test(m[1])) add('role', m[1], src); });
+    if (/\b(?:res\.render|sendFile|express\.static|FileResponse|HTMLResponse|render_template|StaticFiles)\(|[`'"]\s*<(?:!doctype html|html[\s>])/i.test(text)) stack.platforms.add('web');
     // NestJS
     const ctrl = /@Controller\(\s*['"`]([^'"`]*)['"`]/.exec(text)?.[1] ?? (/@Controller\(\s*\)/.test(text) ? '' : null);
     if (ctrl !== null) {
