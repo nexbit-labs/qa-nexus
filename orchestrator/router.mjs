@@ -19,6 +19,11 @@ const ADAPTERS = {
   'security.static': {},
   'performance.lighthouse': { platforms: ['web'], needsUrl: true },
   'performance.k6': { needsUrl: true, when: (c) => (c.config.allowLoadTest && LOCAL.has(hostOf(c.baseUrl)) ? null : 'load test needs config.allowLoadTest, a profile that allows it (perf) and a local host') },
+  // Capability-routed (adapters/<area>/<name>.mjs from main): SKIPPED with a reason when the target lacks the input.
+  'api.schemathesis': { platforms: ['api', 'web'], needsUrl: true, when: (c) => (c.caps.has('openapi') || c.config.schemathesis?.spec ? null : 'no OpenAPI spec found (openapi.json/yaml, swagger.json or config.schemathesis.spec)') },
+  'ai.promptfoo': { when: (c) => (c.caps.has('promptfoo') || c.caps.has('llm') || c.config.ai?.config ? null : 'no promptfooconfig and no LLM SDK dependency detected') },
+  'content.i18n': { when: (c) => (c.caps.has('i18n') ? null : 'no locale files or i18n library detected') },
+  'data.faker': {},
   'mobile.maestro': { platforms: ['android', 'ios'] },
 };
 
@@ -75,7 +80,7 @@ const task = (id, kind, deps = [], extra = {}) => ({
  */
 export function planTasks(profile, { platforms = [], baseUrl = null, config = {}, agents = false, extensions = null, capabilities = null, impact = null } = {}) {
   const { canonical, def } = resolveProfile(profile, config);
-  const caps = new Set([...(capabilities ?? []), ...platforms]);
+  const caps = new Set([...(capabilities ?? []), ...platforms, ...(def.diff ? ['diff'] : []), ...(config.roles?.length ? ['roles'] : [])]);
   const everything = def.adapters === '*';
   // Extension adapters (orchestrator/extensions.mjs) join every-adapter profiles and any profile they list; `requires` = {platforms, needsUrl, deps}.
   const custom = (extensions?.adapters ?? []).filter((x) => everything || x.profiles.includes(profile) || x.profiles.includes(canonical));
@@ -89,9 +94,10 @@ export function planTasks(profile, { platforms = [], baseUrl = null, config = {}
     if (!base.includes('security.static')) base.push('security.static');
     for (const id of [...base]) for (const d of ADAPTERS[id].deps ?? []) if (!base.includes(d)) base.unshift(d);
   }
+  if (config.testData && !base.includes('data.faker')) base = [...base, 'data.faker']; // test data on request, any profile
   for (const id of base) if (!A[id]) throw new Error(`profile ${profile}: unknown adapter "${id}" (have: ${Object.keys(A).join(', ')})`);
   const ids = [...base, ...custom.map((x) => x.id)];
-  const ctx = { platforms, baseUrl, config };
+  const ctx = { platforms, baseUrl, config, caps };
   const useAuth = ids.includes('web.auth') && !A['web.auth'].when(ctx);
   const tasks = [task('discover', 'engine')];
 

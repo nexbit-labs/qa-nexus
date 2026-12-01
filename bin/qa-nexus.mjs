@@ -45,11 +45,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-<<<<<<< HEAD
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
-=======
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
->>>>>>> main
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;

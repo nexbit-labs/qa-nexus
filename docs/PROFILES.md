@@ -20,10 +20,19 @@ A profile decides which adapters and agents a run schedules, how long and how wi
 
 Agent tasks stay SKIPPED in headless runs unless `--agents` (see CONTRACTS.md).
 
+## Capability-routed adapters
+
+Skipped with a reason when the target lacks the input.
+
+- `api.schemathesis` (standard, security, deep, enterprise): needs an OpenAPI spec (`openapi.json/yaml`, `swagger.json` or `config.schemathesis.spec`).
+- `ai.promptfoo` (deep, enterprise): needs a `promptfooconfig.*` or an LLM SDK dependency (or `config.ai.config`).
+- `content.i18n` (standard and above): needs locale files or an i18n library.
+- `data.faker` (deep, enterprise, or any profile when `config.testData` is set).
+
 ## Capability-selected agents
 
 - `qa-20-android-tester` / `qa-21-ios-tester`: only when discovery finds android / ios.
-- qa-31..38 run in `deep` and `enterprise`. Everywhere except `smoke` they also run when their capability is present: `qa-36` (LLM SDK in package.json/requirements: openai, @anthropic-ai/sdk, langchain...), `qa-37` (locale files or an i18n library), `qa-32` and `qa-38` (a git repo with history). `qa-31`, `qa-33`, `qa-34`, `qa-35` need `deep`/`enterprise`.
+- qa-31..38 always run in `deep`/`enterprise` (except `smoke`, which never runs them). Elsewhere each follows its description: `qa-31` an existing test suite, `qa-32` the `diff` profile, `qa-33` an OpenAPI spec or specs/PRD directory, `qa-34` `config.roles`, `qa-36` an LLM SDK or promptfooconfig, `qa-37` locale files or an i18n library, `qa-38` at least 3 earlier runs. `qa-35` (root cause) needs `deep`/`enterprise`.
 
 ## Safety
 

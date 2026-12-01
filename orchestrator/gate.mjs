@@ -46,17 +46,15 @@ export function evaluateGate(runDir, config) {
     const failed = a.filter((t) => t.status === 'FAILED').length;
     check('API contracts', !hasApi || (a.length > 0 && failed === 0), hasApi ? (a.length ? `${failed} failed of ${a.length}` : 'no api results') : 'no APIs discovered', '0 failed', hasApi && !a.length ? 'not verified' : '');
   }
-<<<<<<< HEAD
   if (g.minCoveragePct != null) {
     const pct = computeCoverage(runDir).items.pct;
     check('item coverage %', pct >= g.minCoveragePct, pct, g.minCoveragePct);
-=======
+  }
   // Recurring S0/S1: an open S0/S1 whose fingerprint the history ledger saw fixed and reappear (or a REGRESSION finding). On by default once history exists.
   const ledger = readJson(join(resolve(runDir, '..', '..'), 'history', 'ledger.json'), null);
   if (g.noRecurringS0S1 !== false && ledger) {
     const n = count((f) => ['S0', 'S1'].includes(f.severity) && (f.category === 'regression' || ledger[f.fingerprint]?.recurrences > 0));
     check('recurring S0/S1 findings', n === 0, n, 0);
->>>>>>> main
   }
   if (g.minDiscoveryConfidence != null) check('discovery confidence', (inv.confidence ?? 0) >= g.minDiscoveryConfidence, inv.confidence ?? 0, g.minDiscoveryConfidence);
 
