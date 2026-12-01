@@ -4,6 +4,7 @@ import { join, resolve, extname, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
 import { readResults } from '../defects.mjs';
+import { deltaSection } from '../history/post.mjs';
 
 // redaction: use stream A's helper when present, else a small local fallback
 let redact = (s) => String(s)
@@ -175,7 +176,7 @@ export async function writeReports(runDir) {
   const blockedMd = `## Blocked / untested\n${table(['What', 'Why'], a.blocked.map((b) => [b.what, b.why]))}`;
 
   put('executive-summary.md', `# Executive summary\n\n${head}${gateMd}\n- Tests executed: ${a.executed} of ${a.tests.length}\n- Open defects: ${a.open.length} (${Object.entries(a.sev).map(([k, v]) => `${k}:${v}`).join(', ') || 'none'})\n- Dimensions not run: ${a.coverage.filter((c) => !c.ran).map((c) => c.area).join(', ') || 'none'}\n\n## Top defects\n${defTable(a.open.slice().sort((x, y) => String(x.severity).localeCompare(String(y.severity))).slice(0, 5))}`);
-  put('full-report.md', `# QA full report\n\n${head}${gateMd}\n## Coverage\n_${FORMULA}_\n\n${covTable(a)}\nInventory-item coverage = ${a.itemCov.executed} items with an executed test / ${a.itemCov.discovered} discovered = ${a.itemCov.coverage}%\n\n## Open defects\n${defTable(a.open)}\n${blockedMd}\n## Areas\n${Object.keys(AREAS).map((x) => `- ${x}: ${a.coverage.find((c) => c.area === x).ran ? 'see ' + x + '.md' : 'NOT RUN'}`).join('\n')}\n`);
+  put('full-report.md', `# QA full report\n\n${head}${gateMd}\n## Coverage\n_${FORMULA}_\n\n${covTable(a)}\nInventory-item coverage = ${a.itemCov.executed} items with an executed test / ${a.itemCov.discovered} discovered = ${a.itemCov.coverage}%\n\n## Open defects\n${defTable(a.open)}\n${blockedMd}\n## Areas\n${Object.keys(AREAS).map((x) => `- ${x}: ${a.coverage.find((c) => c.area === x).ran ? 'see ' + x + '.md' : 'NOT RUN'}`).join('\n')}\n${(() => { const h = deltaSection(runDir); return h ? `\n## History\n${h}\n` : ''; })()}`);
   for (const area of Object.keys(AREAS)) put(`${area}.md`, areaReport(area, d, a));
 
   const cols = ['id', 'title', 'severity', 'priority', 'classification', 'category', 'status', 'verification', 'confidence', 'route', 'platform', 'evidence', 'remediation'];
