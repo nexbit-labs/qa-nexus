@@ -13,7 +13,7 @@ import { audit } from './audit.mjs';
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 const SENSITIVE_DATA = ['source', 'screenshots', 'evidence'];
 const PAID = ['anthropic', 'openai-compatible', 'gemini-api'];
-const PROTECTED = ['config.json', 'approval.json', 'audit.log']; // policy inputs/outputs: never agent-writable
+const PROTECTED = ['config.json', 'approval.json', 'audit.log', 'browser-host']; // policy inputs/outputs: never agent-writable
 
 const hostOf = (u) => new URL(u).hostname.toLowerCase().replace(/^\[|\]$/g, '');
 export const isLoopback = (h) => h === 'localhost' || h.endsWith('.localhost') || h === '::1' || /^127\./.test(h);

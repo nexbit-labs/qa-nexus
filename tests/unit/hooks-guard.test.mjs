@@ -29,7 +29,7 @@ test('CLI exits 2 on block, 0 on allow, 0 on garbage', () => {
   const run = (input) => spawnSync('node', ['hooks/guard.mjs'], { input, env });
   assert.equal(run(JSON.stringify({ tool_input: { command: 'git reset --hard' } })).status, 2);
   assert.equal(run(JSON.stringify({ tool_input: { command: 'ls' } })).status, 0);
-  assert.equal(run('not json').status, 0);
+  assert.equal(run('not json').status, 2); // fails closed when QA_NEXUS_MODE is set
 });
 
 import { active } from '../../hooks/guard.mjs';
