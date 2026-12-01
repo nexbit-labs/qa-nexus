@@ -8,14 +8,14 @@ const DEAD = new Set(['FAILED', 'BLOCKED', 'SKIPPED']);
 /**
  * Run state.tasks (contract task objects) with a worker pool, persisting state.json in `dir` after every change.
  * exec(task, signal) -> { status?: 'DONE'|'BLOCKED', output?, blocker?, tokens? }; throwing = crash -> retried.
- * Resume semantics: everything not DONE goes back to PENDING; only tasks whose deps are all DONE run.
+ * Resume semantics: everything not DONE/SKIPPED (SKIPPED = plan decision) goes back to PENDING; only tasks whose deps are all DONE run.
  * A task whose dep ended FAILED/BLOCKED/SKIPPED becomes BLOCKED with the reason.
  */
 export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2, timeoutMs = 600_000, budgets } = {}) {
   const byId = new Map(state.tasks.map((t) => [t.id, t]));
   for (const t of state.tasks) {
     for (const d of t.deps ?? []) if (!byId.has(d)) throw new Error(`task ${t.id}: unknown dep ${d}`);
-    if (t.status !== 'DONE') Object.assign(t, { status: 'PENDING', blocker: null });
+    if (t.status !== 'DONE' && t.status !== 'SKIPPED') Object.assign(t, { status: 'PENDING', blocker: null });
   }
   const persist = () => dir && saveState(dir, state);
   persist();
