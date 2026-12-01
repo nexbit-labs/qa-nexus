@@ -1,0 +1,5 @@
+[project]
+name = "example-python-fastapi"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = ["fastapi==0.115.6", "uvicorn==0.34.0"]

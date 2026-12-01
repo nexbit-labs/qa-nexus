@@ -69,6 +69,12 @@ export function discover(target) {
       if (INTEGRATIONS.test(d)) add('integration', d, `${relative(target, f)}:1`);
     }
   }
+  // Python manifests: name match only, no version parsing
+  const PY = { fastapi: 'api', flask: 'api', django: 'api', starlette: 'api', sanic: 'api', sqlalchemy: null, sqlmodel: null };
+  for (const f of files.filter((f) => /(^|[/\\])(requirements[\w.-]*\.txt|pyproject\.toml)$/.test(f))) {
+    const t = readSafe(f)?.toLowerCase() ?? '';
+    for (const [d, pf] of Object.entries(PY)) if (new RegExp(`(^|[\\s"'\\[,])${d}(?![\\w-])`, 'm').test(t)) { stack.frameworks.add(d); if (pf) stack.platforms.add(pf); }
+  }
   if (files.some((f) => /(^|[/\\])(build\.gradle(\.kts)?|AndroidManifest\.xml)$/.test(f))) stack.platforms.add('android');
   if (files.some((f) => /\.xcodeproj[/\\]|Info\.plist$/.test(f)) || deps.has('expo') || deps.has('react-native') && existsSync(join(target, 'ios'))) stack.platforms.add('ios');
   if (deps.has('expo') || deps.has('react-native') && existsSync(join(target, 'android'))) stack.platforms.add('android');
@@ -93,8 +99,20 @@ export function discover(target) {
     if (!text) continue;
     const scan = (re, fn) => { for (const m of text.matchAll(re)) fn(m, `${rel}:${lineOf(text, m.index)}`); };
 
-    // Express / Fastify / Koa / Hono style
-    scan(/\b(?:app|router|server|api|fastify|r)\.(get|post|put|patch|delete)\(\s*['"`](\/[^'"`]*)['"`]/g, (m, src) => add('api', `${m[1].toUpperCase()} ${m[2]}`, src));
+    // Express / Fastify / Koa / Hono style (not Python decorators, handled below)
+    scan(/(?<!@)\b(?:app|router|server|api|fastify|r)\.(get|post|put|patch|delete)\(\s*['"`](\/[^'"`]*)['"`]/g, (m, src) => add('api', `${m[1].toUpperCase()} ${m[2]}`, src));
+    if (ext === '.py') {
+      // FastAPI / Flask decorators; APIRouter(prefix=...) is prepended per router variable
+      const prefix = {};
+      for (const m of text.matchAll(/(\w+)\s*=\s*APIRouter\([^)]*prefix\s*=\s*['"]([^'"]*)['"]/g)) prefix[m[1]] = m[2];
+      scan(/@(\w+)\.(get|post|put|patch|delete)\(\s*['"](\/[^'"]*)['"]/g, (m, src) => add('api', `${m[2].toUpperCase()} ${(prefix[m[1]] ?? '') + m[3]}`, src, { framework: 'python' }));
+      scan(/@\w+\.route\(\s*['"](\/[^'"]*)['"]/g, (m, src) => add('api', `GET ${m[1]}`, src, { framework: 'flask' }));
+      scan(/^class\s+(\w+)\((?:\w+\.)?(?:BaseModel|Model|SQLModel|Base|DeclarativeBase)\)/gm, (m, src) => add('entity', m[1], src, { orm: 'python' }));
+    }
+    // Roles referenced in guards/checks: requireRole('admin'), role === 'admin', role: 'admin', Depends(require_role("admin"))
+    scan(/\b(?:requireRole|hasRole|require_role|has_role|Roles|authorize)\(\s*\[?\s*['"`](\w+)['"`]/g, (m, src) => add('role', m[1], src));
+    if (ext !== '.html') scan(/\b(?:role|userRole|user\.role)\s*(?:===?|!==?|:)\s*['"`](\w+)['"`]/g, (m, src) => add('role', m[1], src));
+    if (/\b(?:res\.render|sendFile|express\.static|FileResponse|HTMLResponse|render_template|StaticFiles)\(|[`'"]\s*<(?:!doctype html|html[\s>])/i.test(text)) stack.platforms.add('web');
     // NestJS
     const ctrl = /@Controller\(\s*['"`]([^'"`]*)['"`]/.exec(text)?.[1] ?? (/@Controller\(\s*\)/.test(text) ? '' : null);
     if (ctrl !== null) {

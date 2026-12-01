@@ -1,0 +1,9 @@
+{
+  "mode": "AUDIT_ONLY",
+  "baseUrl": "http://localhost:4601",
+  "start": "PORT=4601 npm start",
+  "crawl": { "maxPages": 20, "sameOriginOnly": true },
+  "viewports": [375, 1280],
+  "roles": [{ "name": "admin", "loginUrl": "/login", "steps": [{ "selector": "#u", "valueEnv": "QA_ADMIN_USER" }, { "click": "button[type=submit]" }] }],
+  "rbac": [{ "role": "anonymous", "route": "/admin", "expect": "deny" }, { "role": "admin", "route": "/admin", "expect": "allow" }]
+}

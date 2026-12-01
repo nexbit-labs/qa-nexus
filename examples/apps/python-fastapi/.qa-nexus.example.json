@@ -1,0 +1,7 @@
+{
+  "mode": "AUDIT_ONLY",
+  "baseUrl": "http://localhost:4602",
+  "start": "uv run uvicorn main:app --port 4602",
+  "crawl": { "maxPages": 20, "sameOriginOnly": true },
+  "viewports": [375, 1280]
+}

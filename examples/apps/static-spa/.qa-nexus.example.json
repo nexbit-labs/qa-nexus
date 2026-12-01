@@ -1,0 +1,7 @@
+{
+  "mode": "AUDIT_ONLY",
+  "baseUrl": "http://localhost:4603",
+  "start": "node server.mjs",
+  "crawl": { "maxPages": 20, "sameOriginOnly": true },
+  "viewports": [375, 1280]
+}
