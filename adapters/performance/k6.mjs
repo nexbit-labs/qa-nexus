@@ -1,8 +1,10 @@
-import { define, finding, test, sh, join, mkdirSync, writeFileSync, readFileSync, isLocal, blocked } from '../lib.mjs';
+import { define, finding, test, sh, join, mkdirSync, writeFileSync, readFileSync, blocked } from '../lib.mjs';
+import { authorize, targetOfRunDir } from '../../orchestrator/policy.mjs';
 
-export const run = define('performance.k6', async ({ runDir, baseUrl, config }) => {
-  if (!config.allowLoadTest) return { tool: 'k6', status: 'SKIPPED', blocker: 'allowLoadTest is false', tests: [], findings: [] };
-  if (!baseUrl || !isLocal(baseUrl)) return { tool: 'k6', status: 'SKIPPED', blocker: 'load tests only run against local hosts', tests: [], findings: [] };
+export const run = define('performance.k6', async ({ runDir, baseUrl, config, target }) => {
+  if (!baseUrl) return { tool: 'k6', status: 'SKIPPED', blocker: 'no baseUrl', tests: [], findings: [] };
+  const d = authorize({ action: 'loadTest', url: baseUrl, config, target: target ?? targetOfRunDir(runDir) });
+  if (!d.allow) return { tool: 'k6', status: 'SKIPPED', blocker: `policy: ${d.reason}`, tests: [], findings: [] };
   const v = await sh('k6', ['version']); if (v.missing) return blocked('k6', 'brew install k6');
   const dir = join(runDir, 'evidence', 'performance'); mkdirSync(dir, { recursive: true });
   const script = join(dir, 'k6-script.js'), sum = join(dir, 'k6-summary.json'), p95 = config.performance?.apiP95Ms ?? 800;

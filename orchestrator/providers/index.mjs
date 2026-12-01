@@ -72,12 +72,12 @@ export async function runAgents(dir, cfg, { provider: requested, max, target, ex
     if (!agentFile) return { status: 'BLOCKED', blocker: `agent file for "${task.agent}" not found` };
     const t0 = Date.now(), startedAt = new Date().toISOString();
     const prompt = buildPrompt({ agentFile, task, runDir: dir, skills, target });
-    const r = await provider.runAgent({ agentFile, task, runDir: dir, budget: { maxTokens: cfg.budgets?.perAgentTokens ?? null }, model: ai.model ?? null, prompt, skills, signal });
+    const r = await provider.runAgent({ agentFile, task, runDir: dir, budget: { maxTokens: cfg.budgets?.perAgentTokens ?? null }, model: ai.model ?? null, prompt, skills, signal, config: cfg, target, data: ['prompt'] });
     if (r.status === 'BLOCKED') return { status: 'BLOCKED', blocker: r.blocker, tokens: r.tokens };
     if (r.status !== 'DONE') throw new Error(r.blocker ?? 'provider failed'); // engine retries
     const parsed = parseAgentOutput(r.output);
     if (!parsed.ok) throw new Error(`${provider.id}: ${parsed.error}`);
-    const res = normalizeResult(`agent.${task.agent}`, { ...parsed.value, tool: provider.id, toolVersion: ai.model ?? null },
+    const res = normalizeResult(`agent.${task.agent}`, { ...parsed.value, tool: provider.id, toolVersion: ai.model ?? null, ...(parsed.rejected?.length ? { meta: { rejectedFields: parsed.rejected } } : {}) },
       { startedAt, durationMs: Date.now() - t0, tag: (f) => ({ ...f, verification: 'UNVERIFIED', verifiedBy: null, id: null }) });
     writeJson(join(dir, 'results', `agent.${task.agent}.json`), res);
     return { output: `results/agent.${task.agent}.json`, tokens: r.tokens };

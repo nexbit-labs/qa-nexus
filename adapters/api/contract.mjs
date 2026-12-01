@@ -1,21 +1,21 @@
-import { define, finding, test, join, readFileSync, existsSync, isLocal } from '../lib.mjs';
-
-const SAFE = ['GET', 'HEAD'];
+import { define, finding, test, join, readFileSync, existsSync } from '../lib.mjs';
+import { policyFetch } from '../../orchestrator/policy.mjs';
 export const run = define('api.contract', async ({ baseUrl, target, config }) => {
   if (!baseUrl) return { tool: 'fetch', status: 'SKIPPED', blocker: 'no baseUrl', tests: [], findings: [] };
   const cands = [config.contractsFile, target && join(target, '.qa-nexus', 'contracts.json'), target && join(target, 'contracts.json')].filter(Boolean);
   const file = cands.find((c) => existsSync(c));
   if (!file) return { tool: 'fetch', status: 'SKIPPED', blocker: 'no contracts.json found', tests: [], findings: [] };
   const j = JSON.parse(readFileSync(file, 'utf8')), eps = Array.isArray(j) ? j : j.endpoints || [];
-  const local = isLocal(baseUrl), tests = [], findings = [];
+  const tests = [], findings = [];
   for (const e of eps) {
     const method = (e.method || 'GET').toUpperCase(), id = `api.contract.${method}.${e.path}`;
-    if (!SAFE.includes(method) && !local) { tests.push(test(id, 'api', 'SKIPPED', `${method} not allowed on non-local host`)); continue; }
     const t0 = Date.now(); let res, body, text = '';
     try {
-      res = await fetch(new URL(e.path, baseUrl), { method, redirect: 'manual', headers: e.body ? { 'content-type': 'application/json' } : {}, body: e.body ? JSON.stringify(e.body) : undefined, signal: AbortSignal.timeout(config.timeouts?.pageMs ?? 30000) });
+      res = await policyFetch(new URL(e.path, baseUrl), { method, redirect: 'manual', headers: e.body ? { 'content-type': 'application/json' } : {}, body: e.body ? JSON.stringify(e.body) : undefined, signal: AbortSignal.timeout(config.timeouts?.pageMs ?? 30000) }, { config, target });
       text = method === 'HEAD' ? '' : await res.text();
-    } catch (err) { tests.push(test(id, 'api', 'FAILED', 'request failed: ' + err.message)); findings.push(finding({ title: `${method} ${e.path} unreachable`, category: 'api', classification: 'CONFIRMED_DEFECT', confidence: 0.9, severity: 'S1', route: e.path, platform: 'api', actual: err.message })); continue; }
+    } catch (err) {
+      if (err.policy) { tests.push(test(id, 'api', 'SKIPPED', err.message)); continue; }
+      tests.push(test(id, 'api', 'FAILED', 'request failed: ' + err.message)); findings.push(finding({ title: `${method} ${e.path} unreachable`, category: 'api', classification: 'CONFIRMED_DEFECT', confidence: 0.9, severity: 'S1', route: e.path, platform: 'api', actual: err.message })); continue; }
     const ms = Date.now() - t0, problems = [];
     const mk = (title, o) => findings.push(finding({ title: `${method} ${e.path}: ${title}`, category: 'api', classification: 'CONFIRMED_DEFECT', confidence: 0.9, route: e.path, platform: 'api', feature: 'contract', steps: [`${method} ${e.path}`], ...o }));
     if (e.status && res.status !== e.status) {

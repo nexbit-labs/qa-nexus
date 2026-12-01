@@ -91,8 +91,12 @@ export const readOnlySql = (sql) => String(sql ?? '').split(';').map((s) => s.tr
 
 export const modeOf = (mode, config = {}, env = process.env) => mode ?? env.QA_NEXUS_MODE ?? config.mode ?? 'AUDIT_ONLY';
 
+// Shipped defaults (allowedHosts localhost/127.0.0.1, rate limit...) fill keys a partial config leaves out.
+let DEFAULTS;
+const defaults = () => (DEFAULTS ??= (() => { try { return JSON.parse(readFileSync(fileURLToPath(new URL('../config/default.json', import.meta.url)), 'utf8')); } catch { return {}; } })());
+
 function decide(o) {
-  const cfg = o.config ?? {}, mode = modeOf(o.mode, cfg), action = o.action;
+  const cfg = { ...defaults(), ...o.config }, mode = modeOf(o.mode, cfg), action = o.action;
   const url = o.url, method = String(o.method ?? 'GET').toUpperCase();
   const deny = (reason) => ({ allow: false, reason });
   const ok = (reason = 'allowed') => ({ allow: true, reason });
@@ -205,6 +209,7 @@ export async function policyFetch(url, init = {}, { config, target, mode, fetchI
  * Third-party GET/HEAD subresources (CDN fonts, scripts) are allowed unless config.policy.strictSubresources is true.
  */
 export async function guardBrowserContext(ctx, { config = {}, target, mode, blocked = [] } = {}) {
+  config = { ...defaults(), ...config };
   await ctx.route('**/*', async (route) => {
     const req = route.request(), url = req.url();
     if (!/^https?:/i.test(url)) return route.fallback();
@@ -251,10 +256,16 @@ export function untrusted(source, content) {
     `${body}\n</untrusted-data id="${id}">`;
 }
 
+/** Target repo of a run dir (<target>/.qa-nexus/runs/<id>), or undefined when the run dir lives elsewhere (tests, tmp). */
+export function targetOfRunDir(runDir) {
+  if (!runDir) return undefined;
+  const runs = dirname(resolve(runDir)), q = dirname(runs);
+  return basename(runs) === 'runs' && basename(q) === '.qa-nexus' ? dirname(q) : undefined;
+}
+
 /** Merged policy config for a target (plugin defaults + <target>/.qa-nexus/config.json). Used by hooks. */
 export function loadPolicyConfig(target) {
-  const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return {}; } };
-  const def = read(fileURLToPath(new URL('../config/default.json', import.meta.url)));
-  const local = target ? read(join(qaDir(target), 'config.json')) : {};
-  return { ...def, ...local };
+  let local = {};
+  try { local = JSON.parse(readFileSync(join(qaDir(target), 'config.json'), 'utf8')); } catch { /* defaults only */ }
+  return { ...defaults(), ...local };
 }

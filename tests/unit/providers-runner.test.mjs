@@ -150,7 +150,7 @@ test('keyed provider refuses plain http to a non-local host', async () => {
   try {
     const r = await anthropic.runAgent({ prompt: 'x', task: { id: 't' }, runDir: '/nonexistent', agentFile: '' });
     assert.equal(r.status, 'BLOCKED');
-    assert.match(r.blocker, /plain http/);
+    assert.match(r.blocker, /plain http|allowPaid/); // policy blocks a paid remote provider before any key is sent
   } finally { delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_BASE_URL; }
 });
 
