@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// PreToolUse Bash guard. Active unless QA_NEXUS_MODE=REMEDIATION.
+// PreToolUse Bash guard. Active only for QA work (see active()); off when QA_NEXUS_MODE=REMEDIATION.
 // Exit 2 + stderr = block. Fail-open on unparseable input (never wedge the session).
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LOCAL = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
@@ -60,9 +61,17 @@ export function check(cmd, env = process.env) {
   return null;
 }
 
+// The plugin is installed user-wide, so the guard only applies to QA work: QA_NEXUS_MODE set, or the
+// session's cwd/project has a .qa-nexus workspace (created by `qa-nexus init`). Other projects are untouched.
+export function active(input = {}, env = process.env) {
+  if (env.QA_NEXUS_MODE) return env.QA_NEXUS_MODE !== 'REMEDIATION';
+  return [input.cwd, env.CLAUDE_PROJECT_DIR].some((d) => d && existsSync(join(d, '.qa-nexus')));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  let cmd = '';
-  try { cmd = JSON.parse(readFileSync(0, 'utf8'))?.tool_input?.command ?? ''; } catch { process.exit(0); }
-  const reason = check(cmd);
+  let input = {};
+  try { input = JSON.parse(readFileSync(0, 'utf8')) ?? {}; } catch { process.exit(0); }
+  if (!active(input)) process.exit(0);
+  const reason = check(input.tool_input?.command ?? '');
   if (reason) { process.stderr.write(reason + '\n'); process.exit(2); }
 }

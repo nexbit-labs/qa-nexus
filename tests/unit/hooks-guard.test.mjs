@@ -31,3 +31,16 @@ test('CLI exits 2 on block, 0 on allow, 0 on garbage', () => {
   assert.equal(run(JSON.stringify({ tool_input: { command: 'ls' } })).status, 0);
   assert.equal(run('not json').status, 0);
 });
+
+import { active } from '../../hooks/guard.mjs';
+import { mkdtempSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as pjoin } from 'node:path';
+test('guard only active for QA work', () => {
+  const plain = mkdtempSync(pjoin(tmpdir(), 'g-'));
+  const qa = mkdtempSync(pjoin(tmpdir(), 'g-')); mkdirSync(pjoin(qa, '.qa-nexus'));
+  assert.equal(active({ cwd: plain }, {}), false);
+  assert.equal(active({ cwd: qa }, {}), true);
+  assert.equal(active({ cwd: plain }, { QA_NEXUS_MODE: 'AUDIT_ONLY' }), true);
+  assert.equal(active({ cwd: qa }, { QA_NEXUS_MODE: 'REMEDIATION' }), false);
+});
