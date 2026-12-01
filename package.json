@@ -45,7 +45,7 @@
     ".claude-plugin/",
     ".mcp.json",
     "docs/",
-    "examples/",
+    "examples/*.json",
     "NOTICE",
     "THIRD_PARTY_LICENSES.md",
     "CHANGELOG.md"
