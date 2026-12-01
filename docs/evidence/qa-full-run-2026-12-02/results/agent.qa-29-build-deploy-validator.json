@@ -1,0 +1,114 @@
+{
+ "adapter": "agent.qa-29",
+ "tests": [
+  {
+   "id": "build-syntax",
+   "name": "server.mjs passes node --check",
+   "category": "build",
+   "status": "PASSED",
+   "detail": "exit 0"
+  },
+  {
+   "id": "build-serve-root",
+   "name": "GET / on :4599",
+   "category": "build",
+   "status": "PASSED",
+   "detail": "HTTP 200"
+  },
+  {
+   "id": "build-health",
+   "name": "GET /api/health",
+   "category": "build",
+   "status": "PASSED",
+   "detail": "HTTP 200 application/json {\"status\":\"ok\"}"
+  },
+  {
+   "id": "build-health-semantics",
+   "name": "Unknown route returns 404 (not masked as 200)",
+   "category": "build",
+   "status": "PASSED",
+   "detail": "/api/nope -> 404"
+  },
+  {
+   "id": "build-docker-ci",
+   "name": "Dockerfile/CI/.env.example review",
+   "category": "build",
+   "status": "NOT_TESTED",
+   "detail": "files absent"
+  }
+ ],
+ "findings": [
+  {
+   "id": null,
+   "title": "No build script or package.json",
+   "category": "build",
+   "classification": "TECH_DEBT",
+   "severity": "S3",
+   "priority": "P3",
+   "confidence": "high",
+   "steps": [
+    "List /Users/roop/Projects/qa-nexus/tests/fixtures/app"
+   ],
+   "expected": "package.json with install/build/start scripts",
+   "actual": "Fixture has only server.mjs, contracts.json, KNOWN_DEFECTS.md",
+   "evidence": [
+    "results/agent.qa-29-build-deploy-validator.json"
+   ],
+   "reportedBy": "qa-29"
+  },
+  {
+   "id": null,
+   "title": "No Dockerfile",
+   "category": "build",
+   "classification": "TECH_DEBT",
+   "severity": "S3",
+   "priority": "P3",
+   "confidence": "high",
+   "steps": [
+    "List /Users/roop/Projects/qa-nexus/tests/fixtures/app"
+   ],
+   "expected": "Pinned, non-root Dockerfile",
+   "actual": "No Dockerfile present",
+   "evidence": [
+    "results/agent.qa-29-build-deploy-validator.json"
+   ],
+   "reportedBy": "qa-29"
+  },
+  {
+   "id": null,
+   "title": "No CI workflow or .env.example",
+   "category": "build",
+   "classification": "TECH_DEBT",
+   "severity": "S3",
+   "priority": "P3",
+   "confidence": "high",
+   "steps": [
+    "List /Users/roop/Projects/qa-nexus/tests/fixtures/app"
+   ],
+   "expected": "CI workflow and documented env vars",
+   "actual": "No CI config or env example",
+   "evidence": [
+    "results/agent.qa-29-build-deploy-validator.json"
+   ],
+   "reportedBy": "qa-29"
+  },
+  {
+   "id": null,
+   "title": "Health endpoint is liveness only",
+   "category": "build",
+   "classification": "TECH_DEBT",
+   "severity": "S3",
+   "priority": "P3",
+   "confidence": "high",
+   "steps": [
+    "List /Users/roop/Projects/qa-nexus/tests/fixtures/app"
+   ],
+   "expected": "Readiness check covering dependencies",
+   "actual": "/api/health returns static {status:ok}; no dependency checks",
+   "evidence": [
+    "results/agent.qa-29-build-deploy-validator.json"
+   ],
+   "reportedBy": "qa-29"
+  }
+ ]
+}

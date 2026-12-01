@@ -1,0 +1,146 @@
+{
+  "adapter": "agent.qa-16",
+  "tool": "curl+static-read",
+  "toolVersion": null,
+  "status": "FAILED",
+  "blocker": null,
+  "startedAt": "2026-12-01T20:56:30Z",
+  "durationMs": 90000,
+  "tests": [
+    {
+      "id": "qa16.headers",
+      "itemId": "PAGE-R001",
+      "category": "security",
+      "status": "FAILED",
+      "durationMs": 0,
+      "message": "CSP/XFO/nosniff/Referrer-Policy absent"
+    },
+    {
+      "id": "qa16.csrf.signup",
+      "itemId": "PAGE-R003",
+      "category": "security",
+      "status": "FAILED",
+      "durationMs": 0,
+      "message": "cross-origin POST accepted, no token"
+    },
+    {
+      "id": "qa16.admin-unauth",
+      "itemId": null,
+      "category": "security",
+      "status": "FAILED",
+      "durationMs": 0,
+      "message": "dup of api.contract GET /api/admin finding; not re-reported"
+    },
+    {
+      "id": "qa16.cors",
+      "itemId": null,
+      "category": "security",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "no Access-Control-Allow-Origin on /api/admin"
+    },
+    {
+      "id": "qa16.reflection",
+      "itemId": null,
+      "category": "security",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "canary not reflected; no query-driven sinks in source"
+    },
+    {
+      "id": "qa16.verbose-errors",
+      "itemId": null,
+      "category": "security",
+      "status": "PASSED",
+      "durationMs": 0,
+      "message": "404 generic, no stack traces"
+    },
+    {
+      "id": "qa16.trivy",
+      "itemId": null,
+      "category": "security",
+      "status": "BLOCKED",
+      "durationMs": 0,
+      "message": "security.trivy adapter output missing (tr.json ENOENT); dependency audit NOT_TESTED"
+    }
+  ],
+  "findings": [
+    {
+      "id": null,
+      "classification": "CONFIRMED_DEFECT",
+      "severity": "S3",
+      "priority": "P2",
+      "confidence": 0.9,
+      "verification": "UNVERIFIED",
+      "route": "/",
+      "itemId": "PAGE-R001",
+      "feature": "headers",
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "curl -I http://localhost:4599/",
+        "Repeat for /signup and /api/admin"
+      ],
+      "expected": "CSP, X-Frame-Options or frame-ancestors, X-Content-Type-Options: nosniff, Referrer-Policy set",
+      "actual": "Only content-type and transport headers returned",
+      "evidence": [
+        "evidence/qa16-headers.txt"
+      ],
+      "sourceFiles": [
+        "/Users/roop/Projects/qa-nexus/tests/fixtures/app/server.mjs:23",
+        "/Users/roop/Projects/qa-nexus/tests/fixtures/app/server.mjs:20"
+      ],
+      "rootCause": null,
+      "impact": "Clickjacking and weaker XSS/MIME-sniffing defence",
+      "remediation": "Set security headers in writeHead for all responses",
+      "verifiedBy": null,
+      "duplicates": [],
+      "status": "OPEN",
+      "description": "CWE-693; A05:2021 Security Misconfiguration",
+      "title": "Security headers missing on all responses (CSP, X-Frame-Options, nosniff, Referrer-Policy)",
+      "category": "security",
+      "reportedBy": "qa-16",
+      "cwe": "CWE-693",
+      "owasp": "A05:2021 Security Misconfiguration"
+    },
+    {
+      "id": null,
+      "classification": "CONFIRMED_DEFECT",
+      "severity": "S2",
+      "priority": "P1",
+      "confidence": 0.9,
+      "verification": "UNVERIFIED",
+      "route": "/signup",
+      "itemId": "PAGE-R003",
+      "feature": "csrf",
+      "platform": "web",
+      "role": null,
+      "preconditions": null,
+      "steps": [
+        "POST /api/signup with Origin: http://qa16-canary.invalid and body email=qa16canary"
+      ],
+      "expected": "Request rejected (403) without valid CSRF token or same-origin Origin",
+      "actual": "HTTP 200 {\"ok\":true}; form has no token field",
+      "evidence": [
+        "evidence/qa16-csrf.txt"
+      ],
+      "sourceFiles": [
+        "/Users/roop/Projects/qa-nexus/tests/fixtures/app/server.mjs:17",
+        "/Users/roop/Projects/qa-nexus/tests/fixtures/app/server.mjs:29"
+      ],
+      "rootCause": null,
+      "impact": "Any site can submit signups on a victim's behalf",
+      "remediation": "Add CSRF token or SameSite cookie plus Origin check",
+      "verifiedBy": null,
+      "duplicates": [],
+      "status": "OPEN",
+      "description": "CWE-352; A01:2021 Broken Access Control",
+      "title": "Signup form has no CSRF protection; cross-origin POST accepted",
+      "category": "security",
+      "reportedBy": "qa-16",
+      "cwe": "CWE-352",
+      "owasp": "A01:2021 Broken Access Control"
+    }
+  ]
+}

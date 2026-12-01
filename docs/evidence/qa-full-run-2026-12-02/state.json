@@ -1,0 +1,819 @@
+{
+  "runId": "20261201T205338Z-39e9",
+  "target": "/private/tmp/claude-501/qa-full-1796158410",
+  "mode": "AUDIT_ONLY",
+  "profile": "full",
+  "baseUrl": "http://localhost:4599",
+  "createdAt": "2026-12-01T20:53:38.614Z",
+  "updatedAt": "2026-12-01T21:00:16.792Z",
+  "tasks": [
+    {
+      "id": "discover",
+      "kind": "engine",
+      "deps": [],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": null,
+      "output": "inventory.json",
+      "tokens": null
+    },
+    {
+      "id": "web.auth",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": "no roles configured (config.roles)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "web.crawl",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:38.659Z",
+      "finishedAt": "2026-12-01T20:53:45.146Z",
+      "durationMs": 6487,
+      "blocker": null,
+      "output": "results/web.crawl.json",
+      "tokens": null
+    },
+    {
+      "id": "content.spell",
+      "kind": "adapter",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:45.146Z",
+      "finishedAt": "2026-12-01T20:54:46.368Z",
+      "durationMs": 61221,
+      "blocker": null,
+      "output": "results/content.spell.json",
+      "tokens": null
+    },
+    {
+      "id": "web.visual",
+      "kind": "adapter",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:45.174Z",
+      "finishedAt": "2026-12-01T20:53:46.321Z",
+      "durationMs": 1146,
+      "blocker": null,
+      "output": "results/web.visual.json",
+      "tokens": null
+    },
+    {
+      "id": "web.matrix",
+      "kind": "adapter",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:46.321Z",
+      "finishedAt": "2026-12-01T20:54:23.156Z",
+      "durationMs": 36834,
+      "blocker": null,
+      "output": "results/web.matrix.json",
+      "tokens": null
+    },
+    {
+      "id": "web.rbac",
+      "kind": "adapter",
+      "deps": [
+        "discover",
+        "web.auth"
+      ],
+      "agent": null,
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": "needs config.roles and config.rbac",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "web.gen-regression",
+      "kind": "adapter",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:54:23.156Z",
+      "finishedAt": "2026-12-01T20:54:23.676Z",
+      "durationMs": 519,
+      "blocker": null,
+      "output": "results/web.gen-regression.json",
+      "tokens": null
+    },
+    {
+      "id": "web.run-regression",
+      "kind": "adapter",
+      "deps": [
+        "discover",
+        "web.gen-regression"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:54:23.676Z",
+      "finishedAt": "2026-12-01T20:54:24.139Z",
+      "durationMs": 462,
+      "blocker": null,
+      "output": "results/web.run-regression.json",
+      "tokens": null
+    },
+    {
+      "id": "api.contract",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:38.661Z",
+      "finishedAt": "2026-12-01T20:53:40.258Z",
+      "durationMs": 1597,
+      "blocker": null,
+      "output": "results/api.contract.json",
+      "tokens": null
+    },
+    {
+      "id": "security.static",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:38.662Z",
+      "finishedAt": "2026-12-01T20:54:25.841Z",
+      "durationMs": 47179,
+      "blocker": null,
+      "output": "results/security.static.json",
+      "tokens": null
+    },
+    {
+      "id": "performance.lighthouse",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:38.676Z",
+      "finishedAt": "2026-12-01T20:55:18.278Z",
+      "durationMs": 99601,
+      "blocker": null,
+      "output": "results/performance.lighthouse.json",
+      "tokens": null
+    },
+    {
+      "id": "performance.k6",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": "load test needs config.allowLoadTest and a local host",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "mobile.maestro",
+      "kind": "adapter",
+      "deps": [
+        "discover"
+      ],
+      "agent": null,
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:53:40.259Z",
+      "finishedAt": "2026-12-01T20:53:40.516Z",
+      "durationMs": 252,
+      "blocker": "no .maestro flows in target (NOT_APPLICABLE)",
+      "output": "results/mobile.maestro.json",
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-01-functional-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-01-functional-tester",
+      "status": "DONE",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:43.813Z",
+      "durationMs": null,
+      "blocker": null,
+      "output": "results/agent.qa-01-functional-tester.json",
+      "tokens": 12000
+    },
+    {
+      "id": "agent.qa-02-feature-completeness-analyst",
+      "kind": "agent",
+      "deps": [
+        "discover"
+      ],
+      "agent": "qa-02-feature-completeness-analyst",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:06.642Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-03-business-logic-analyst",
+      "kind": "agent",
+      "deps": [
+        "discover"
+      ],
+      "agent": "qa-03-business-logic-analyst",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.290Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-04-e2e-journey-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-04-e2e-journey-tester",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:56:27.297Z",
+      "finishedAt": "2026-12-01T20:56:37.870Z",
+      "durationMs": 10573,
+      "blocker": null,
+      "output": "results/agent.qa-04-e2e-journey-tester.json",
+      "tokens": 8000
+    },
+    {
+      "id": "agent.qa-05-exploratory-edge-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-05-exploratory-edge-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.388Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-06-product-competitiveness-analyst",
+      "kind": "agent",
+      "deps": [
+        "discover"
+      ],
+      "agent": "qa-06-product-competitiveness-analyst",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.496Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-07-ui-design-auditor",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl",
+        "web.visual"
+      ],
+      "agent": "qa-07-ui-design-auditor",
+      "status": "DONE",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:41.482Z",
+      "durationMs": null,
+      "blocker": null,
+      "output": "results/agent.qa-07-ui-design-auditor.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-08-ux-usability-reviewer",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-08-ux-usability-reviewer",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.581Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-09-accessibility-auditor",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-09-accessibility-auditor",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.655Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-10-responsive-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-10-responsive-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.733Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-11-visual-regression-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.visual"
+      ],
+      "agent": "qa-11-visual-regression-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.812Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-12-content-grammar-reviewer",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "content.spell"
+      ],
+      "agent": "qa-12-content-grammar-reviewer",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:56:28.130Z",
+      "finishedAt": "2026-12-01T20:56:56.820Z",
+      "durationMs": 28690,
+      "blocker": null,
+      "output": "results/agent.qa-12-content-grammar-reviewer.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-13-design-consistency-auditor",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.crawl"
+      ],
+      "agent": "qa-13-design-consistency-auditor",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.898Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-14-api-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "api.contract"
+      ],
+      "agent": "qa-14-api-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:01.035Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-15-database-integrity-tester",
+      "kind": "agent",
+      "deps": [
+        "discover"
+      ],
+      "agent": "qa-15-database-integrity-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:01.188Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-16-security-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "security.static"
+      ],
+      "agent": "qa-16-security-tester",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:56:55.672Z",
+      "finishedAt": "2026-12-01T20:57:39.763Z",
+      "durationMs": 44091,
+      "blocker": null,
+      "output": "results/agent.qa-16-security-tester.json",
+      "tokens": 18000
+    },
+    {
+      "id": "agent.qa-17-auth-rbac-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.rbac"
+      ],
+      "agent": "qa-17-auth-rbac-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": "its adapters were skipped (web.rbac: needs config.roles and config.rbac)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-18-integration-tester",
+      "kind": "agent",
+      "deps": [
+        "discover"
+      ],
+      "agent": "qa-18-integration-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:01.445Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-19-code-quality-reviewer",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "security.static"
+      ],
+      "agent": "qa-19-code-quality-reviewer",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:01.538Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-20-android-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "mobile.maestro"
+      ],
+      "agent": "qa-20-android-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:55:59.860Z",
+      "durationMs": null,
+      "blocker": "director: platform not detected (web/api stack)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-21-ios-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "mobile.maestro"
+      ],
+      "agent": "qa-21-ios-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:00.057Z",
+      "durationMs": null,
+      "blocker": "director: platform not detected (web/api stack)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-22-cross-browser-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.matrix"
+      ],
+      "agent": "qa-22-cross-browser-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:01.663Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-23-device-compatibility-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.matrix"
+      ],
+      "agent": "qa-23-device-compatibility-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:01.790Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-24-performance-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "performance.lighthouse"
+      ],
+      "agent": "qa-24-performance-tester",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:57:12.049Z",
+      "finishedAt": "2026-12-01T20:57:46.535Z",
+      "durationMs": 34486,
+      "blocker": null,
+      "output": "results/agent.qa-24-performance-tester.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-25-load-stress-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "performance.k6"
+      ],
+      "agent": "qa-25-load-stress-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": null,
+      "durationMs": null,
+      "blocker": "its adapters were skipped (performance.k6: load test needs config.allowLoadTest and a local host)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-26-network-offline-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.matrix"
+      ],
+      "agent": "qa-26-network-offline-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:02.126Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-27-reliability-recovery-tester",
+      "kind": "agent",
+      "deps": [
+        "discover"
+      ],
+      "agent": "qa-27-reliability-recovery-tester",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:57:12.356Z",
+      "finishedAt": "2026-12-01T20:57:33.637Z",
+      "durationMs": 21281,
+      "blocker": null,
+      "output": "results/agent.qa-27-reliability-recovery-tester.json",
+      "tokens": 9000
+    },
+    {
+      "id": "agent.qa-28-regression-tester",
+      "kind": "agent",
+      "deps": [
+        "discover",
+        "web.gen-regression"
+      ],
+      "agent": "qa-28-regression-tester",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "startedAt": null,
+      "finishedAt": "2026-12-01T20:56:02.351Z",
+      "durationMs": null,
+      "blocker": "director: not selected (budget 8 specialists; lower risk or covered by adapters)",
+      "output": null,
+      "tokens": null
+    },
+    {
+      "id": "agent.qa-29-build-deploy-validator",
+      "kind": "agent",
+      "deps": [
+        "discover"
+      ],
+      "agent": "qa-29-build-deploy-validator",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:57:18.669Z",
+      "finishedAt": "2026-12-01T20:57:26.355Z",
+      "durationMs": 7686,
+      "blocker": null,
+      "output": "results/agent.qa-29-build-deploy-validator.json",
+      "tokens": 4000
+    },
+    {
+      "id": "agent.qa-30-defect-verifier",
+      "kind": "agent",
+      "deps": [
+        "agent.qa-01-functional-tester",
+        "agent.qa-02-feature-completeness-analyst",
+        "agent.qa-03-business-logic-analyst",
+        "agent.qa-04-e2e-journey-tester",
+        "agent.qa-05-exploratory-edge-tester",
+        "agent.qa-06-product-competitiveness-analyst",
+        "agent.qa-07-ui-design-auditor",
+        "agent.qa-08-ux-usability-reviewer",
+        "agent.qa-09-accessibility-auditor",
+        "agent.qa-10-responsive-tester",
+        "agent.qa-11-visual-regression-tester",
+        "agent.qa-12-content-grammar-reviewer",
+        "agent.qa-13-design-consistency-auditor",
+        "agent.qa-14-api-tester",
+        "agent.qa-15-database-integrity-tester",
+        "agent.qa-16-security-tester",
+        "agent.qa-17-auth-rbac-tester",
+        "agent.qa-18-integration-tester",
+        "agent.qa-19-code-quality-reviewer",
+        "agent.qa-20-android-tester",
+        "agent.qa-21-ios-tester",
+        "agent.qa-22-cross-browser-tester",
+        "agent.qa-23-device-compatibility-tester",
+        "agent.qa-24-performance-tester",
+        "agent.qa-25-load-stress-tester",
+        "agent.qa-26-network-offline-tester",
+        "agent.qa-27-reliability-recovery-tester",
+        "agent.qa-28-regression-tester",
+        "agent.qa-29-build-deploy-validator"
+      ],
+      "agent": "qa-30-defect-verifier",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T20:58:12.899Z",
+      "finishedAt": "2026-12-01T20:59:17.007Z",
+      "durationMs": 64108,
+      "blocker": null,
+      "output": "results/agent.qa-30-defect-verifier.json",
+      "tokens": 30000
+    },
+    {
+      "id": "agent.qa-director",
+      "kind": "agent",
+      "deps": [
+        "agent.qa-01-functional-tester",
+        "agent.qa-02-feature-completeness-analyst",
+        "agent.qa-03-business-logic-analyst",
+        "agent.qa-04-e2e-journey-tester",
+        "agent.qa-05-exploratory-edge-tester",
+        "agent.qa-06-product-competitiveness-analyst",
+        "agent.qa-07-ui-design-auditor",
+        "agent.qa-08-ux-usability-reviewer",
+        "agent.qa-09-accessibility-auditor",
+        "agent.qa-10-responsive-tester",
+        "agent.qa-11-visual-regression-tester",
+        "agent.qa-12-content-grammar-reviewer",
+        "agent.qa-13-design-consistency-auditor",
+        "agent.qa-14-api-tester",
+        "agent.qa-15-database-integrity-tester",
+        "agent.qa-16-security-tester",
+        "agent.qa-17-auth-rbac-tester",
+        "agent.qa-18-integration-tester",
+        "agent.qa-19-code-quality-reviewer",
+        "agent.qa-20-android-tester",
+        "agent.qa-21-ios-tester",
+        "agent.qa-22-cross-browser-tester",
+        "agent.qa-23-device-compatibility-tester",
+        "agent.qa-24-performance-tester",
+        "agent.qa-25-load-stress-tester",
+        "agent.qa-26-network-offline-tester",
+        "agent.qa-27-reliability-recovery-tester",
+        "agent.qa-28-regression-tester",
+        "agent.qa-29-build-deploy-validator",
+        "agent.qa-30-defect-verifier"
+      ],
+      "agent": "qa-director",
+      "status": "DONE",
+      "attempts": 1,
+      "startedAt": "2026-12-01T21:00:03.886Z",
+      "finishedAt": "2026-12-01T21:00:16.382Z",
+      "durationMs": 12496,
+      "blocker": null,
+      "output": "results/agent.qa-director.json",
+      "tokens": 0
+    }
+  ],
+  "budget": {
+    "maxTokens": null,
+    "usedTokens": 108000
+  }
+}

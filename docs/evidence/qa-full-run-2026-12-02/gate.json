@@ -1,0 +1,74 @@
+{
+  "pass": false,
+  "status": "NOT READY",
+  "reasons": [
+    "open S1 security/auth findings: 1 (limit 0)",
+    "discovery confidence: 0.2 (limit 0.6)"
+  ],
+  "evaluatedAt": "2026-12-01T21:00:17.088Z",
+  "checks": [
+    {
+      "name": "open S0 findings",
+      "pass": true,
+      "actual": 0,
+      "limit": 0,
+      "note": ""
+    },
+    {
+      "name": "open S1 security/auth findings",
+      "pass": false,
+      "actual": 1,
+      "limit": 0,
+      "note": ""
+    },
+    {
+      "name": "open S1 findings on critical journeys",
+      "pass": true,
+      "actual": 0,
+      "limit": 0,
+      "note": "no critical journeys configured"
+    },
+    {
+      "name": "critical vulnerabilities",
+      "pass": true,
+      "actual": 0,
+      "limit": 0,
+      "note": ""
+    },
+    {
+      "name": "critical journeys passed",
+      "pass": true,
+      "actual": "all passed",
+      "limit": "all",
+      "note": "no critical journeys configured"
+    },
+    {
+      "name": "build passes",
+      "pass": true,
+      "actual": "PASSED,PASSED,PASSED,PASSED",
+      "limit": "PASSED",
+      "note": ""
+    },
+    {
+      "name": "API contracts",
+      "pass": true,
+      "actual": "no APIs discovered",
+      "limit": "0 failed",
+      "note": ""
+    },
+    {
+      "name": "recurring S0/S1 findings",
+      "pass": true,
+      "actual": 0,
+      "limit": 0,
+      "note": ""
+    },
+    {
+      "name": "discovery confidence",
+      "pass": false,
+      "actual": 0.2,
+      "limit": 0.6,
+      "note": ""
+    }
+  ]
+}

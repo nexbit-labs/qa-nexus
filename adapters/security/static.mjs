@@ -17,7 +17,8 @@ export const run = define('security.static', async ({ target, config }) => {
   const sgOut = join(tmp, 'sg.json'), trOut = join(tmp, 'tr.json'), glOut = join(tmp, 'gl.json');
   const [sg, tr, gl] = await Promise.all([
     sh('semgrep', ['scan', '--config', config.semgrepConfig || 'p/default', '--json', '--quiet', '--metrics=off', '-o', sgOut, target]),
-    sh('trivy', ['fs', '--quiet', '--format', 'json', '-o', trOut, '--scanners', 'vuln,misconfig', target]),
+    // Empty DOCKER_CONFIG: trivy's public DB pull must not depend on a host docker credential helper (fails when Docker is absent).
+    sh('trivy', ['fs', '--quiet', '--format', 'json', '-o', trOut, '--scanners', 'vuln,misconfig', target], { env: { ...process.env, DOCKER_CONFIG: trOut + '.docker' } }),
     sh('gitleaks', ['dir', target, '--report-format', 'json', '--report-path', glOut, '--no-banner', '--redact', '--exit-code', '0']),
   ]);
   const rd = (f) => JSON.parse(readFileSync(f, 'utf8') || 'null');
