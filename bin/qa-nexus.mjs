@@ -13,6 +13,8 @@ import { consolidate, readResults } from '../orchestrator/defects.mjs';
 import { computeCoverage } from '../orchestrator/coverage.mjs';
 import { evaluateGate } from '../orchestrator/gate.mjs';
 import { budgetStatus } from '../orchestrator/budget.mjs';
+import { loadExtensions, execExtension } from '../orchestrator/extensions.mjs';
+import { runAgents, listProviders } from '../orchestrator/providers/index.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Override only for tests / local adapter development; default is the plugin's own adapters/.
@@ -37,7 +39,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -72,12 +74,12 @@ function toolStatus() {
   });
 }
 
-function newPlan(cfg) {
+async function newPlan(cfg) {
   const id = newRunId();
   const dir = runDir(target, id);
   const inv = discover(target);
   writeJson(join(dir, 'inventory.json'), inv);
-  const tasks = planTasks(opt.profile, { platforms: inv.stack.platforms, baseUrl: cfg.baseUrl, config: cfg, agents: opt.agents });
+  const tasks = planTasks(opt.profile, { platforms: inv.stack.platforms, baseUrl: cfg.baseUrl, config: cfg, agents: opt.agents, extensions: await loadExtensions(target, cfg) });
   Object.assign(tasks.find((t) => t.id === 'discover'), { status: 'DONE', output: 'inventory.json', attempts: 1 });
   const now = new Date().toISOString();
   const state = { runId: id, target, mode: cfg.mode, profile: opt.profile, baseUrl: cfg.baseUrl ?? null, createdAt: now, updatedAt: now,
@@ -87,8 +89,10 @@ function newPlan(cfg) {
 }
 
 // Runs one adapter as a child process (contract CLI). Missing adapter file -> BLOCKED, never faked.
-function execAdapter(dir, cfg) {
+function execAdapter(dir, cfg, ext) {
   return (task, signal) => {
+    const x = execExtension(ext, task, { runDir: dir, baseUrl: cfg.baseUrl, target, config: cfg });
+    if (x) return x;
     if (task.kind === 'engine' && task.id === 'discover') {
       writeJson(join(dir, 'inventory.json'), discover(target));
       return { output: 'inventory.json' };
@@ -124,7 +128,7 @@ async function writeReportsLazy(dir) {
 async function execute(dir, cfg) {
   writeJson(join(dir, 'config.json'), cfg); // snapshot the config this run used
   const state = loadState(dir);
-  await runTasks(dir, state, execAdapter(dir, cfg), {
+  await runTasks(dir, state, execAdapter(dir, cfg, await loadExtensions(target, cfg)), {
     concurrency: cfg.concurrency?.maxAdapters ?? 4, retries: cfg.retries?.max ?? 2, timeoutMs: cfg.timeouts?.adapterMs ?? 600_000, budgets: cfg.budgets, runnable: isEngineTask,
   });
   const findings = consolidate(dir);
@@ -177,12 +181,12 @@ const commands = {
     out(`stack: ${JSON.stringify(inv.stack)}\nitems: ${JSON.stringify(counts)}\nconfidence: ${inv.confidence}\nwrote ${join(dir, 'inventory.json')}`, inv);
   },
   async plan() {
-    const { dir, state } = newPlan(loadConfig());
+    const { dir, state } = await newPlan(loadConfig());
     out([`run ${state.runId} planned (${opt.profile})`, ...state.tasks.map((t) => `  ${t.status.padEnd(7)} ${t.id}${t.blocker ? ' - ' + t.blocker : ''}`), `resume with: qa-nexus resume --run ${state.runId}`].join('\n'), { runDir: dir, state });
   },
   async run() {
     const cfg = loadConfig();
-    const { dir } = newPlan(cfg);
+    const { dir } = await newPlan(cfg);
     const gate = await execute(dir, cfg);
     process.exitCode = gate.pass ? 0 : 1;
   },
@@ -249,6 +253,26 @@ const commands = {
     saveState(dir, state);
     const b = budgetStatus(state, loadConfig().budgets);
     out(`${id} -> ${status}${b.warn ? `  (budget ${b.usedPct}% used)` : ''}`, t);
+  },
+  async providers() {
+    const ps = await listProviders();
+    out(ps.map((p) => `${p.ok ? 'ok     ' : 'missing'} ${p.id.padEnd(18)} ${p.auto ? 'auto ' : 'named'}  ${p.reason}`).join('\n'), ps);
+  },
+  async extensions() {
+    const e = await loadExtensions(target, loadConfig());
+    const view = { agents: e.agents.map(({ name, file }) => ({ name, file })), skills: e.skills.map(({ name, file }) => ({ name, file })), adapters: e.adapters.map(({ id, area, source }) => ({ id, area, source })), providers: e.providers.map((p) => p.id), problems: e.problems };
+    out([...view.agents.map((a) => `agent    ${a.name}`), ...view.skills.map((s) => `skill    ${s.name}`), ...view.adapters.map((a) => `adapter  ${a.id} (${a.area})`), ...view.providers.map((p) => `provider ${p}`), ...e.problems.map((p) => `BLOCKED  ${p.reason}`)].join('\n') || 'no extensions', view);
+  },
+  // `agents run [--provider X] [--max N]`: run PENDING agent tasks (plan with --agents) through a non-Claude-Code provider or any other.
+  async agents() {
+    if (rest[0] !== 'run') die('usage: qa-nexus agents run [--provider auto|claude-code|codex|gemini|cursor|ollama|openai-compatible|anthropic|gemini-api] [--max N]');
+    const dir = currentRun();
+    const cfg = { ...loadConfig(), ...readJson(join(dir, 'config.json'), {}) };
+    const r = await runAgents(dir, cfg, { provider: opt.provider, max: opt.max ? Number(opt.max) : undefined, target });
+    if (!opt.json) console.log(`agents run: provider ${r.provider ?? 'none'}${r.error ? ` (${r.error})` : ''}, ${r.ran.length} task(s)`);
+    const findings = consolidate(dir);
+    const gate = evaluateGate(dir, cfg);
+    summary(dir, r.state, findings, computeCoverage(dir), gate, await writeReportsLazy(dir));
   },
   async runs() {
     out(listRuns(target).join('\n') || 'no runs', listRuns(target));
