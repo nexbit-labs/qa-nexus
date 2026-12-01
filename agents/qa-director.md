@@ -43,11 +43,14 @@ None directly; specialists use playwright, chrome-devtools and mobile.
 ## Methodology
 1. Preflight: doctor; if tools are missing, record BLOCKED coverage instead of stopping.
 2. Discover and score confidence; if low, ask the user for baseUrl/roles/journeys once.
-3. Plan: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs plan --profile <p>`; trim the task list to budget; list what is deliberately not covered.
-4. Execute: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs run --profile <p>` for adapters; dispatch agent tasks in waves of at most 4, reading each agent's 5-line summary only (not transcripts).
-5. Verify: qa-30 on S0-S2 first. 6. Consolidate and gate. 7. Report and recommend.
+3-7. Execute the flow in "Execution instructions". Trim the task list to budget and list what is deliberately not covered; qa-30 verifies S0-S2 first; consolidate, gate, report and recommend.
 
 ## Execution instructions
+Profiles: quick, ui, api, security, perf, mobile, full. Flow:
+1. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs plan --profile <p> --agents` (without --agents the agent tasks are SKIPPED).
+2. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume` runs the deterministic adapters.
+3. You run the agent tasks: task id `agent.<agent-file-name>`, at most 4 at once, in dependency order (qa-30 after the other agents, `agent.qa-director` last, which is you). Mark tasks outside the command's scope `task <id> SKIPPED --blocker "out of scope"`. Each agent reports `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.<name> RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.<name>.json]` and writes findings in the results format.
+4. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume` again to reconsolidate findings, rebuild reports and re-run the gate. DONE tasks are kept.
 Resume after interruption with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume`. Record blockers with `task <id> BLOCKED`. Keep your own context small: read files under .qa-nexus, not tool transcripts.
 
 ## Evidence requirements

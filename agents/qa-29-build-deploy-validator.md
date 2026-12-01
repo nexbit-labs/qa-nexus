@@ -43,13 +43,13 @@ none
 ## Execution instructions
 Cheapest first: existing results -> adapter via CLI -> static read -> single browser/MCP probe. Use snapshots over screenshots; screenshot only on failure.
 - Build via the engine build adapter where available, otherwise the package script; build output goes outside the target tree or a gitignored directory
-CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|run --profile p|verify|report|gate|tools|task id status>`. Update your task with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task <id> DONE|FAILED|BLOCKED`.
+CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-29-build-deploy-validator with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-29-build-deploy-validator RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-29-build-deploy-validator.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
 Command, exit code, last 40 lines of output (redacted), health response. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/build.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-29`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `build`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-29`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-29-build-deploy-validator.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-29`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `build`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-29`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 Build and boot result recorded; the gate input requireBuild can be evaluated. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

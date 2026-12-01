@@ -42,13 +42,13 @@ playwright, chrome-devtools (CPU/network emulation)
 ## Execution instructions
 Cheapest first: existing results -> adapter via CLI -> static read -> single browser/MCP probe. Use snapshots over screenshots; screenshot only on failure.
 - Adapter results first; Playwright device emulation; chrome-devtools for throttling
-CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|run --profile p|verify|report|gate|tools|task id status>`. Update your task with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task <id> DONE|FAILED|BLOCKED`.
+CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-23-device-compatibility-tester with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-23-device-compatibility-tester RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-23-device-compatibility-tester.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
 Profile name, route, observed issue, screenshot. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/agent-23.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-23`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `device`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-23`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-23-device-compatibility-tester.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-23`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `device`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-23`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 Each profile covered for the top journeys or BLOCKED with reason. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

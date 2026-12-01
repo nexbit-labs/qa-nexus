@@ -42,13 +42,13 @@ playwright (offline, route interception), chrome-devtools (throttling)
 ## Execution instructions
 Cheapest first: existing results -> adapter via CLI -> static read -> single browser/MCP probe. Use snapshots over screenshots; screenshot only on failure.
 - Adapter results; Playwright setOffline/route abort; chrome-devtools throttling
-CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|run --profile p|verify|report|gate|tools|task id status>`. Update your task with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task <id> DONE|FAILED|BLOCKED`.
+CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-26-network-offline-tester with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-26-network-offline-tester RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-26-network-offline-tester.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
 Network condition, steps, UI state screenshot, console errors. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/agent-26.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-26`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `network`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-26`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-26-network-offline-tester.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-26`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `network`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-26`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 Offline, slow and failed-request scenarios exercised on top journeys. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

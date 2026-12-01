@@ -3,12 +3,7 @@ description: Independently verify unverified findings and drop false positives
 argument-hint: [min severity, default S2]
 ---
 
-Mode: AUDIT_ONLY (no changes to the target). Follow skill qa-nexus:qa-orchestration and qa-nexus:safe-testing. Arguments: $ARGUMENTS
+Mode: AUDIT_ONLY. Arguments: $ARGUMENTS
 
-Steps:
-1. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs verify`
-2. Reproduce each finding from its steps
-3. report
-
-Agents: qa-30.
-Use the least costly tool first, dispatch at most 4 agents concurrently, and finish with severity counts, blocked areas and the report path.
+1. Run agent `agent.qa-30-defect-verifier` (report with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-30-defect-verifier RUNNING|DONE|FAILED|BLOCKED --tokens N`) to reproduce each finding from its steps, highest severity first.
+2. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs verify` and then `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume` to reconsolidate and re-run the gate.

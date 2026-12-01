@@ -42,16 +42,16 @@ playwright (optional)
 
 ## Execution instructions
 Cheapest first: existing results -> adapter via CLI -> static read -> single browser/MCP probe. Use snapshots over screenshots; screenshot only on failure.
-- node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs run --profile regression
+- The adapter web.gen-regression (profile full) is run by the director via `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs resume`; read results/web.gen-regression.json
 - node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs verify
 - Compare fingerprints with a short node one-liner or jq
-CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|run --profile p|verify|report|gate|tools|task id status>`. Update your task with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task <id> DONE|FAILED|BLOCKED`.
+CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-28-regression-tester with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-28-regression-tester RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-28-regression-tester.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
 Previous and current fingerprint, run ids, changed files list. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/agent-28.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-28`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `regression`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-28`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-28-regression-tester.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-28`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `regression`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-28`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 Scoped re-test complete and a new/fixed/persisting table delivered. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

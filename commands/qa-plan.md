@@ -1,13 +1,9 @@
 ---
 description: Plan a QA run for a profile without executing it
-argument-hint: [profile]
+argument-hint: [quick|ui|api|security|perf|mobile|full]
 ---
 
-Mode: AUDIT_ONLY (no changes to the target). Follow skill qa-nexus:qa-orchestration and qa-nexus:safe-testing. Arguments: $ARGUMENTS
+Mode: AUDIT_ONLY. Arguments: $ARGUMENTS
 
-Steps:
-1. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs plan --profile $ARGUMENTS` (default full)
-2. Show tasks, agents, estimated cost and what is not covered
-
-Agents: qa-director (planning only).
-Use the least costly tool first, dispatch at most 4 agents concurrently, and finish with severity counts, blocked areas and the report path.
+1. `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs plan --profile <profile, default quick> --agents`
+2. Show the tasks (adapters and `agent.*`), what is SKIPPED and why, and what is not covered. Do not run `resume`.
