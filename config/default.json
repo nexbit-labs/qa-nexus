@@ -68,17 +68,25 @@
   "routes": [],
   "rbac": [],
   "visual": {
-    "threshold": 0.01,
+    "viewports": [
+      375,
+      1280
+    ],
     "mask": [],
+    "threshold": 0.1,
+    "maxDiffRatio": 0.001,
     "update": false
   },
   "matrix": {
-    "networks": [
+    "profiles": [
+      "online",
       "offline",
       "slow-3g"
-    ]
+    ],
+    "maxRoutes": 5,
+    "slowDelayMs": 400
   },
   "regression": {
-    "outDir": null
+    "importFrom": "playwright/test"
   }
 }
