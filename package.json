@@ -1,0 +1,21 @@
+{
+  "name": "qa-nexus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "QA Nexus: multi-agent QA plugin for Claude Code with deterministic test adapters",
+  "bin": { "qa-nexus": "bin/qa-nexus.mjs" },
+  "scripts": {
+    "test": "node --test tests/unit tests/integration",
+    "test:smoke": "node --test tests/smoke",
+    "fixture": "node tests/fixtures/app/server.mjs",
+    "dashboard": "node bin/qa-nexus.mjs dashboard"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT",
+  "optionalDependencies": {
+    "playwright": "1.57.0",
+    "@axe-core/playwright": "4.11.0",
+    "cspell": "9.4.0"
+  }
+}
