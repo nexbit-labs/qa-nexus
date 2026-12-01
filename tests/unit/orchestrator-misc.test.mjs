@@ -24,13 +24,28 @@ test('budget warn/exhausted', () => {
   assert.equal(budgetStatus(s, { hardLimit: true }).exhausted, true);
 });
 
-test('router plans profile; skips by stack and missing url', () => {
-  const t = planTasks('full', { platforms: ['web', 'api'], baseUrl: null });
-  const by = Object.fromEntries(t.map((x) => [x.id, x]));
-  assert.equal(by.discover.status, 'PENDING');
-  assert.match(by['web.crawl'].blocker, /baseUrl/);
-  assert.match(by['mobile.ios'].blocker, /not applicable/);
-  assert.equal(by['security.semgrep'].status, 'PENDING');
-  assert.deepEqual(by['web.a11y'].deps, ['discover', 'web.crawl']);
+test('router: ids, skips, auth deps, k6 guard, agents', () => {
+  const ctx = { platforms: ['web', 'api'], baseUrl: 'http://localhost:3000', config: { roles: ['admin'], rbac: {}, allowLoadTest: true } };
+  const by = Object.fromEntries(planTasks('full', ctx).map((x) => [x.id, x]));
+  assert.deepEqual(by['content.spell'].deps, ['discover', 'web.crawl']);
+  assert.deepEqual(by['web.crawl'].deps, ['discover', 'web.auth']);
+  assert.equal(by['web.rbac'].status, 'PENDING');
+  assert.equal(by['performance.k6'].status, 'PENDING');
+  assert.match(by['mobile.maestro'].blocker, /not applicable/);
+  assert.match(by['agent.qa-20-android-tester'].blocker, /not applicable/);
+  assert.match(by['agent.qa-07-ui-design-auditor'].blocker, /need Claude/);
+  assert.ok(by['agent.qa-director'].deps.includes('agent.qa-30-defect-verifier'));
+  assert.equal(Object.values(by).filter((t) => t.kind === 'agent').length, 31);
+
+  const remote = Object.fromEntries(planTasks('full', { ...ctx, baseUrl: 'https://staging.example.com', config: { allowLoadTest: true } }).map((x) => [x.id, x]));
+  assert.match(remote['performance.k6'].blocker, /local host/);
+  assert.match(remote['web.auth'].blocker, /no roles/);
+  assert.deepEqual(remote['web.visual'].deps, ['discover', 'web.crawl']);
+
+  const quick = Object.fromEntries(planTasks('quick', { platforms: ['api'], agents: true }).map((x) => [x.id, x]));
+  assert.equal(quick['agent.qa-14-api-tester'].status, 'PENDING');
+  assert.match(quick['agent.qa-09-accessibility-auditor'].blocker, /adapters were skipped \(web.crawl: not applicable/);
+  assert.equal(quick['agent.qa-director'].status, 'PENDING');
+  assert.equal(quick['agent.qa-11-visual-regression-tester'], undefined); // web.visual not in quick
   assert.throws(() => planTasks('nope'), /unknown profile/);
 });

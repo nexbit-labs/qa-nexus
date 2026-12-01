@@ -7,7 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { qaDir, runDir, newRunId, readJson, writeJson, loadState, saveState, latestRun, listRuns } from '../orchestrator/state.mjs';
 import { runTasks } from '../orchestrator/engine.mjs';
-import { planTasks, PROFILES } from '../orchestrator/router.mjs';
+import { planTasks, PROFILES, isEngineTask } from '../orchestrator/router.mjs';
 import { discover } from '../orchestrator/discover.mjs';
 import { consolidate, readResults } from '../orchestrator/defects.mjs';
 import { computeCoverage } from '../orchestrator/coverage.mjs';
@@ -37,7 +37,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, port: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -77,7 +77,7 @@ function newPlan(cfg) {
   const dir = runDir(target, id);
   const inv = discover(target);
   writeJson(join(dir, 'inventory.json'), inv);
-  const tasks = planTasks(opt.profile, { platforms: inv.stack.platforms, baseUrl: cfg.baseUrl });
+  const tasks = planTasks(opt.profile, { platforms: inv.stack.platforms, baseUrl: cfg.baseUrl, config: cfg, agents: opt.agents });
   Object.assign(tasks.find((t) => t.id === 'discover'), { status: 'DONE', output: 'inventory.json', attempts: 1 });
   const now = new Date().toISOString();
   const state = { runId: id, target, mode: cfg.mode, profile: opt.profile, baseUrl: cfg.baseUrl ?? null, createdAt: now, updatedAt: now,
@@ -125,7 +125,7 @@ async function execute(dir, cfg) {
   writeJson(join(dir, 'config.json'), cfg); // snapshot the config this run used
   const state = loadState(dir);
   await runTasks(dir, state, execAdapter(dir, cfg), {
-    concurrency: cfg.concurrency?.maxAdapters ?? 4, retries: cfg.retries?.max ?? 2, timeoutMs: cfg.timeouts?.adapterMs ?? 600_000, budgets: cfg.budgets,
+    concurrency: cfg.concurrency?.maxAdapters ?? 4, retries: cfg.retries?.max ?? 2, timeoutMs: cfg.timeouts?.adapterMs ?? 600_000, budgets: cfg.budgets, runnable: isEngineTask,
   });
   const findings = consolidate(dir);
   const cov = computeCoverage(dir);
@@ -224,7 +224,9 @@ const commands = {
     const mod = join(ROOT, 'dashboard/server.mjs');
     if (!existsSync(mod)) die('BLOCKED - dashboard not built: dashboard/server.mjs', 2);
     const m = await import(pathToFileURL(mod));
-    await (m.start ?? m.default)({ target, port: Number(opt.port) || 4477 });
+    const start = m.startDashboard ?? m.start ?? m.default;
+    if (typeof start !== 'function') die('BLOCKED - dashboard/server.mjs exports no startDashboard()', 2);
+    await start({ target, port: Number(opt.port) || 4477 });
   },
   async task() {
     const [id, status] = rest;
@@ -254,7 +256,7 @@ const commands = {
 };
 
 if (!cmd || opt.help || !commands[cmd]) {
-  console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${Object.keys(PROFILES).join('|')}] [--json]`);
+  console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${Object.keys(PROFILES).join('|')}] [--agents] [--json]`);
   process.exit(cmd && !opt.help ? 1 : 0);
 }
 await commands[cmd]();

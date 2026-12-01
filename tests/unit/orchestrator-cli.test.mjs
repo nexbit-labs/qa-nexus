@@ -26,39 +26,35 @@ test('run -> fake adapter -> consolidate/coverage/gate; agent task update; resum
     writeFileSync(dir + '/results/api.contract.json', JSON.stringify({ adapter: 'api.contract', status: 'FAILED', tests: [
       { id: 't1', itemId: 'API-001', category: 'api', status: 'FAILED' }],
       findings: [{ title: 'GET /ping returns 500', category: 'api', severity: 'S1', route: '/ping', description: 'Bearer abcdefghijkl' }] }));`);
-  writeFileSync(join(ad, 'security/semgrep.mjs'), 'process.exit(3)');
+  writeFileSync(join(ad, 'security/static.mjs'), 'process.exit(3)');
 
   const r = cli(['run', '--profile', 'quick', '--target', target], { QA_NEXUS_ADAPTERS_DIR: ad });
   assert.equal(r.status, 1, r.stderr); // gate fails (no build result, api test failed)
   const dir = latestRun(target);
-  const state = readJson(join(dir, 'state.json'));
-  const by = Object.fromEntries(state.tasks.map((t) => [t.id, t]));
+  const by = Object.fromEntries(readJson(join(dir, 'state.json')).tasks.map((t) => [t.id, t]));
   assert.equal(by['api.contract'].status, 'DONE');
-  assert.equal(by['security.gitleaks'].status, 'BLOCKED');
+  assert.match(by['web.crawl'].blocker, /not applicable/);
+  assert.deepEqual([by['security.static'].status, by['security.static'].attempts], ['FAILED', 3]); // crash -> retried
+  assert.match(by['security.static'].blocker, /exit 3/);
+  assert.equal(by['agent.qa-14-api-tester'].status, 'SKIPPED'); // headless
   const f = readJson(join(dir, 'findings.json'));
   assert.equal(f[0].id, 'DEF-0001');
   assert.ok(!f[0].description.includes('abcdefghijkl'));
   assert.equal(readJson(join(dir, 'coverage.json')).items.tested, 1);
   assert.equal(readJson(join(dir, 'gate.json')).pass, false);
 
-  // full profile has semgrep: crash -> retried -> FAILED
-  const r2 = cli(['run', '--profile', 'security', '--target', target], { QA_NEXUS_ADAPTERS_DIR: ad });
-  const s2 = readJson(join(latestRun(target), 'state.json'));
-  const sem = s2.tasks.find((t) => t.id === 'security.semgrep');
-  assert.deepEqual([sem.status, sem.attempts], ['FAILED', 3], r2.stdout);
-  assert.match(sem.blocker, /exit 3/);
-
   // agent-facing status update
-  const t = cli(['task', 'security.trivy', 'DONE', '--tokens', '40', '--target', target, '--json']);
+  const t = cli(['task', 'agent.qa-14-api-tester', 'DONE', '--tokens', '40', '--target', target, '--json']);
   assert.equal(t.status, 0, t.stderr);
-  assert.equal(readJson(join(latestRun(target), 'state.json')).budget.usedTokens, 40);
+  assert.equal(readJson(join(dir, 'state.json')).budget.usedTokens, 40);
   assert.equal(cli(['task', 'nope', 'DONE', '--target', target]).status, 1);
 
-  // resume only reruns non-DONE (trivy stays DONE)
+  // resume reruns only non-DONE engine tasks; agent task untouched
   cli(['resume', '--target', target], { QA_NEXUS_ADAPTERS_DIR: ad });
-  const s3 = readJson(join(latestRun(target), 'state.json'));
-  assert.equal(s3.tasks.find((x) => x.id === 'security.trivy').status, 'DONE');
-  assert.equal(s3.tasks.find((x) => x.id === 'security.semgrep').attempts, 6);
+  const s3 = Object.fromEntries(readJson(join(dir, 'state.json')).tasks.map((t) => [t.id, t]));
+  assert.equal(s3['agent.qa-14-api-tester'].status, 'DONE');
+  assert.equal(s3['api.contract'].attempts, 1);
+  assert.equal(s3['security.static'].attempts, 6);
 
   // scope guard
   const bad = cli(['run', '--target', target, '--base-url', 'https://prod.example.com']);

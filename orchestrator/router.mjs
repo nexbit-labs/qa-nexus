@@ -1,47 +1,115 @@
-// Profile -> task graph. Adapter ids are `<area>.<name>` and run as `node adapters/<area>/<name>.mjs`.
-// Adapter files belong to stream B; a missing file is recorded as BLOCKED at run time, never faked.
+// Profile -> task graph. Adapter id `<area>.<name>` runs `node adapters/<area>/<name>.mjs` and writes results/<id>.json.
+// A missing adapter file is recorded BLOCKED at run time, never faked.
+const LOCAL = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+const hostOf = (u) => { try { return new URL(u).hostname; } catch { return null; } };
+
+// when(ctx) -> null to run, or a SKIPPED reason.
 const ADAPTERS = {
+  'web.auth': { platforms: ['web'], needsUrl: true, when: (c) => (c.config.roles?.length ? null : 'no roles configured (config.roles)') },
   'web.crawl': { platforms: ['web'], needsUrl: true },
-  'web.a11y': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
-  'web.responsive': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
   'content.spell': { platforms: ['web'], deps: ['web.crawl'] },
+  'web.visual': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
+  'web.matrix': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
+  'web.rbac': { platforms: ['web'], needsUrl: true, deps: ['web.auth'], when: (c) => (c.config.roles?.length && c.config.rbac ? null : 'needs config.roles and config.rbac') },
+  'web.gen-regression': { platforms: ['web'], needsUrl: true, deps: ['web.crawl'] },
   'api.contract': { platforms: ['api', 'web'] },
-  'security.semgrep': {},
-  'security.trivy': {},
-  'security.gitleaks': {},
-  'perf.lighthouse': { platforms: ['web'], needsUrl: true },
-  'mobile.android': { platforms: ['android'] },
-  'mobile.ios': { platforms: ['ios'] },
+  'security.static': {},
+  'performance.lighthouse': { platforms: ['web'], needsUrl: true },
+  'performance.k6': { needsUrl: true, when: (c) => (c.config.allowLoadTest && LOCAL.has(hostOf(c.baseUrl)) ? null : 'load test needs config.allowLoadTest and a local host') },
+  'mobile.maestro': { platforms: ['android', 'ios'] },
 };
 
 export const PROFILES = {
-  quick: ['web.crawl', 'web.a11y', 'api.contract', 'security.gitleaks'],
-  ui: ['web.crawl', 'web.a11y', 'web.responsive', 'content.spell'],
+  quick: ['web.crawl', 'api.contract', 'security.static'],
+  ui: ['web.crawl', 'content.spell', 'web.visual', 'web.matrix'],
   api: ['api.contract'],
-  security: ['security.semgrep', 'security.trivy', 'security.gitleaks'],
-  perf: ['perf.lighthouse'],
-  mobile: ['mobile.android', 'mobile.ios'],
+  security: ['security.static'],
+  perf: ['performance.lighthouse', 'performance.k6'],
+  mobile: ['mobile.maestro'],
   full: Object.keys(ADAPTERS),
 };
+
+// Claude agents (agents/<name>.md). They read adapter results; deps list the adapters they build on.
+// Engine never runs them: the director drives them and records status via `qa-nexus task <id> <STATUS>`.
+const AGENTS = {
+  'qa-01-functional-tester': ['web.crawl'],
+  'qa-02-feature-completeness-analyst': [],
+  'qa-03-business-logic-analyst': [],
+  'qa-04-e2e-journey-tester': ['web.crawl'],
+  'qa-05-exploratory-edge-tester': ['web.crawl'],
+  'qa-06-product-competitiveness-analyst': [],
+  'qa-07-ui-design-auditor': ['web.crawl', 'web.visual'],
+  'qa-08-ux-usability-reviewer': ['web.crawl'],
+  'qa-09-accessibility-auditor': ['web.crawl'],
+  'qa-10-responsive-tester': ['web.crawl'],
+  'qa-11-visual-regression-tester': ['web.visual'],
+  'qa-12-content-grammar-reviewer': ['content.spell'],
+  'qa-13-design-consistency-auditor': ['web.crawl'],
+  'qa-14-api-tester': ['api.contract'],
+  'qa-15-database-integrity-tester': [],
+  'qa-16-security-tester': ['security.static'],
+  'qa-17-auth-rbac-tester': ['web.rbac'],
+  'qa-18-integration-tester': [],
+  'qa-19-code-quality-reviewer': ['security.static'],
+  'qa-20-android-tester': ['mobile.maestro'],
+  'qa-21-ios-tester': ['mobile.maestro'],
+  'qa-22-cross-browser-tester': ['web.matrix'],
+  'qa-23-device-compatibility-tester': ['web.matrix'],
+  'qa-24-performance-tester': ['performance.lighthouse'],
+  'qa-25-load-stress-tester': ['performance.k6'],
+  'qa-26-network-offline-tester': ['web.matrix'],
+  'qa-27-reliability-recovery-tester': [],
+  'qa-28-regression-tester': ['web.gen-regression'],
+  'qa-29-build-deploy-validator': [],
+};
+const AGENT_PLATFORM = { 'qa-20-android-tester': 'android', 'qa-21-ios-tester': 'ios' };
+
+export const isEngineTask = (t) => t.kind !== 'agent';
 
 const task = (id, kind, deps = [], extra = {}) => ({
   id, kind, deps, agent: null, status: 'PENDING', attempts: 0, startedAt: null, finishedAt: null,
   durationMs: null, blocker: null, output: null, tokens: null, ...extra,
 });
 
-/** Build the task list for a run. Adapters not applicable to the discovered stack become SKIPPED with a reason. */
-export function planTasks(profile, { platforms = [], baseUrl = null } = {}) {
+/**
+ * Build a run's tasks. Adapters not applicable to the stack/config become SKIPPED with a reason.
+ * Agent tasks: PENDING only with `agents: true` (a Claude session will drive them), else SKIPPED (headless).
+ * Full profile includes every agent; other profiles include agents whose adapters are all in the profile.
+ */
+export function planTasks(profile, { platforms = [], baseUrl = null, config = {}, agents = false } = {}) {
   const ids = PROFILES[profile];
   if (!ids) throw new Error(`unknown profile "${profile}" (have: ${Object.keys(PROFILES).join(', ')})`);
+  const ctx = { platforms, baseUrl, config };
+  const useAuth = ids.includes('web.auth') && !ADAPTERS['web.auth'].when(ctx);
   const tasks = [task('discover', 'engine')];
+
   for (const id of ids) {
     const a = ADAPTERS[id];
     const deps = ['discover', ...(a.deps ?? []).filter((d) => ids.includes(d))];
+    if (useAuth && id.startsWith('web.') && id !== 'web.auth' && !deps.includes('web.auth')) deps.push('web.auth');
     let skip = null;
     if (a.platforms && platforms.length && !a.platforms.some((p) => platforms.includes(p))) skip = `not applicable: stack has no ${a.platforms.join('/')}`;
     else if (a.needsUrl && !baseUrl) skip = 'no baseUrl configured (pass --base-url)';
+    else skip = a.when?.(ctx) ?? null;
     tasks.push(task(id, 'adapter', deps, skip ? { status: 'SKIPPED', blocker: skip } : { output: `results/${id}.json` }));
   }
-  // consolidate/report run after the pool (CLI), so a blocked adapter never blocks the report.
+
+  const picked = Object.entries(AGENTS).filter(([, d]) => profile === 'full' || (d.length && d.every((x) => ids.includes(x))));
+  if (!picked.length) return tasks;
+  const agentTask = (name, deps, platformSkip) => task(`agent.${name}`, 'agent', deps, {
+    agent: name,
+    ...(platformSkip ? { status: 'SKIPPED', blocker: platformSkip }
+      : agents ? {} : { status: 'SKIPPED', blocker: 'agent tasks need Claude (run via /qa-nexus commands or --agents)' }),
+  });
+  const skipped = new Map(tasks.filter((t) => t.status === 'SKIPPED').map((t) => [t.id, t.blocker]));
+  for (const [name, d] of picked) {
+    const p = AGENT_PLATFORM[name];
+    const deps = d.filter((x) => ids.includes(x));
+    const why = p && platforms.length && !platforms.includes(p) ? `not applicable: stack has no ${p}`
+      : deps.length && deps.every((x) => skipped.has(x)) ? `its adapters were skipped (${deps.map((x) => `${x}: ${skipped.get(x)}`).join('; ')})` : null;
+    tasks.push(agentTask(name, ['discover', ...deps], why));
+  }
+  const agentIds = tasks.filter((t) => t.kind === 'agent').map((t) => t.id);
+  tasks.push(agentTask('qa-30-defect-verifier', agentIds), agentTask('qa-director', [...agentIds, 'agent.qa-30-defect-verifier']));
   return tasks;
 }

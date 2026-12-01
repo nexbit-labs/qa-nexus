@@ -9,12 +9,14 @@ const DEAD = new Set(['FAILED', 'BLOCKED', 'SKIPPED']);
  * Run state.tasks (contract task objects) with a worker pool, persisting state.json in `dir` after every change.
  * exec(task, signal) -> { status?: 'DONE'|'BLOCKED', output?, blocker?, tokens? }; throwing = crash -> retried.
  * Resume semantics: everything not DONE/SKIPPED (SKIPPED = plan decision) goes back to PENDING; only tasks whose deps are all DONE run.
+ * Tasks with runnable(t) === false are never touched (agent tasks).
  * A task whose dep ended FAILED/BLOCKED/SKIPPED becomes BLOCKED with the reason.
  */
-export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2, timeoutMs = 600_000, budgets } = {}) {
+export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2, timeoutMs = 600_000, budgets, runnable = () => true } = {}) {
   const byId = new Map(state.tasks.map((t) => [t.id, t]));
   for (const t of state.tasks) {
     for (const d of t.deps ?? []) if (!byId.has(d)) throw new Error(`task ${t.id}: unknown dep ${d}`);
+    if (!runnable(t)) continue; // e.g. agent tasks: driven by Claude, left untouched
     if (t.status !== 'DONE' && t.status !== 'SKIPPED') Object.assign(t, { status: 'PENDING', blocker: null });
   }
   const persist = () => dir && saveState(dir, state);
@@ -27,7 +29,7 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
       while (changed) {
         changed = false;
         for (const t of state.tasks) {
-          if (t.status !== 'PENDING') continue;
+          if (t.status !== 'PENDING' || !runnable(t)) continue;
           const dead = (t.deps ?? []).find((d) => DEAD.has(byId.get(d).status));
           if (dead) {
             Object.assign(t, { status: 'BLOCKED', blocker: `dependency ${dead} is ${byId.get(dead).status}` });
@@ -43,7 +45,7 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
       }
       persist();
       if (active === 0) {
-        for (const t of state.tasks) if (t.status === 'PENDING') Object.assign(t, { status: 'BLOCKED', blocker: 'dependency cycle' });
+        for (const t of state.tasks) if (t.status === 'PENDING' && runnable(t)) Object.assign(t, { status: 'BLOCKED', blocker: 'dependency cycle' });
         persist();
         resolve(state);
       }
