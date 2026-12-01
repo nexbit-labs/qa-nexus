@@ -1,0 +1,10 @@
+QA Nexus
+Copyright 2026 QA Nexus contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+QA Nexus does not bundle third-party tools. It invokes separately installed
+binaries (semgrep, trivy, gitleaks, k6, lighthouse, maestro) as child
+processes and declares optional npm dependencies (playwright,
+@axe-core/playwright, cspell). Their licenses are reviewed in
+THIRD_PARTY_LICENSES.md.

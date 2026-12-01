@@ -1,0 +1,28 @@
+name: Adapter request
+description: Ask for a new tool integration (a deterministic adapter)
+labels: [adapter]
+body:
+  - type: input
+    id: tool
+    attributes: { label: Tool name and repository URL }
+    validations: { required: true }
+  - type: input
+    id: license
+    attributes: { label: Tool license (SPDX), placeholder: "Apache-2.0" }
+    validations: { required: true }
+  - type: dropdown
+    id: usage
+    attributes:
+      label: How would QA Nexus use it?
+      options: [External binary, Optional npm dependency, MCP server via npx]
+    validations: { required: true }
+  - type: textarea
+    id: coverage
+    attributes: { label: What does it test that current adapters do not?, description: "Which QA area (a11y, security, perf, mobile, ...)." }
+    validations: { required: true }
+  - type: textarea
+    id: output
+    attributes: { label: Machine-readable output, description: "JSON/SARIF/JUnit flags or file format the adapter could parse." }
+  - type: textarea
+    id: needs
+    attributes: { label: Prerequisites, description: "Accounts, API keys, devices, network. Tools needing paid keys cannot be default." }
