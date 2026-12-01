@@ -1,76 +1,77 @@
-import { loadState, saveState } from './state.mjs';
+import { saveState } from './state.mjs';
+import { addTokens, budgetStatus } from './budget.mjs';
+
+const now = () => new Date().toISOString();
+const PASSED = new Set(['DONE']);
+const DEAD = new Set(['FAILED', 'BLOCKED', 'SKIPPED']);
 
 /**
- * Run tasks [{ id, deps?: [id], run: async (signal) => result }] with a worker pool.
- * Each attempt gets an AbortSignal that fires on timeout. Failed attempts retry up to `retries`.
- * With `statePath`, progress is persisted after every change and tasks already `done` are skipped (resume).
- * A task whose dependency failed or was skipped is marked `skipped`.
+ * Run state.tasks (contract task objects) with a worker pool, persisting state.json in `dir` after every change.
+ * exec(task, signal) -> { status?: 'DONE'|'BLOCKED', output?, blocker?, tokens? }; throwing = crash -> retried.
+ * Resume semantics: everything not DONE goes back to PENDING; only tasks whose deps are all DONE run.
+ * A task whose dep ended FAILED/BLOCKED/SKIPPED becomes BLOCKED with the reason.
  */
-export async function runTasks(tasks, { concurrency = 4, retries = 2, timeoutMs = 60_000, statePath } = {}) {
-  const ids = new Set(tasks.map((t) => t.id));
-  for (const t of tasks) {
-    for (const d of t.deps ?? []) if (!ids.has(d)) throw new Error(`task ${t.id}: unknown dep ${d}`);
+export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2, timeoutMs = 600_000, budgets } = {}) {
+  const byId = new Map(state.tasks.map((t) => [t.id, t]));
+  for (const t of state.tasks) {
+    for (const d of t.deps ?? []) if (!byId.has(d)) throw new Error(`task ${t.id}: unknown dep ${d}`);
+    if (t.status !== 'DONE') Object.assign(t, { status: 'PENDING', blocker: null });
   }
-
-  const state = statePath ? loadState(statePath) : { tasks: {} };
-  const rec = (id) => (state.tasks[id] ??= { status: 'pending', attempts: 0 });
-  const persist = () => statePath && saveState(statePath, state);
-  // Anything left "running" by a crashed run starts over.
-  for (const t of tasks) if (rec(t.id).status !== 'done') rec(t.id).status = 'pending';
+  const persist = () => dir && saveState(dir, state);
   persist();
 
-  const pending = new Set(tasks.filter((t) => rec(t.id).status === 'pending'));
   let active = 0;
-
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const pump = () => {
-      for (const t of [...pending]) {
-        const depStatus = (t.deps ?? []).map((d) => rec(d).status);
-        if (depStatus.some((s) => s === 'failed' || s === 'skipped')) {
-          pending.delete(t);
-          Object.assign(rec(t.id), { status: 'skipped', error: 'dependency did not pass' });
-          persist();
-          continue;
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const t of state.tasks) {
+          if (t.status !== 'PENDING') continue;
+          const dead = (t.deps ?? []).find((d) => DEAD.has(byId.get(d).status));
+          if (dead) {
+            Object.assign(t, { status: 'BLOCKED', blocker: `dependency ${dead} is ${byId.get(dead).status}` });
+            changed = true;
+          } else if (budgetStatus(state, budgets).exhausted) {
+            Object.assign(t, { status: 'BLOCKED', blocker: 'token budget exhausted (budgets.hardLimit)' });
+            changed = true;
+          } else if (active < concurrency && (t.deps ?? []).every((d) => PASSED.has(byId.get(d).status))) {
+            active++;
+            execute(t).then(() => { active--; pump(); }, reject);
+          }
         }
-        if (active >= concurrency || !depStatus.every((s) => s === 'done')) continue;
-        pending.delete(t);
-        active++;
-        execute(t).finally(() => {
-          active--;
-          pump();
-        });
       }
-      // Skips can unblock nothing but may cascade; loop until stable, then finish when idle.
+      persist();
       if (active === 0) {
-        if ([...pending].some((t) => (t.deps ?? []).some((d) => ['failed', 'skipped'].includes(rec(d).status)))) return pump();
-        for (const t of pending) Object.assign(rec(t.id), { status: 'skipped', error: 'dependency cycle' });
+        for (const t of state.tasks) if (t.status === 'PENDING') Object.assign(t, { status: 'BLOCKED', blocker: 'dependency cycle' });
         persist();
         resolve(state);
       }
     };
 
     const execute = async (t) => {
-      const r = rec(t.id);
-      r.status = 'running';
+      Object.assign(t, { status: 'RUNNING', startedAt: now(), finishedAt: null, durationMs: null });
       persist();
+      const t0 = Date.now();
       for (let attempt = 0; attempt <= retries; attempt++) {
-        r.attempts++;
+        t.attempts = (t.attempts ?? 0) + 1;
         const ctl = new AbortController();
         const timer = setTimeout(() => ctl.abort(new Error(`timeout after ${timeoutMs}ms`)), timeoutMs);
         try {
-          const result = await Promise.race([
-            t.run(ctl.signal),
+          const r = (await Promise.race([
+            exec(t, ctl.signal),
             new Promise((_, rej) => ctl.signal.addEventListener('abort', () => rej(ctl.signal.reason))),
-          ]);
-          Object.assign(r, { status: 'done', result, error: undefined });
+          ])) ?? {};
+          if (r.tokens) { t.tokens = (t.tokens ?? 0) + r.tokens; addTokens(state, r.tokens); }
+          Object.assign(t, { status: r.status === 'BLOCKED' ? 'BLOCKED' : 'DONE', output: r.output ?? t.output ?? null, blocker: r.blocker ?? null });
           break;
         } catch (e) {
-          Object.assign(r, { status: 'failed', error: String(e?.message ?? e) });
+          Object.assign(t, { status: 'FAILED', blocker: String(e?.message ?? e) });
         } finally {
           clearTimeout(timer);
         }
       }
-      persist();
+      Object.assign(t, { finishedAt: now(), durationMs: Date.now() - t0 });
     };
 
     pump();
