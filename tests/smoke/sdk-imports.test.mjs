@@ -1,22 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const sh = (cmd, args, cwd) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' }); assert.equal(r.status, 0, `${cmd} ${args.join(' ')}\n${r.stdout}\n${r.stderr}`); return r.stdout; };
+const sh = (cmd, args, cwd) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' }); assert.equal(r.status, 0, `${cmd} ${args.join(' ')}\n${r.stdout}\n${r.stderr}`); return r.stdout; };
 
 test('npm pack -> install in temp project -> every exported subpath imports (ESM)', { timeout: 180_000 }, () => {
   const tmp = mkdtempSync(join(tmpdir(), 'qan-sdk-'));
   const tgz = JSON.parse(sh('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', tmp], ROOT))[0].filename;
   const proj = join(tmp, 'proj');
-  sh('mkdir', [proj], tmp);
+  mkdirSync(proj);
   writeFileSync(join(proj, 'package.json'), '{"name":"t","type":"module","private":true}');
   sh('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', '--omit=optional', join(tmp, tgz)], proj);
-  const adapters = readdirSync(join(ROOT, 'adapters'), { recursive: true }).filter((f) => f.endsWith('.mjs')).map((f) => f.replace(/\.mjs$/, ''));
+  const adapters = readdirSync(join(ROOT, 'adapters'), { recursive: true }).filter((f) => f.endsWith('.mjs')).map((f) => f.replace(/\\/g, '/').replace(/\.mjs$/, ''));
   assert.ok(adapters.length > 10);
   writeFileSync(join(proj, 'check.mjs'), `
 const adapters = ${JSON.stringify(adapters)};
