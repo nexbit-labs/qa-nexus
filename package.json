@@ -1,6 +1,6 @@
 {
   "name": "qa-nexus",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "QA Nexus: multi-agent QA plugin for Claude Code with deterministic test adapters",
   "keywords": [
     "qa",
