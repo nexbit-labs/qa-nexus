@@ -1,6 +1,7 @@
 import { define, finding, test, sh, redact, join } from '../lib.mjs';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const SEV = { CRITICAL: 'S0', HIGH: 'S1', ERROR: 'S1', MEDIUM: 'S2', WARNING: 'S2', LOW: 'S3', INFO: 'S4', UNKNOWN: 'S3' };
@@ -8,11 +9,11 @@ const SEV = { CRITICAL: 'S0', HIGH: 'S1', ERROR: 'S1', MEDIUM: 'S2', WARNING: 'S
 // Outside a git repo nothing is ignored.
 export const gitIgnored = (dir, files) => {
   if (!files.length) return new Set();
-  const r = spawnSync('git', ['-C', dir, 'check-ignore', '--stdin'], { input: files.join('\n'), encoding: 'utf8' });
-  // git may print a Windows path with / where it was given \: match back to the caller's own spelling.
-  const norm = (f) => f.trim().replace(/\\/g, '/');
-  const hit = new Set(r.status === 0 ? r.stdout.split('\n').filter(Boolean).map(norm) : []);
-  return new Set(files.filter((f) => hit.has(norm(f))));
+  // Ask with repo-relative paths: an absolute path spelled differently (Windows 8.3 names, symlinked tmp) counts as outside the repo.
+  const rel = (f) => relative(dir, resolve(dir, f)).replace(/\\/g, '/');
+  const r = spawnSync('git', ['-C', dir, 'check-ignore', '--stdin'], { input: files.map(rel).join('\n'), encoding: 'utf8' });
+  const hit = new Set(r.status === 0 ? r.stdout.split('\n').map((l) => l.trim().replace(/\\/g, '/')).filter(Boolean) : []);
+  return new Set(files.filter((f) => hit.has(rel(f))));
 };
 const fnd = (o) => finding({ category: 'security', platform: 'web', confidence: 0.7, ...o });
 
