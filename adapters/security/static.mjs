@@ -9,7 +9,10 @@ const SEV = { CRITICAL: 'S0', HIGH: 'S1', ERROR: 'S1', MEDIUM: 'S2', WARNING: 'S
 export const gitIgnored = (dir, files) => {
   if (!files.length) return new Set();
   const r = spawnSync('git', ['-C', dir, 'check-ignore', '--stdin'], { input: files.join('\n'), encoding: 'utf8' });
-  return new Set(r.status === 0 ? r.stdout.split('\n').filter(Boolean) : []);
+  // git may print a Windows path with / where it was given \: match back to the caller's own spelling.
+  const norm = (f) => f.trim().replace(/\\/g, '/');
+  const hit = new Set(r.status === 0 ? r.stdout.split('\n').filter(Boolean).map(norm) : []);
+  return new Set(files.filter((f) => hit.has(norm(f))));
 };
 const fnd = (o) => finding({ category: 'security', platform: 'web', confidence: 0.7, ...o });
 
