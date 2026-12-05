@@ -1,8 +1,16 @@
 import { define, finding, test, sh, redact, join } from '../lib.mjs';
 import { mkdtempSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 
 const SEV = { CRITICAL: 'S0', HIGH: 'S1', ERROR: 'S1', MEDIUM: 'S2', WARNING: 'S2', LOW: 'S3', INFO: 'S4', UNKNOWN: 'S3' };
+// gitleaks `dir` reads every file; a secret in a git-ignored file (a local .env, a generated placeholder) never reaches the repo, so it is not a finding.
+// Outside a git repo nothing is ignored.
+export const gitIgnored = (dir, files) => {
+  if (!files.length) return new Set();
+  const r = spawnSync('git', ['-C', dir, 'check-ignore', '--stdin'], { input: files.join('\n'), encoding: 'utf8' });
+  return new Set(r.status === 0 ? r.stdout.split('\n').filter(Boolean) : []);
+};
 const fnd = (o) => finding({ category: 'security', platform: 'web', confidence: 0.7, ...o });
 
 export const run = define('security.static', async ({ target, config }) => {
@@ -18,7 +26,7 @@ export const run = define('security.static', async ({ target, config }) => {
   const [sg, tr, gl] = await Promise.all([
     sh('semgrep', ['scan', '--config', config.semgrepConfig || 'p/default', '--json', '--quiet', '--metrics=off', '-o', sgOut, target]),
     // Empty DOCKER_CONFIG: trivy's public DB pull must not depend on a host docker credential helper (fails when Docker is absent).
-    sh('trivy', ['fs', '--quiet', '--format', 'json', '-o', trOut, '--scanners', 'vuln,misconfig', target], { env: { ...process.env, DOCKER_CONFIG: trOut + '.docker' } }),
+    sh('trivy', ['fs', '--quiet', '--format', 'json', '-o', trOut, '--scanners', 'vuln,misconfig', '--skip-dirs', '**/node_modules', target], { env: { ...process.env, DOCKER_CONFIG: trOut + '.docker' } }),
     sh('gitleaks', ['dir', target, '--report-format', 'json', '--report-path', glOut, '--no-banner', '--redact', '--exit-code', '0']),
   ]);
   const rd = (f) => JSON.parse(readFileSync(f, 'utf8') || 'null');
@@ -32,7 +40,9 @@ export const run = define('security.static', async ({ target, config }) => {
     }
   });
   step('gitleaks', gl, function* () {
-    for (const s of rd(glOut) || []) yield fnd({ title: `Secret detected: ${s.RuleID}`, description: `${s.Description}. Value redacted.`, severity: 'S1', priority: 'P0', sourceFiles: [`${s.File}:${s.StartLine}`], actual: '[REDACTED]', classification: 'CONFIRMED_DEFECT', confidence: 0.85, remediation: 'Rotate the secret and remove it from source/history.', feature: 'secret' });
+    const leaks = rd(glOut) || [];
+    const ignored = gitIgnored(target, leaks.map((s) => s.File));
+    for (const s of leaks) if (!/(^|[\\/])node_modules[\\/]/.test(s.File) && !ignored.has(s.File)) yield fnd({ title: `Secret detected: ${s.RuleID}`, description: `${s.Description}. Value redacted.`, severity: 'S1', priority: 'P0', sourceFiles: [`${s.File}:${s.StartLine}`], actual: '[REDACTED]', classification: 'CONFIRMED_DEFECT', confidence: 0.85, remediation: 'Rotate the secret and remove it from source/history.', feature: 'secret' });
   });
   const status = tools.length === 0 ? 'BLOCKED' : undefined;
   return { tool: tools.join('+') || 'semgrep+trivy+gitleaks', status, blocker: miss.length ? `tool not installed: ${miss.join('; ')}` : null, tests, findings };

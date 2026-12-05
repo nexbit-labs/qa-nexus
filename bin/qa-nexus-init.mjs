@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Onboarding helper: guess the target's baseUrl and start command from files it already has.
 // Pure and read-only. `qa-nexus init` imports detectHints()/nextSteps(); running this file directly prints them.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,11 +19,24 @@ export function detectHints(target) {
   const startName = ['dev', 'start', 'serve'].find((s) => scripts[s]);
   const startCommand = startName ? `npm run ${startName}` : null;
 
+  // Expo / React Native dev servers serve a phone bundle, not the web app under test.
+  const mobile = (body) => /\b(expo|react-native|metro)\b/.test(body);
   for (const [name, body] of Object.entries(scripts)) {
     const m = /(?:--port[= ]|-p[= ]?|PORT=)(\d{2,5})\b/.exec(body);
-    if (m) add(m[1], `package.json scripts.${name}`);
+    if (m && !mobile(body)) add(m[1], `package.json scripts.${name}`);
   }
   for (const [dep, port] of Object.entries(DEP_PORT)) if (deps[dep] && startName) { add(port, `framework default (${dep})`); break; }
+  // Monorepo: a web framework in apps/* or packages/* (Next first: it is usually the public site).
+  {
+    const ws = ['apps', 'packages'].flatMap((d) => { try { return readdirSync(join(target, d)).map((n) => `${d}/${n}`); } catch { return []; } });
+    const found = ws.map((d) => { try { return { d, p: JSON.parse(read(join(target, d, 'package.json'))) }; } catch { return null; } }).filter(Boolean)
+      .map(({ d, p }) => { const dd = { ...p.dependencies, ...p.devDependencies }, dev = p.scripts?.dev ?? p.scripts?.start ?? '';
+        // Hoisted monorepos list the framework only at the root, so the dev script's command counts too.
+        const dep = Object.keys(DEP_PORT).find((k) => !['@nestjs/core', 'express', 'fastify'].includes(k) && (dd[k] || dev.trim().split(/\s+/)[0] === k));
+        const m = dep && /(?:--port[= ]|-p[= ]?|PORT=)(\d{2,5})\b/.exec(dev); return dep && { d, dep, port: m ? m[1] : DEP_PORT[dep] }; })
+      .filter(Boolean).sort((a, b) => (b.dep === 'next') - (a.dep === 'next'));
+    for (const f of found) if (f.dep === 'next') hints.unshift({ port: Number(f.port), source: `${f.d} (next)` }); else add(f.port, `${f.d} (${f.dep})`);
+  }
 
   const docker = read(join(target, 'Dockerfile'));
   for (const m of docker.matchAll(/^\s*EXPOSE\s+(\d{2,5})/gim)) add(m[1], 'Dockerfile EXPOSE');

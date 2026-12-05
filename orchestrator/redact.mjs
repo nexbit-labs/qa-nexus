@@ -17,7 +17,7 @@ const PATTERNS = [
   [/(["']?(?:password|passwd|pwd|secret|token|api[-_]?key|access[-_]?key|client[-_]?secret)["']?\s*[:=]\s*)(["']?)[^\s"'&,;}]+\2/gi, `$1$2${M}$2`],
   [/([?&](?:token|key|api_key|apikey|access_token|password|secret|sig|signature)=)[^&\s"']+/gi, `$1${M}`],
   [/(\/\/[^/\s:@]+:)[^@\s/]+@/g, `$1${M}@`], // user:pass@host
-  [/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[EMAIL]'],
+  [/[\w.+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g, '[EMAIL]'],   // the TLD has letters: pkg@1.2.3 stays
 ];
 
 export function redact(value, key = '') {
