@@ -17,7 +17,7 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Reports (md, json, csv, junit, html, pdf, allure) + dashboard | WORKING | report-writer test; dashboard served |
 | Task engine (pool, retry, timeout, resume) | WORKING | engine unit + CLI e2e tests |
 | Claude Code plugin (31 agents, commands, skills, guard hook, MCP) | WORKING | installed at user scope; agents and skills load in a live session |
-| Independent defect verification by agent (qa-30) | PLANNED to verify live | a live `/qa-nexus:qa-verify` run marks findings VERIFIED / NOT_REPRODUCED |
+| Independent defect verification by agent (qa-30) | WORKING | live qa-30 run on the fixture app (2026-12-06) reproduced 18/18 findings; `resume` keeps its verdicts (VERIFIED, severity down as well as up, original category) - `orchestrator-reclass.test.mjs` |
 
 ## Phase 2 — breadth and open-source product
 
@@ -47,3 +47,17 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Prompt-injection defence, audit log, evidence retention, test-data cleanup, provider data policy | PARTIAL (central policy, audit log, untrusted() fencing, output validator, provider data policy WORKING: `policy-*.test.mjs`; evidence retention and test-data cleanup PLANNED) | untrusted content fenced in prompts; source/screenshots never sent to unapproved provider (test) |
 | SBOM, reproducible build, dependency scanning in CI | PLANNED | CycloneDX SBOM in release; lockfile build reproducible |
 | Benchmarking methodology | PLANNED | doc + script measuring detection rate on fixtures (no invented numbers) |
+
+## Backlog #5 verification (2026-12-06, branch `feat/verify-existing`)
+
+| Check | Result |
+|---|---|
+| `npm ci` then `node --test tests/unit/*.test.mjs` | 199 pass, 0 fail, 1 skipped (faker: optional `@faker-js/faker` not in package.json). web.auth, web.rbac, run-regression heal and providers pass once dependencies are installed |
+| Smoke (`tests/smoke`) | 7/7 (npm pack, temp-prefix install, doctor, init, subpath imports) |
+| Integration (excluding `mobile-*`) | 10/11; the failure is the `mobile.maestro` NOT_APPLICABLE assertion in `adapters.test.mjs` (adapter crashes without `runDir`; owned by the Nivasto pilot branch). `mobile-maestro.test.mjs` NOT RUN (simulator busy with the pilot) |
+| `claude plugin validate .` | passed |
+| CLI `run --profile standard` on the fixture app | all 10 planted defects found; gate NOT READY |
+| Live agent run | qa-30 only (one agent, local fixture). Full director run with specialists: NOT RUN yet |
+| CI workflows on GitHub | NOT RUN: needs a pushed branch (owner approval) |
+| Windows | NOT RUN locally; CI matrix has `windows-latest` and runs on first push |
+

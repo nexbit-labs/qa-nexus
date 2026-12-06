@@ -5,7 +5,7 @@ Honest list as of 2026-12-02. Streams were still merging when this was written; 
 Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 
 ## Open
-- Live agent runs (director and specialists in a real session) are not yet verified end to end; only the deterministic path is tested.
+- Live agent runs: qa-30 (verifier) ran live on the fixture app (2026-12-06); the director with specialists has not yet run end to end.
 - CI workflows have not yet been run on GitHub.
 - Firefox headless crashes on this Mac; cross-browser runs should use chromium and webkit here.
 - TypeScript modular monorepo is planned (a later single migration); core is JavaScript ESM today.

@@ -25,5 +25,11 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### Verification (branch `feat/verify-existing`, backlog #5)
+- Fixed: findings consolidation dropped the verifier's verdicts (qa-30 VERIFIED stayed UNVERIFIED, severity could only rise, classification upgrades lost); the verifier's copy now wins on verification, severity, priority, confidence and classification, keeps the original category and merges evidence.
+- Fixed: qa-30 prompt filed every verified finding under category `regression`; it now keeps the original category and fingerprint.
+- Fixed: the CLI start-hint test assumed nothing listens on port 3000.
+- Recorded test, smoke, plugin-validate and live qa-30 results in docs/STATUS.md.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
