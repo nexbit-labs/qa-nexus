@@ -22,7 +22,8 @@ export const kindOf = (f) => {
   if (f.type === 'number') return 'number';
   return 'text';
 };
-const validFor = (f, k) => {
+const validFor = (f, k, cfg = {}) => {
+  const own = cfg[f.name] ?? cfg[k]; if (own !== undefined) return String(own);
   if (k === 'date') return new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   if (k === 'number') return String(f.min !== '' && !isNaN(f.min) ? Number(f.min) : 1);
   const v = SYNTH[k] ?? SYNTH.text;
@@ -90,23 +91,29 @@ export const run = define('web.forms', async ({ runDir, baseUrl, target, config 
       const formId = itemOf(route, fm.sel), fname = `${route} form ${fi + 1}`, tid = `web.forms.${route}.f${fi + 1}`;
       if (!fm.fields.length) { T(tid, 'NOT_APPLICABLE', 'no text-like named fields', formId); continue; }
       const kinds = Object.fromEntries(fm.fields.map((f) => [f.name, kindOf(f)]));
-      const base = Object.fromEntries(fm.fields.map((f) => [f.name, validFor(f, kinds[f.name])]));
+      const base = Object.fromEntries(fm.fields.map((f) => [f.name, validFor(f, kinds[f.name], config.forms?.values)]));
       const F = () => page.locator('form').nth(fi);
       const fill = async (vals) => { for (const f of fm.fields) await F().locator(`[name="${f.name.replace(/"/g, '\\"')}"]`).first().fill(vals[f.name]); };
       // Submit and wait: returns the first write request it sent (or null when the client held it back).
       const submit = async (dbl = false) => {
         const n = posts.length;
-        await F().evaluate((el, d) => { const b = el.querySelector('button:not([type=button]):not([type=reset]),input[type=submit]'); for (let i = 0; i < (d ? 2 : 1); i++) b ? b.click() : el.requestSubmit(); }, dbl);
+        // Separate Playwright clicks (separate tasks, like a user): a button the app disables after the first is not clicked again.
+        const btn = F().locator('button:not([type=button]):not([type=reset]),input[type=submit]').first();
+        const hasBtn = await btn.count();
+        for (let i = 0; i < (dbl ? 2 : 1); i++) {
+          if (hasBtn) await btn.click({ timeout: i ? 500 : 5000, noWaitAfter: true }).catch((e) => { if (!i) throw e; });
+          else await F().evaluate((el) => el.requestSubmit()).catch(() => {});
+        }
         await page.waitForTimeout(dbl ? 1000 : 600); await settle();
         return posts.slice(n);
       };
 
       // 1. baseline valid submission: learns the endpoint for replays; then reload and back must not resend it.
-      let tpl = null, tplWhy = why;
+      let tpl = null, tplWhy = why, sendsWrites = false; // a missing write request means "rejected" only on forms whose valid submission sends one
       if (mutate) {
         await fill(base);
         const sent = await submit();
-        const s = sent[0];
+        const s = sent[0]; sendsWrites = !!s;
         if (!s) tplWhy = 'valid synthetic values sent no write request (held back by the client, or a GET form); server checks not run';
         else if (!(s.status < 400)) tplWhy = `valid synthetic submission rejected (HTTP ${s.status}); server checks not run`;
         else tpl = { url: s.q.url(), method: s.q.method(), ct: s.q.headers()['content-type'] ?? '', body: s.q.postData() ?? '' };
@@ -147,9 +154,9 @@ export const run = define('web.forms', async ({ runDir, baseUrl, target, config 
             const before = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => window.__qn.vis(e) && e.innerText?.trim() && ![...e.children].some((c) => c.innerText?.trim() === e.innerText.trim())).map((e) => e.innerText.trim()));
             const sent = (await submit()).filter((p) => !tpl || p.q.url() === tpl.url);
             const s = sent[0];
-            const clientRej = !nat.valid || truncated || !s;
+            const clientRej = !nat.valid || truncated || (!s && sendsWrites);
             // UI rejected after the browser let it through (JS or server): an error next to the field, every value kept.
-            const uiRej = nat.valid && !truncated && (!s || !(s.status < 400));
+            const uiRej = nat.valid && !truncated && (s ? !(s.status < 400) : sendsWrites);
             let bad = false; const uiNotes = [];
             if (uiRej) {
               const ui = await page.evaluate(([old, name, fiIdx]) => {
@@ -180,10 +187,10 @@ export const run = define('web.forms', async ({ runDir, baseUrl, target, config 
               else if (/urlencoded/.test(tpl.ct)) { const q = new URLSearchParams(tpl.body); if (q.has(f.name)) { q.set(f.name, value); body = q.toString(); } }
               if (body === null) srvWhy = `field "${f.name}" not found in a ${tpl.ct || 'non'} body; server check not run`;
               else {
-                srv = await page.evaluate(async ([u, m, ct, b]) => { const r = await fetch(u, { method: m, headers: { 'content-type': ct }, body: b, redirect: 'manual' }); return { status: r.status, ct: r.headers.get('content-type') ?? '', body: await r.text() }; }, [tpl.url, tpl.method, tpl.ct, body]).catch((e) => ({ status: null, err: e.message }));
+                srv = await page.evaluate(async ([u, m, ct, b]) => { const r = await fetch(u, { method: m, headers: { 'content-type': ct }, body: b, redirect: 'manual' }); return { status: r.type === 'opaqueredirect' ? 302 : r.status, ct: r.headers.get('content-type') ?? '', body: await r.text() }; }, [tpl.url, tpl.method, tpl.ct, body]).catch((e) => ({ status: null, err: e.message }));
               }
             }
-            const srvRej = srv?.status >= 400 || srv?.status === 0;
+            const srvRej = srv?.status >= 400; // 3xx (Post/Redirect/Get) = accepted
             const notes = [`client ${clientRej ? 'rejects' : 'accepts'}${truncated ? ' (truncated)' : !nat.valid ? ' (native)' : ''}`, srv?.status ? `server HTTP ${srv.status}` : `server: ${srv?.err ?? srvWhy}`];
             notes.push(...uiNotes);
             if (srv?.status >= 500) { bad = true; issue(`${tid}.${f.name}.5xx`, { title: `${fname}: "${f.name}" edge input crashes the server`, category: 'reliability', severity: 'S2', feature: 'form validation', expected: 'a 4xx validation error', actual: `HTTP ${srv.status}`, steps: [`open ${route}`, `submit an edge value in "${f.name}"`] }, label); }
@@ -199,7 +206,7 @@ export const run = define('web.forms', async ({ runDir, baseUrl, target, config 
   const ver = browser.version(); await browser.close();
   for (const [, x] of issues) {
     const { probes, ...o } = x;
-    findings.push(finding({ category: 'functional', classification: 'SUSPECTED_DEFECT', confidence: 0.8, ...o, description: probes.length ? `Probes: ${probes.join(', ')}` : '' }));
+    findings.push(finding({ category: 'functional', classification: 'SUSPECTED_DEFECT', confidence: 0.8, ...o, actual: redact(o.actual), description: redact(probes.length ? `Probes: ${probes.join(', ')}` : '') }));
   }
   return { tool: 'playwright', toolVersion: ver, tests, findings, meta: { routes: routes.length, mutationsAllowed: mutate } };
 }, import.meta.url);

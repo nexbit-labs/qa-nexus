@@ -27,7 +27,7 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 
 ### Form edge inputs (branch `claude/form-edge-inputs-d4bb64`)
 - `web.forms` adapter (deps `web.crawl`, every-adapter profiles): per field empty, whitespace-only, maxlength+1, Unicode/emoji, RTL, leading zeros/negative/decimal, past/future dates, invalid email/mobile, malformed PIN code/PAN/GSTIN/IFSC, SQL/XSS-looking strings (local hosts only). Compares the client verdict with the server's (replaying the learned request), checks the error sits next to the field and typed input survives, and flags double submit and reload/back re-submission. Submits only on local or `config.allowMutations` hosts; elsewhere native validation only.
-- Fixture app: `/details` and `/address` forms with planted defects 11-16 (`tests/fixtures/app/KNOWN_DEFECTS.md`); test `tests/unit/forms-adapter.test.mjs`.
+- Fixture app: `/details` and `/shipping` forms with planted defects 13-18 (`tests/fixtures/app/KNOWN_DEFECTS.md`); test `tests/unit/forms-adapter.test.mjs`.
 
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
