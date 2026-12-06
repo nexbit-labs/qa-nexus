@@ -97,7 +97,19 @@ QA Nexus now reads the hosts an iOS app's embedded bundle calls before running i
 | Nivasto's `sign-in.yaml` | FAILED: stale test. Since `a7c7091` (2026-11-28, "browse without signing in") the app opens on Explore, and the Explore screen no longer shows "Find a PG", "Where" or "Search by PG name" |
 | Nivasto's `book.yaml` | NOT RUN: blocked by `sign-in`; it uses the same 18 old Explore anchors |
 
-Finding (TEST_DEFECT, S3): the resident Maestro flows do not match the app at `f21e4d9`. A copy patched only for the launch screen is in the scratch clone's `.qa-nexus/maestro-resident/`. Booking and payment on mobile stay unverified until the flows are updated.
+Finding (TEST_DEFECT, S3): the resident Maestro flows do not match the app at `f21e4d9`.
+
+**Booking with rewritten flows** (QA Nexus-owned copy in the scratch clone's `.qa-nexus/maestro-resident/`: sign-in starts from the Account tab and ends by opening Explore; `book` searches with the one search box and closes the number pad by tapping the room heading, since `hideKeyboard` fails on iOS). Run `20261206T122056Z-af9e`:
+
+| Step | Result |
+|---|---|
+| Sign-in (existing guest) | PASSED (43 s) |
+| Search, PG page, bed map, 10-minute hold, occupant card, "Pay advance and first month", amounts (rent ₹9,000 + deposit ₹5,000 = ₹14,000 payable now) | Reached, as expected |
+| Tap "Pay ₹14,000" → Razorpay test Checkout | FAILED: the sheet never opened |
+
+Cause, from the local database: both payment orders this stack has ever made are stuck in `creating` with no Razorpay order id, and no payment exists. The local API sends orders to Razorpay's test API (`api.razorpay.com`, `rzp_test` key) and never got an order back; the API log has no line about it. Likely an invalid or expired test key pair, or no route to Razorpay; not confirmed, because QA Nexus did not call Razorpay itself. Two follow-ups for Nivasto: (1) S3 observability: a failed gateway call leaves no log line; (2) environment: valid Razorpay test keys are needed, or the app pointed at `scripts/ios-stack.mjs` (fake gateway on :4100), before payment can be tested on mobile.
+
+Booking holds made by these runs: four 10-minute holds on "Lake View Residency" for `qa.nexus.mobile1@example.com`; three ended as `abandoned`, the last is `pending_payment` and is released by the API's own reconcile job.
 
 Also during this pilot: a probe guest `qa.nexus.probe@example.com` was created in the local dev database `nestify_qa`.
 
@@ -115,7 +127,7 @@ All are covered by unit tests: 194 of 196 pass. The remaining failure (`profiles
 
 ## 6. Backlog (Nivasto vertical slice first)
 
-1. **Mobile:** update the resident Maestro flows to the browse-first Explore screen (done: local-API resident build installed), then run the read-only Maestro flows (`sign-in`, `explore-filters`, `compare`, `language`, `persona-tour`) on the iOS Simulator, then the Android emulator. The owner confirmed the local backend uses Razorpay test mode and dummy SMS, WhatsApp and email, so booking and payment flows may run against the local API only.
+1. **Mobile:** booking runs to the Pay button on a local-API build (flows rewritten in a QA Nexus copy); payment needs working Razorpay test keys or the fake-gateway stack. Then run the read-only Maestro flows (`sign-in`, `explore-filters`, `compare`, `language`, `persona-tour`) on the iOS Simulator, then the Android emulator. The owner confirmed the local backend uses Razorpay test mode and dummy SMS, WhatsApp and email, so booking and payment flows may run against the local API only.
 2. **Authenticated web:** `config.roles` with Nivasto's seeded dev accounts → `web.auth` and `web.rbac` on admin and guest. Prerequisite for tenant-isolation checks from the outside.
 3. **Independent invariant checks:** QA Nexus-owned API tests (concurrent holds, duplicate webhooks with a test signature, refund caps, cross-tenant reads) against a throwaway Nivasto database, so verification does not rest on the developers' tests alone.
 4. **Test-suite adapter:** run the target's own suites (`node --test`, Jest, Vitest, Playwright) and map JUnit results to inventory items (stages 13, 14, 21).
