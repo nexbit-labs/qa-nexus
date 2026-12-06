@@ -86,6 +86,7 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
     }
     tests.push(t);
   }
+  rmSync(join(dir, '.results'), { recursive: true, force: true }); // the runner's own copies of traces (unredacted) stay out of the target dir
   return finish(runDir, A, t0, tests, findings);
 }
 

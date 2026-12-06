@@ -54,6 +54,7 @@ test('run-regression: heals a moved locator without rewriting the spec; real def
   const tr = failed.evidence.filter((e) => e.endsWith('.trace.zip'));
   assert.ok(tr.length && tr.every((e) => existsSync(join(runDir, e))), JSON.stringify(failed.evidence));
   assert.ok(!by.ok.evidence && !failed.evidence.some((e) => e.endsWith('.webm')));
+  assert.ok(!existsSync(join(tgt, '.qa-nexus', 'regression', '.results')), 'runner copies of traces removed from the target');
   // flaky: 500 then 200 -> pass on retry
   assert.equal(by.flaky.status, 'PASSED'); assert.equal(by.flaky.flaky, true);
   assert.ok(r.findings.some((f) => f.title.startsWith('Flaky regression test')));

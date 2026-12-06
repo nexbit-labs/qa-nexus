@@ -21,7 +21,7 @@ export const run = define('web.interact', async ({ runDir, baseUrl, config, targ
   const why = `non-local host ${host}: clicks/submits can mutate state (set config.allowMutations to include it)`;
   const tests = [], findings = [], states = [];
   const ctx = await guardedContext(browser, {}, { config, runDir, target });
-  if (!mutate) await ctx.route('**/*', (r) => (['GET', 'HEAD', 'OPTIONS'].includes(r.request().method()) ? r.continue() : r.abort()));
+  if (!mutate) await ctx.route('**/*', (r) => (['GET', 'HEAD', 'OPTIONS'].includes(r.request().method()) ? r.fallback() : r.abort())); // fallback: the policy guard still runs
   const T = (id, cat, status, msg, item, extra = {}) => tests.push(test(id, cat, status, redact(msg ?? ''), { itemId: item.id, interaction: ['PASSED', 'FAILED'].includes(status), ...extra }));
   const NT = (id, cat, item, reason) => T(id, cat, 'NOT_TESTED', reason, item);
 

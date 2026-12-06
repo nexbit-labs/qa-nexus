@@ -16,8 +16,8 @@ export const targetOf = (runDir, target) => resolve(target ?? join(runDir, '..',
 export const slug = (s) => String(s).replace(/^\/+|\/+$/g, '').replace(/[^\w.-]+/g, '_') || 'index';
 export const readJson = (f, d = null) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
 
-// Failure evidence: config.evidence.trace / .video = off | on-failure | always. Defaults: trace on-failure (held in memory,
-// written only when a check fails); video off (ffmpeg encodes every page even when the file is thrown away, and the
+// Failure evidence: config.evidence.trace / .video = off | on-failure | always. Defaults: trace on-failure (staged by Playwright
+// in an OS temp dir removed at browser.close(), saved to the run only when a check fails); video off (ffmpeg encodes every page even when the file is thrown away, and the
 // trace already carries a screenshot filmstrip). Traces hold cookies, headers, request bodies and storage UNREDACTED:
 // they stay under <runDir>/evidence (gitignored, chmod 600, pruned by evidence retention) and must not be shared outside.
 const MODES = ['off', 'on-failure', 'always'];
