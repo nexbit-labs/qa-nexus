@@ -57,6 +57,7 @@ export const run = define('mobile.maestro', async ({ runDir, target, config }) =
   const dirs = mc.flowsDir || (target && existsSync(join(target, '.maestro'))) ? [mc.flowsDir || '.maestro']
     : target ? findExpoApps(target).filter((a) => a.flowsDir && (!want0.length || want0.includes(a.dir))).map((a) => a.flowsDir) : [];
   const dir = target && dirs.length && join(target, dirs[0]);
+  if (!dir || !existsSync(dir)) return { tool: 'maestro', status: 'SKIPPED', blocker: 'no .maestro flows in target (NOT_APPLICABLE)', tests: [{ id: 'mobile.maestro', itemId: null, category: 'android', status: 'NOT_APPLICABLE', durationMs: 0, message: 'no .maestro dir' }], findings: [] };
   const v = await sh('maestro', ['--version']); if (v.missing) return blocked('maestro', 'curl -Ls https://get.maestro.mobile.dev | bash');
   const toolVersion = v.stdout.trim();
   const appPath = mc.appPath && resolve(target, mc.appPath);
