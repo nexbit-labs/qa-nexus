@@ -11,7 +11,7 @@ import { tryHeal } from './heal.mjs';
 const A = 'web.run-regression';
 const strip = (s) => String(s ?? '').replace(/\u001b\[[0-9;]*m/g, '');
 
-function playwrightCli(tgt) {
+export function playwrightCli(tgt) {
   for (const base of [join(tgt, 'package.json'), import.meta.url]) {
     try { return join(createRequire(base).resolve('playwright/package.json'), '..', 'cli.js'); } catch { /* try next */ }
   }

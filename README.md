@@ -26,7 +26,7 @@ In any repo, inside Claude Code:
 /qa-nexus:qa-report     # reports
 ```
 
-22 commands: setup, doctor, discover, plan, full, quick, functional, ui, ux, accessibility, content, api, security, performance, mobile, regression, write-test, verify, report, resume, fix, release. See [docs/QUICK_START.md](docs/QUICK_START.md).
+23 commands: setup, doctor, discover, plan, full, quick, functional, ui, ux, accessibility, content, api, security, performance, mobile, regression, write-test, record, verify, report, resume, fix, release. See [docs/QUICK_START.md](docs/QUICK_START.md).
 
 ## How it works
 

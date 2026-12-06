@@ -23,7 +23,8 @@ export function classifyFailure(error, specText) {
 
 /** Ranked replacements for a locator: role+name, label, test-id, text. `item` = inventory item {type,name,meta}. */
 export function candidates(expr, item, max = 4) {
-  const txt = expr.match(/getByText\(("(?:[^"\\]|\\.)*")/)?.[1];
+  // No inventory item (recorded / authored specs): fall back to the text the locator itself names.
+  const txt = expr.match(/getBy(?:Text|Label|Placeholder)\(("(?:[^"\\]|\\.)*")|name: ("(?:[^"\\]|\\.)*")/)?.slice(1).find(Boolean);
   const name = item?.name ?? (txt && JSON.parse(txt));
   if (!name) return [];
   const id = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

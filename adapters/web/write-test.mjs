@@ -18,10 +18,10 @@ const DATA = {
   email: '`qa.nexus+${uniq}@example.test`', name: '`QA Nexus ${uniq}`', phone: "'5550100' + String(Math.floor(Math.random() * 1000)).padStart(3, '0')",
   password: '`Qa!${uniq}Xy9`', text: '`qa-nexus ${uniq}`', uuid: 'crypto.randomUUID()',
 };
-const RESERVED_MAIL = /@(example\.(com|org|net)|[\w.-]+\.(test|invalid|example))$/i, EMAILS = /[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+/g;
-const SECRET_FIELD = /pass(word)?|secret|token|otp|pin\b|cvv|card|ssn|api.?key/i;
+export const RESERVED_MAIL = /@(example\.(com|org|net)|[\w.-]+\.(test|invalid|example))$/i, EMAILS = /[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+/g;
+export const SECRET_FIELD = /pass(word)?|secret|token|otp|pin\b|cvv|card|ssn|api.?key/i;
 const q = JSON.stringify;
-const fileSlug = (name) => slug(String(name).toLowerCase().replace(/\s+/g, '-'));
+export const fileSlug = (name) => slug(String(name).toLowerCase().replace(/\s+/g, '-'));
 
 /** Validates a step list. Returns a list of error strings ([] = valid). spec: {name, baseUrl?, steps: [...]}. */
 export function validate(spec, { config = {} } = {}) {

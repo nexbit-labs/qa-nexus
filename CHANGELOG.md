@@ -30,5 +30,10 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - Validation: allowed actions and ARIA roles only, no CSS/XPath, first step `goto`, last step an assertion, no `not`/`soft`/`timeout` options, hosts checked against `allowedHosts`, synthetic data or `{env}` for credentials (real emails, secret literals and card-like numbers refused), output outside `.qa-nexus/` only where the policy allows writes.
 - `web.run-regression` takes `config.regression.dir` (default `regression`), so authored specs run through the same runner, retry and locator healing.
 
+### Recorder (backlog item 26)
+- `/qa-record` and `qa-nexus record [--base-url URL] [--name NAME] [--from FILE]`: launches the pinned `playwright codegen` on an allowed host, converts the recording into the `write-test` step list and spec in `<target>/.qa-nexus/tests/`, so recorded tests use the same runner and bounded healing.
+- Conversion keeps role/label/placeholder/test-id locators, drops codegen's focus click before a fill, flags CSS/XPath/nth locators and unconvertible lines (spec not written until fixed), and replaces typed values that look like personal data with synthetic placeholders (warning names the step, never the value). The raw recording is deleted.
+- `heal.mjs`: with no inventory item, a locator's own role name / label / placeholder text seeds the alternatives, so recorded and authored specs can heal too.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // QA Nexus CLI (stream A). Usage: qa-nexus <command> [--target DIR] [--run RUNID] [--base-url URL] [--profile P]
-import { existsSync, copyFileSync, mkdirSync } from 'node:fs';
+import { existsSync, copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
@@ -48,7 +48,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, steps: { type: 'string' }, check: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, steps: { type: 'string' }, check: { type: 'boolean', default: false }, from: { type: 'string' }, name: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -370,6 +370,16 @@ const commands = {
     const r = await run({ runDir: join(w.dir, '.run'), target, baseUrl: opt['base-url'] ?? config.baseUrl, config: { ...config, regression: { ...config.regression, dir: 'tests' } } });
     out([`wrote ${w.file}`, `${r.status}${r.blocker ? ` - ${r.blocker}` : ''}`, ...r.tests.map((t) => `  ${t.status} ${t.message}`)].join('\n'), { ...w, result: r });
     process.exitCode = r.status === 'PASSED' && !r.tests.some((t) => t.healed) ? 0 : 1; // healed = the steps still hold a broken locator
+  },
+  // `record [--base-url URL] [--name NAME] [--from FILE]`: playwright codegen (or a saved recording) -> step list + spec (adapters/web/record.mjs).
+  async record() {
+    const { record, save } = await import('../adapters/web/record.mjs');
+    const config = loadConfig(), baseUrl = opt['base-url'] ?? config.baseUrl;
+    let r;
+    try { r = opt.from ? save({ target, source: readFileSync(resolve(opt.from), 'utf8'), name: opt.name ?? 'recorded test', config, baseUrl }) : record({ target, baseUrl, name: opt.name, config }); } catch (e) { die(e.message); }
+    out([...r.warnings.map((w) => `warning: ${w}`), `wrote ${r.stepsFile}`,
+      r.file ? `wrote ${r.file}\nnext: qa-nexus write-test --steps ${r.stepsFile} --check` : `spec NOT written; fix these steps, then: qa-nexus write-test --steps ${r.stepsFile} --check\n- ${r.errors.join('\n- ')}`].join('\n'), r);
+    if (!r.file) process.exitCode = 1;
   },
   async runs() {
     out(listRuns(target).join('\n') || 'no runs', listRuns(target));
