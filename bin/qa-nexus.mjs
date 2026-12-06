@@ -22,7 +22,8 @@ import { loadExtensions, execExtension } from '../orchestrator/extensions.mjs';
 import { withCache, adapterVersion } from '../orchestrator/cache.mjs';
 import { postGate } from '../orchestrator/history/post.mjs';
 import { runAgents, listProviders } from '../orchestrator/providers/index.mjs';
-import { authorize } from '../orchestrator/policy.mjs';
+import { authorize, policyFetch } from '../orchestrator/policy.mjs';
+import { appRuns } from '../orchestrator/apps.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Override only for tests / local adapter development; default is the plugin's own adapters/.
@@ -47,12 +48,20 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
 const target = resolve(opt.target);
 const out = (human, data) => console.log(opt.json ? JSON.stringify(data ?? human, null, 2) : human);
+/** What answers at url: { status, title, html } or null when unreachable. Through the policy layer like every other request. */
+async function identify(url, config) {
+  try {
+    const res = await policyFetch(url, { signal: AbortSignal.timeout(15000) }, { config, target: existsSync(qaDir(target)) ? target : undefined });
+    const html = (await res.text()).slice(0, 200_000);
+    return { status: res.status, title: html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() || null, html };
+  } catch { return null; }
+}
 const die = (msg, code = 1) => { console.error(`qa-nexus: ${msg}`); process.exit(code); };
 
 function loadConfig() {
@@ -245,11 +254,23 @@ const commands = {
     writeJson(join(dir, 'config.json'), cfg); // resume reads this snapshot (baseUrl, profile settings)
     out([`run ${state.runId} planned (${opt.profile})`, ...state.tasks.map((t) => `  ${t.status.padEnd(7)} ${t.id}${t.blocker ? ' - ' + t.blocker : ''}`), `resume with: qa-nexus resume --run ${state.runId}`].join('\n'), { runDir: dir, state });
   },
+  // config.apps: `--app <name>` tests that app, `--app all` every web app in turn (one run each); without --app the first web app.
   async run() {
-    const cfg = withProfile(loadConfig());
-    const { dir } = await newPlan(cfg);
-    const gate = await execute(dir, cfg);
-    process.exitCode = gate.pass ? 0 : 1;
+    let runs;
+    try { const cfg = withProfile(loadConfig()); runs = opt['base-url'] && !opt.app ? [{ name: null, cfg }] : appRuns(cfg, opt.app); } catch (e) { return die(e.message); }
+    let pass = true;
+    for (const { name, cfg } of runs) {
+      for (const u of [cfg.baseUrl, cfg.apiUrl].filter(Boolean)) { const d = authorize({ action: 'navigate', url: u, config: cfg, target: existsSync(qaDir(target)) ? target : undefined, rateLimit: false }); if (!d.allow) die(`${u} refused by policy: ${d.reason}. Add the host to allowedHosts explicitly to test it.`); }
+      if (name) console.error(`--- app ${name} (${cfg.baseUrl}${cfg.apiUrl ? `, api ${cfg.apiUrl}` : ''})`);
+      // Ports get reused: say what actually answers, and refuse a run whose app does not match config.apps[].expect (regex on the home page).
+      const who = cfg.baseUrl ? await identify(cfg.baseUrl, cfg) : null;
+      if (who) console.error(`serving: ${who.title ?? `HTTP ${who.status}`}`);
+      const expect = cfg.apps?.find((a) => a.name === name)?.expect;
+      if (expect && !(who?.html && new RegExp(expect, 'i').test(who.html))) { console.error(`app ${name}: ${cfg.baseUrl} does not serve the expected app (/${expect}/ not found${who?.title ? `; it serves "${who.title}"` : ''}). Skipped.`); pass = false; continue; }
+      const { dir } = await newPlan(cfg);
+      pass = (await execute(dir, cfg)).pass && pass;
+    }
+    process.exitCode = pass ? 0 : 1;
   },
   async resume() {
     const dir = currentRun();

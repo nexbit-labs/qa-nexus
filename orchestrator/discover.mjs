@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, extname, sep, dirname } from 'node:path';
+import { findExpoApps } from './expo.mjs';
 
 // Static discovery of a target repo -> inventory.json (see docs/CONTRACTS.md). Regex-based on purpose:
 // cheap, no deps, and every item carries file:line so agents can verify it. Runtime crawl (stream B) adds the rest.
@@ -7,6 +8,10 @@ const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.n
 const CODE = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.vue', '.svelte', '.py', '.rb', '.go', '.java', '.kt', '.swift', '.dart', '.php', '.cs', '.prisma', '.html']);
 const LANG = { '.js': 'javascript', '.jsx': 'javascript', '.mjs': 'javascript', '.cjs': 'javascript', '.ts': 'typescript', '.tsx': 'typescript', '.py': 'python', '.rb': 'ruby', '.go': 'go', '.java': 'java', '.kt': 'kotlin', '.swift': 'swift', '.dart': 'dart', '.php': 'php', '.cs': 'csharp' };
 const MAX_FILES = 8000;
+// Not scanned and not counted toward MAX_FILES: assets and generated native/build output. Expo apps keep 80k+ build files
+// (build-sim, ios/build) that used to exhaust the cap before the web and API sources were reached.
+const ASSET = /\.(png|jpe?g|gif|webp|avif|ico|icns|svg|woff2?|ttf|otf|eot|mp[34]|mov|wav|zip|gz|tgz|a|o|dylib|so|jar|aar|apk|ipa|dex|class|map)$/i;
+const SKIP_DIR_RE = /^(build[-_].+|.+\.(app|xcarchive|framework|xcframework|dSYM))$/;
 const MAX_BYTES = 512 * 1024;
 
 const FRAMEWORKS = {
@@ -27,8 +32,8 @@ function walk(root) {
     let entries;
     try { entries = readdirSync(dir, { withFileTypes: true }); } catch { continue; }
     for (const e of entries) {
-      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) stack.push(join(dir, e.name)); continue; }
-      if (e.isFile()) files.push(join(dir, e.name));
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !SKIP_DIR_RE.test(e.name) && !e.name.startsWith('.')) stack.push(join(dir, e.name)); continue; }
+      if (e.isFile() && !ASSET.test(e.name)) files.push(join(dir, e.name));
     }
   }
   return { files, truncated: stack.length > 0 };
@@ -156,7 +161,9 @@ export function discover(target) {
   const has = (t) => sorted.some((i) => i.type === t);
   const confidence = Math.min(1, +(0.2 + (stack.frameworks.size ? 0.2 : 0) + (has('route') ? 0.2 : 0) + (has('api') ? 0.2 : 0) + (has('entity') ? 0.1 : 0) + (stack.packageManagers.size ? 0.1 : 0)).toFixed(2));
 
+  const mobileApps = findExpoApps(target);
   return {
+    ...(mobileApps.length ? { mobileApps } : {}),
     stack: Object.fromEntries(Object.entries(stack).map(([k, v]) => [k, [...v].sort()])),
     confidence,
     items: sorted.map(({ id, type, name, source, meta }) => ({ id, type, name, source, meta })),

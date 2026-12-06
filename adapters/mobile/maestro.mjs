@@ -1,9 +1,11 @@
 import { define, finding, test, sh, join, existsSync, blocked, mkdirSync, redact } from '../lib.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
+import { findExpoApps } from '../../orchestrator/expo.mjs';
 
 // config.mobile (all optional): { platform: 'ios'|'android', device: '<udid|adb serial>', appPath: '<.app|.apk, relative to target>',
-//   flowsDir: '.maestro', flowTimeoutMs: 180000 }
+//   flowsDir: '.maestro', app: '<Expo app dir, e.g. apps/resident>', flowTimeoutMs: 180000 }
+// No flowsDir and no <target>/.maestro: the flows of the Expo app named by `app` (else the first Expo app that has `.maestro`) are used.
 const slug = (s) => s.replace(/\.ya?ml$/, '').replace(/\W+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 
 export async function bootedDevices() {
@@ -21,6 +23,8 @@ const shot = (dev, file) => dev.platform === 'ios'
 
 export const run = define('mobile.maestro', async ({ runDir, target, config }) => {
   const mc = config.mobile ?? {};
+  const expo = target && !mc.flowsDir && !existsSync(join(target, '.maestro')) ? findExpoApps(target).find((a) => a.flowsDir && (!mc.app || a.dir === mc.app)) : null;
+  if (expo) mc.flowsDir = expo.flowsDir;
   const dir = target && join(target, mc.flowsDir || '.maestro');
   if (!dir || !existsSync(dir)) return { tool: 'maestro', status: 'SKIPPED', blocker: 'no .maestro flows in target (NOT_APPLICABLE)', tests: [{ id: 'mobile.maestro', itemId: null, category: 'android', status: 'NOT_APPLICABLE', durationMs: 0, message: 'no .maestro dir' }], findings: [] };
   const v = await sh('maestro', ['--version']); if (v.missing) return blocked('maestro', 'curl -Ls https://get.maestro.mobile.dev | bash');

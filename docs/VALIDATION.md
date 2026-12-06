@@ -56,7 +56,7 @@ All generic, in `orchestrator/discover.mjs` (diff ~35 lines; unit suite still 50
 
 - Static discovery is regex-based: it will miss routes registered dynamically or through unusual syntax (Nivasto admin: 4 routes found), and Django `urls.py`, Rails, Go, Spring routes are not covered at all (Python decorators, Express-style, Nest, Next and react-router/vue-router only). Unverified: Flask (`@app.route` is implemented but not exercised by an example app).
 - Express pages are typed `api` (`GET /products`), not `route`; there is no static way to tell an HTML page from a JSON handler.
-- `contracts.json` is hand-written; OpenAPI (`/openapi.json`, which the FastAPI app serves) is not yet read automatically.
+- `contracts.json` is optional: without it `api.contract` derives GET checks from the OpenAPI document (repo file or well-known URL such as `/openapi.json`, `/docs-json`).
 - Gate and coverage issues found (owners: core/adapters, not changed here):
   - Coverage reports API items as untested (0 of 11 on the Express app) although `api.contract` ran, because contract test ids do not carry an `itemId`. Coverage is therefore understated for API-only architectures.
   - The gate uses static confidence only. A frontend-only SPA with four routes scores 0.4 and is stuck on INSUFFICIENT EVIDENCE even after a successful crawl. Confidence should include runtime crawl results.
