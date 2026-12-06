@@ -54,10 +54,10 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 |---|---|
 | `npm ci` then `node --test tests/unit/*.test.mjs` | 199 pass, 0 fail, 1 skipped (faker: optional `@faker-js/faker` not in package.json). web.auth, web.rbac, run-regression heal and providers pass once dependencies are installed |
 | Smoke (`tests/smoke`) | 7/7 (npm pack, temp-prefix install, doctor, init, subpath imports) |
-| Integration (excluding `mobile-*`) | 10/11; the failure is the `mobile.maestro` NOT_APPLICABLE assertion in `adapters.test.mjs` (adapter crashes without `runDir`; owned by the Nivasto pilot branch). `mobile-maestro.test.mjs` NOT RUN (simulator busy with the pilot) |
+| Integration (excluding `mobile-*`) | 11/11 after the maestro no-flows fix (923a359). `mobile-maestro.test.mjs` NOT RUN locally (simulator busy with the pilot); skipped in CI (maestro not installed) |
 | `claude plugin validate .` | passed |
 | CLI `run --profile standard` on the fixture app | all 10 planted defects found; gate NOT READY |
 | Live agent run | qa-30 only (one agent, local fixture). Full director run with specialists: NOT RUN yet |
-| CI workflows on GitHub | `ci` run 47653604833 (workflow_dispatch, 2026-12-06): gate-enforcement, package, unit and smoke pass on ubuntu (node 20/22/24), macOS and Windows; integration (ubuntu only) 9 pass, 2 skipped (maestro, uv not installed), 1 fail (the `mobile.maestro` NOT_APPLICABLE assertion above). `qa-pr`, `qa-release-gate`, `qa-scheduled`, `release` not run |
+| CI workflows on GitHub | `ci` run 47655400433 (workflow_dispatch, 2026-12-06): all 7 jobs green - unit and smoke on ubuntu (node 20/22/24), macOS and Windows; integration on ubuntu; package; gate-enforcement. (First run 47653604833 was red on the mobile.maestro no-flows regression, fixed by 923a359.) `qa-pr`, `qa-release-gate`, `qa-scheduled`, `release` not run |
 | Windows | unit + smoke pass on `windows-latest` (node 22) in CI; integration is Linux-only by design; no live Windows run of adapters |
 

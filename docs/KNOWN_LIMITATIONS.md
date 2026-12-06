@@ -6,7 +6,7 @@ Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 
 ## Open
 - Live agent runs: qa-30 (verifier) ran live on the fixture app (2026-12-06); the director with specialists has not yet run end to end.
-- CI: the `ci` workflow ran once (2026-12-06, red only on the mobile.maestro assertion); `qa-pr`, `qa-release-gate`, `qa-scheduled` and `release` have not run.
+- CI: the `ci` workflow is green on Linux, macOS and Windows (2026-12-06); `qa-pr`, `qa-release-gate`, `qa-scheduled` and `release` have not run.
 - Firefox headless crashes on this Mac; cross-browser runs should use chromium and webkit here.
 - TypeScript modular monorepo is planned (a later single migration); core is JavaScript ESM today.
 - Result caching, screenshot deduplication and automatic per-agent token measurement are not built; the `ai-review` CI step is a placeholder.
