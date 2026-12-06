@@ -75,6 +75,7 @@ export async function runTasks(dir, state, exec, { concurrency = 4, retries = 2,
           break;
         } catch (e) {
           Object.assign(t, { status: 'FAILED', blocker: String(e?.message ?? e) });
+          if (ctl.signal.aborted) break; // a timeout is not transient: retrying would just burn the limit again (and 3x the wait)
         } finally {
           clearTimeout(timer);
         }

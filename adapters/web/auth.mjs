@@ -23,9 +23,13 @@ export async function guardedContext(browser, opts, { config = {}, runDir, targe
   return ctx;
 }
 
-// Static routes only: dynamic segments need real ids we do not have.
+// Static routes only: dynamic segments need real ids we do not have. Source: config.routes, else the repo's discovered routes,
+// else the pages web.crawl reached (targets whose routes the static scan cannot see: Next.js outside the repo root, generated routers).
 export function routesOf(runDir, config) {
-  const fromInv = (readJson(join(runDir, 'inventory.json'), {}).items ?? []).filter((i) => i.type === 'route').map((i) => i.name);
+  // config.appDir (multi-app runs): only routes declared inside that app; another app's /login would 404 on this baseUrl.
+  const dir = config.appDir && config.appDir.replace(/^\.?\/|\/$/g, '') + '/';
+  let fromInv = (readJson(join(runDir, 'inventory.json'), {}).items ?? []).filter((i) => i.type === 'route' && (!dir || i.source.startsWith(dir))).map((i) => i.name);
+  if (!fromInv.some((r) => !/[:[{*]/.test(r))) fromInv = (readJson(join(runDir, 'results', 'web.crawl.json'), {}).meta?.inventory ?? []).filter((i) => i.type === 'page').map((i) => i.name);
   const all = (config.routes?.length ? config.routes : fromInv).filter((r) => typeof r === 'string' && r.startsWith('/') && !/[:[{*]/.test(r));
   return [...new Set(all)];
 }

@@ -1,0 +1,22 @@
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = [
+    "-y",
+    "chrome-devtools-mcp@1.14.0",
+    "--headless",
+]
+
+[mcp_servers.mobile]
+command = "npx"
+args = [
+    "-y",
+    "@mobilenext/mobile-mcp@1.0.21",
+]
+
+[mcp_servers.playwright]
+command = "npx"
+args = [
+    "-y",
+    "@playwright/mcp@0.0.86",
+    "--headless",
+]

@@ -4,6 +4,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { openApiFiles } from './openapi.mjs';
+import { findLocaleDirs } from './locales.mjs';
 
 const SAFE = { mutations: false, loadTest: false, activeSecurity: false };
 const prof = (p) => ({ agents: 'derived', optionalAgents: 'capability', timeLimitMin: 15, concurrency: 4, coverage: { minItemsPct: null }, tokenBudget: 150_000, ...p, safety: { ...SAFE, ...p.safety } });
@@ -82,11 +84,11 @@ export function detectCapabilities(target, inv = { stack: { platforms: [] }, ite
   const caps = new Set(inv.stack?.platforms ?? []);
   const manifests = ['package.json', 'requirements.txt', 'pyproject.toml'].map((f) => read(join(target, f))).join('\n');
   if (LLM_DEP.test(manifests) || (inv.items ?? []).some((i) => i.type === 'integration' && /^(openai|@anthropic-ai\/sdk)$/.test(i.name))) caps.add('llm');
-  const hasLocales = I18N_DIRS.some((d) => { try { return readdirSync(join(target, d)).length > 0; } catch { return false; } });
+  const hasLocales = I18N_DIRS.some((d) => { try { return readdirSync(join(target, d)).length > 0; } catch { return false; } }) || findLocaleDirs(target).length > 0;
   if (hasLocales || I18N_DEP.test(manifests)) caps.add('i18n');
   const has = (...fs) => fs.some((f) => existsSync(join(target, f)));
   if (has('promptfooconfig.yaml', 'promptfooconfig.yml', 'promptfooconfig.json')) { caps.add('promptfoo'); caps.add('llm'); }
-  if (has('openapi.json', 'openapi.yaml', 'openapi.yml', 'swagger.json')) { caps.add('openapi'); caps.add('specs'); }
+  if (has('openapi.yaml', 'openapi.yml') || openApiFiles(target).length) { caps.add('openapi'); caps.add('specs'); }
   if (has('specs', 'prd', 'requirements', 'docs/specs', 'docs/prd')) caps.add('specs');
   if (has('tests', 'test', '__tests__', 'e2e', 'cypress', 'playwright.config.ts', 'playwright.config.js')) caps.add('tests');
   try { if (readdirSync(join(target, '.qa-nexus', 'runs')).length >= 3) caps.add('history'); } catch { /* no runs yet */ }

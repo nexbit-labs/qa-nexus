@@ -21,7 +21,7 @@ const ADAPTERS = {
   'performance.lighthouse': { platforms: ['web'], needsUrl: true },
   'performance.k6': { needsUrl: true, when: (c) => (c.config.allowLoadTest && LOCAL.has(hostOf(c.baseUrl)) ? null : 'load test needs config.allowLoadTest, a profile that allows it (perf) and a local host') },
   // Capability-routed (adapters/<area>/<name>.mjs from main): SKIPPED with a reason when the target lacks the input.
-  'api.schemathesis': { platforms: ['api', 'web'], needsUrl: true, when: (c) => (c.caps.has('openapi') || c.config.schemathesis?.spec ? null : 'no OpenAPI spec found (openapi.json/yaml, swagger.json or config.schemathesis.spec)') },
+  'api.schemathesis': { platforms: ['api', 'web'], needsUrl: true, when: (c) => (c.caps.has('openapi') || c.config.schemathesis?.spec || c.config.openapi || c.config.apiUrl ? null : 'no OpenAPI spec found (openapi.json/yaml, swagger.json or config.schemathesis.spec)') },
   'ai.promptfoo': { when: (c) => (c.caps.has('promptfoo') || c.caps.has('llm') || c.config.ai?.config ? null : 'no promptfooconfig and no LLM SDK dependency detected') },
   'content.i18n': { when: (c) => (c.caps.has('i18n') ? null : 'no locale files or i18n library detected') },
   'data.faker': {},
