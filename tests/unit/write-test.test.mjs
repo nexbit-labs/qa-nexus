@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { server } from '../fixtures/app/server.mjs';
 import { validate, compile, writeTest } from '../../adapters/web/write-test.mjs';
 import { run as runReg } from '../../adapters/web/run-regression.mjs';
@@ -59,6 +59,9 @@ test('write-test: refuses hosts outside allowedHosts and keeps data synthetic', 
   assert.deepEqual(fill({ label: 'Password', value: { env: 'QA_ADMIN_PASSWORD' } }), []);
   has(fill({ label: 'Card', value: { synthetic: 'card' } }), /value object must be/);
   has(fill({ label: 'Notes', value: '4111 1111 1111 1111' }), /card or account number/);
+  has(fill({ label: 'To', value: 'bob@example.com, jane@gmail.com' }), /not synthetic/);
+  const noted = compile({ name: 'x', steps: [{ action: 'goto', url: '/', note: 'x\u2028process.exit(1)' }, ok] });
+  assert.ok(!noted.split(/[\n\u2028\u2029]/).some((l) => l.trim().startsWith('process.exit')), noted);
   // strings can never escape into code
   const src = compile({ name: 'x', steps: [{ action: 'goto', url: '/' }, { action: 'expect', text: '"); process.exit(1); ("' }] });
   assert.match(src, /getByText\("\\"\); process\.exit\(1\); \(\\""\)/);
@@ -71,6 +74,7 @@ test('write-test: output only under .qa-nexus/tests unless policy allows; determ
   assert.equal(compile(spec), compile(structuredClone(spec)), 'same steps -> byte-identical spec');
   assert.throws(() => writeTest({ target: tgt, spec, out: 'src/signup.spec.mjs' }), /refusing to write .*target source in AUDIT_ONLY/);
   assert.ok(!existsSync(join(tgt, 'src')));
+  assert.throws(() => writeTest({ target: tgt, spec, baseUrl: 'https://prod.example.org' }), /refusing base URL https:\/\/prod\.example\.org/);
 });
 
 test('write-test: fixture sign-up steps -> spec that the regression runner runs green', async (t) => {
@@ -104,4 +108,18 @@ test('write-test CLI: --steps writes the spec; a bad list exits non-zero with th
   writeFileSync(f, JSON.stringify(signup()));
   const ok = spawnSync(process.execPath, ['bin/qa-nexus.mjs', 'write-test', '--steps', f, '--target', tgt], { encoding: 'utf8' });
   assert.equal(ok.status, 0, ok.stderr); assert.match(ok.stdout, /wrote .*\.qa-nexus\/tests\/sign-up-from-home\.spec\.mjs/);
+});
+
+test('write-test CLI --check: writes and runs the spec through the regression runner', async (t) => {
+  let pw;
+  try { pw = await import('playwright'); } catch { /* missing */ }
+  if (!pw || !existsSync(pw.chromium.executablePath())) return t.skip('playwright or chromium not installed');
+  rmSync(join(tgt, '.qa-nexus', 'tests'), { recursive: true, force: true }); // --check runs every spec in the folder
+  const f = join(tgt, 'ok.steps.json'); writeFileSync(f, JSON.stringify(signup()));
+  const r = await new Promise((res) => { // async: the fixture server lives in this process
+    const p = spawn(process.execPath, ['bin/qa-nexus.mjs', 'write-test', '--steps', f, '--check', '--base-url', base, '--target', tgt]);
+    let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
+    p.on('close', (code) => res({ code, out }));
+  });
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /\nPASSED\n  PASSED \/ sign up from home/);
 });

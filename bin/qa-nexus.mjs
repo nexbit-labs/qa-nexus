@@ -369,7 +369,7 @@ const commands = {
     const { run } = await import('../adapters/web/run-regression.mjs');
     const r = await run({ runDir: join(w.dir, '.run'), target, baseUrl: opt['base-url'] ?? config.baseUrl, config: { ...config, regression: { ...config.regression, dir: 'tests' } } });
     out([`wrote ${w.file}`, `${r.status}${r.blocker ? ` - ${r.blocker}` : ''}`, ...r.tests.map((t) => `  ${t.status} ${t.message}`)].join('\n'), { ...w, result: r });
-    process.exitCode = r.status === 'PASSED' ? 0 : 1;
+    process.exitCode = r.status === 'PASSED' && !r.tests.some((t) => t.healed) ? 0 : 1; // healed = the steps still hold a broken locator
   },
   async runs() {
     out(listRuns(target).join('\n') || 'no runs', listRuns(target));
