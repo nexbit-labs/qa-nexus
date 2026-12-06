@@ -1,8 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { server } from '../fixtures/app/server.mjs';
 import { convert, save, record } from '../../adapters/web/record.mjs';
@@ -33,6 +32,23 @@ test('record: codegen sample -> role/label step list, personal data replaced and
   assert.deepEqual(validate(spec), []);
   assert.equal(warnings.length, 1); assert.match(warnings[0], /step 5 \(fill\): typed value looked like a real email; replaced with \{"synthetic": "email"\}/);
   assert.ok(!JSON.stringify({ spec, warnings }).includes(REAL), 'the typed address never reaches the output');
+});
+
+test('record: typed personal data never comes back through an assertion, locator or unconverted line', () => {
+  const card = '4242 4242 4242 4242', src = SAMPLE.replace("await page.getByRole('button', { name: 'Join' }).click();", [
+    `await expect(page.getByRole('textbox', { name: 'Email' })).toHaveValue('${REAL}');`,
+    `await page.getByText('${REAL}').click();`,
+    `await page.locator('iframe[name="pay"]').contentFrame().getByLabel('Card number').fill('${card}');`,
+    "await page.getByLabel('Card type').selectOption('Visa');",
+    "await page.getByRole('button', { name: 'Join' }).click();",
+  ].join('\n'));
+  const { spec, warnings } = convert(src, { name: 'leaky' });
+  assert.match(spec.steps[5].note, /assertion repeats typed personal data/); assert.match(spec.steps[6].note, /locator repeats typed personal data/);
+  assert.match(spec.steps[7].note, /contentFrame\(\)\.getByLabel\('Card number'\)\.fill\('<redacted>'\)/);
+  assert.deepEqual(spec.steps[8], { action: 'select', label: 'Card type', value: 'Visa' }, 'select is not a secret field');
+  const tgt = newTarget(), r = save({ target: tgt, source: src, name: 'leaky' }), disk = readFileSync(r.stepsFile, 'utf8');
+  assert.ok(!r.file, 'spec not written while steps need fixing');
+  for (const v of [REAL, card]) assert.ok(!JSON.stringify({ spec, warnings, r }).includes(v) && !disk.includes(v), `${v} leaked`);
 });
 
 test('record: brittle CSS/XPath/nth and unknown lines are flagged and block the spec', () => {
@@ -75,14 +91,14 @@ test('record: refuses a host outside allowedHosts, both live and from a saved re
 
 test('record: launches the pinned playwright codegen and deletes the raw recording', async (t) => {
   if (!(await pwReady())) return t.skip('playwright or chromium not installed');
-  const tgt = newTarget(), before = readdirSync(tmpdir()).filter((f) => f.startsWith('qa-nexus-rec-')).length;
+  const tgt = newTarget();
   let call;
   const run = (bin, args) => { call = { bin, args }; writeFileSync(args[args.indexOf('--output') + 1], SAMPLE); return { status: 0 }; }; // stands in for the person recording
   const r = record({ target: tgt, baseUrl: base, name: 'launched', run });
   assert.equal(call.bin, process.execPath);
   assert.match(call.args[0], /playwright[/\\]cli\.js$/); assert.deepEqual(call.args.slice(1, 4), ['codegen', '--target', 'playwright-test']); assert.equal(call.args.at(-1), base);
   assert.ok(r.file && r.file.endsWith(join('.qa-nexus', 'tests', 'launched.spec.mjs')), JSON.stringify(r));
-  assert.equal(readdirSync(tmpdir()).filter((f) => f.startsWith('qa-nexus-rec-')).length, before, 'temp recording removed');
+  assert.ok(!existsSync(dirname(call.args[call.args.indexOf('--output') + 1])), 'temp recording removed');
   assert.throws(() => record({ target: tgt, baseUrl: base, run: () => ({ status: 0 }) }), /codegen closed without recording/);
 });
 

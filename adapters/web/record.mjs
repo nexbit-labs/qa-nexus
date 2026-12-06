@@ -32,8 +32,8 @@ function locator(src) {
 }
 
 /** Replaces a typed value that looks like personal data. Returns the value to keep and a reason (no reason = kept as typed). */
-function scrub(field, v) {
-  if (SECRET_FIELD.test(field)) return [{ synthetic: 'password' }, 'went into a secret-looking field (use {"env": "NAME"} for a real login)'];
+function scrub(field, v, fill = true) {
+  if (fill && SECRET_FIELD.test(field)) return [{ synthetic: 'password' }, 'went into a secret-looking field (use {"env": "NAME"} for a real login)'];
   if ((v.match(EMAILS) ?? []).some((e) => !RESERVED_MAIL.test(e))) return [{ synthetic: 'email' }, 'looked like a real email'];
   if (/\d(?:[ -]?\d){12,18}/.test(v)) return [{ synthetic: 'text' }, 'looked like a card or account number (use a provider test number via {"env": "NAME"})'];
   if (/^\+?[\d\s().-]{7,}$/.test(v) && v.replace(/\D/g, '').length >= 7) return [{ synthetic: 'phone' }, 'looked like a phone number'];
@@ -43,7 +43,11 @@ function scrub(field, v) {
 
 /** codegen source -> { spec: {name, steps}, warnings }. Same-origin gotos become paths; other origins stay absolute (host-checked). */
 export function convert(source, { name = 'recorded test' } = {}) {
-  const steps = [], warnings = [];
+  const steps = [], warnings = [], typed = new Set();
+  // A replaced value must not come back through an assertion or an unconverted line's text.
+  const personal = (v) => typeof v === 'string' && ([...typed].some((t) => v.includes(t)) || !!scrub('', v, false)[1]);
+  const unsupported = (at, line) => ({ action: 'unsupported', note: `${at}: ${line.replace(new RegExp(STR, 'g'), (lit, inner) => (personal(unq(inner)) ? "'<redacted>'" : lit))}` });
+  const leaks = (s) => Object.entries(s).some(([k, v]) => k !== 'action' && k !== 'value' && personal(v)) || (s.action === 'expect' && personal(s.value));
   let origin = null;
   const lines = String(source).split('\n').map((l) => l.trim());
   for (const [i, line] of lines.entries()) {
@@ -57,26 +61,27 @@ export function convert(source, { name = 'recorded test' } = {}) {
       steps.push({ action: 'goto', url: u && u.origin === origin ? `${u.pathname}${u.search}` : url });
     } else if ((m = line.match(EXP)) && m[2] === 'toHaveURL' && m[1] === 'page' && m[3] !== undefined) {
       let u; try { u = new URL(unq(m[3]), origin ?? 'http://x'); } catch { /* bad */ }
-      steps.push(u && (!origin || u.origin === origin) ? { action: 'expectUrl', path: u.pathname } : { action: 'unsupported', note: `${at}: ${line}` });
+      steps.push(u && (!origin || u.origin === origin) ? { action: 'expectUrl', path: u.pathname } : unsupported(at, line));
     } else if (m && locator(m[1])) {
       const s = { action: 'expect', ...locator(m[1]) };
       if (STATE[m[2]]) s.state = STATE[m[2]]; else if (m[3] !== undefined) s[m[2] === 'toContainText' ? 'contains' : 'value'] = unq(m[3]);
-      else { steps.push({ action: 'unsupported', note: `${at}: ${line}` }); continue; }
-      steps.push(s);
+      else { steps.push(unsupported(at, line)); continue; }
+      steps.push(leaks(s) ? { action: 'unsupported', note: `${at}: assertion repeats typed personal data (not kept); assert on something else` } : s);
     } else if ((m = line.match(ACT)) && locator(m[1])) {
       const loc = locator(m[1]), act = m[2] === 'selectOption' ? 'select' : m[2];
       const s = { action: act, ...loc };
       if (act === 'press') s.key = unq(m[3] ?? '');
       if (act === 'fill' || act === 'select') {
-        const [v, why] = scrub(`${loc.label ?? ''} ${loc.name ?? ''} ${loc.placeholder ?? ''} ${loc.testId ?? ''} ${loc.css ?? ''}`, unq(m[3] ?? ''));
+        const raw = unq(m[3] ?? ''), [v, why] = scrub(`${loc.label ?? ''} ${loc.name ?? ''} ${loc.placeholder ?? ''} ${loc.testId ?? ''} ${loc.css ?? ''}`, raw, act === 'fill');
         s.value = v;
+        if (why && raw.length >= 4) typed.add(raw);
         // codegen records a click to focus before every fill: drop it, the fill focuses the field itself.
         const { action: prevAct, ...prevLoc } = steps.at(-1) ?? {};
         if (act === 'fill' && prevAct === 'click' && JSON.stringify(prevLoc) === JSON.stringify(loc)) steps.pop();
         if (why) warnings.push(`step ${steps.length + 1} (${act}): typed value ${why}; replaced with {"synthetic": "${v.synthetic}"}`);
       }
-      steps.push(s);
-    } else steps.push({ action: 'unsupported', note: `${at}: ${line}` });
+      steps.push(leaks(s) ? { action: 'unsupported', note: `${at}: locator repeats typed personal data (not kept); use another locator` } : s);
+    } else steps.push(unsupported(at, line));
   }
   steps.forEach((s, i) => {
     if (s.css || s.xpath || s.nth) {
