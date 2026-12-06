@@ -47,3 +47,10 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Prompt-injection defence, audit log, evidence retention, test-data cleanup, provider data policy | PARTIAL (central policy, audit log, untrusted() fencing, output validator, provider data policy WORKING: `policy-*.test.mjs`; evidence retention and test-data cleanup PLANNED) | untrusted content fenced in prompts; source/screenshots never sent to unapproved provider (test) |
 | SBOM, reproducible build, dependency scanning in CI | PLANNED | CycloneDX SBOM in release; lockfile build reproducible |
 | Benchmarking methodology | PLANNED | doc + script measuring detection rate on fixtures (no invented numbers) |
+
+## Feature backlog (2026-12 build)
+
+| Feature | Status | Acceptance criteria |
+|---|---|---|
+| #1 UX friction + redundant-input detection (`ux.friction`) | WORKING (anonymous checks); signed-in re-ask / saved-address PARTIAL (logic unit-tested, not yet run against a real signed-in session) | `ux-friction.test.mjs`: fixture `/address` (location then typed address, city/state not derived from PIN code, no autocomplete) and `/contact` (phone asked twice) detected as `friction` PRODUCT_IMPROVEMENT findings with "removes N fields / ~S s" estimates; per-form and per-journey metrics in `meta` |
+

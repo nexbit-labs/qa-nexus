@@ -11,3 +11,5 @@
 | 8 | `/api/admin` reachable without auth | api | api.contract (expects 401) |
 | 9 | `/api/slow` takes 1.5s (budget 500ms) | api | api.contract |
 | 10 | JS console error on load | `/` | web.crawl |
+| 11 | "Use my current location" calls geolocation but leaves the address typed by hand; city/state not derived from the PIN code; no autocomplete | `/address` | ux.friction |
+| 12 | The same phone number asked twice (mobile + delivery updates) | `/contact` | ux.friction |
