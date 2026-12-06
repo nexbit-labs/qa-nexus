@@ -33,6 +33,10 @@ export async function appHosts(dev, appId) {
 // Hermes string tables run strings together ("...righttps://api.nivasto.com.android..."): take the host up to a known TLD.
 export const bundleHosts = (text) => [...new Set([...text.matchAll(/https?:\/\/((?:[a-z0-9-]+\.)*(?:api|rt|ws|gateway|backend)[a-z0-9-]*\.[a-z0-9.-]*?\.(?:com|in|io|app|dev|net|org|co)|(?:localhost|127\.0\.0\.1|10\.0\.2\.2|\d+\.\d+\.\d+\.\d+)(?::\d+)?)/gi)].map((m) => m[1].toLowerCase()))];
 
+// The lines that say why a flow failed: no JVM warnings or stack frames, whole lines only (a cut mid-word hid the assertion).
+export const failText = (out, max = 600) => out.split('\n').filter((l) => l.trim() && !/^\s+at |^WARNING: /.test(l))
+  .reduceRight((acc, l) => (acc.length + l.length < max ? `${l}\n${acc}` : acc), '').trim();
+
 const shot = (dev, file) => dev.platform === 'ios'
   ? sh('xcrun', ['simctl', 'io', dev.id, 'screenshot', file])
   : sh('sh', ['-c', `adb -s ${dev.id} exec-out screencap -p > '${file}'`]);
@@ -89,7 +93,7 @@ export const run = define('mobile.maestro', async ({ runDir, target, config }) =
       const t0 = Date.now(), name = (readFileSync(join(fdir, f), 'utf8').match(/^name:\s*(.+)$/m) || [])[1] || f;
       const r = await sh('maestro', ['--device', dev.id, 'test', ...envArgs, join(fdir, f), '--format', 'junit', '--output', ts + '.xml'], { timeout: mc.flowTimeoutMs || 180000, killSignal: 'SIGKILL' });
       const ok = r.code === 0, timedOut = r.code === -1 || r.code === null, dur = Date.now() - t0;
-      const log = redact(r.stdout + r.stderr).split('\n').filter((l) => !/^\s+at /.test(l)).join('\n').slice(-500);
+      const log = failText(redact(r.stdout + r.stderr));
       let ev = [];
       if (!ok) { const p = ts + '.png'; await shot(dev, p); if (existsSync(p)) ev = [join('evidence', 'mobile', id + '.png')]; }
       tests.push(test(`mobile.maestro.${rel}/${f}`, cat, ok ? 'PASSED' : 'FAILED', ok ? '' : (timedOut ? 'timeout: ' : '') + log, { itemId, durationMs: dur }));

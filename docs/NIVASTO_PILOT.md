@@ -88,6 +88,17 @@ The resident Maestro flows (`sign-in`, then `book`) were run on the iOS Simulato
 
 QA Nexus now reads the hosts an iOS app's embedded bundle calls before running its flows, and blocks every flow of an app that calls a host outside `allowedHosts` (and loopback/LAN).
 
+**Rerun on a local build.** A Release simulator build of the resident app was made from the same commit with `EXPO_PUBLIC_API_URL=http://localhost:4000` (bundle checked: `localhost` hosts only) and installed in place of the production-wired one. Runs `20261206T082209Z-e855`, `…084347Z-4707`, `…084617Z-d973`:
+
+| Check | Result |
+|---|---|
+| App reaches the local API | PASS: Explore lists the seeded PGs; the API logged the sign-in code to its console (no email sent) |
+| Sign-in end to end (email, code, first questions) | PASS by observation (`…d973`): the app returns to Explore signed in, gents filter applied |
+| Nivasto's `sign-in.yaml` | FAILED: stale test. Since `a7c7091` (2026-11-28, "browse without signing in") the app opens on Explore, and the Explore screen no longer shows "Find a PG", "Where" or "Search by PG name" |
+| Nivasto's `book.yaml` | NOT RUN: blocked by `sign-in`; it uses the same 18 old Explore anchors |
+
+Finding (TEST_DEFECT, S3): the resident Maestro flows do not match the app at `f21e4d9`. A copy patched only for the launch screen is in the scratch clone's `.qa-nexus/maestro-resident/`. Booking and payment on mobile stay unverified until the flows are updated.
+
 Also during this pilot: a probe guest `qa.nexus.probe@example.com` was created in the local dev database `nestify_qa`.
 
 **Release verdict for this pilot: INSUFFICIENT_EVIDENCE.** The gate printed NOT READY, but its blockers are unreviewed infrastructure items and "no build result". Mobile, authenticated web flows and independent invariant checks were not run.
@@ -104,7 +115,7 @@ All are covered by unit tests: 194 of 196 pass. The remaining failure (`profiles
 
 ## 6. Backlog (Nivasto vertical slice first)
 
-1. **Mobile:** install a resident build that points at the local API (the installed one calls production), then run the read-only Maestro flows (`sign-in`, `explore-filters`, `compare`, `language`, `persona-tour`) on the iOS Simulator, then the Android emulator. The owner confirmed the local backend uses Razorpay test mode and dummy SMS, WhatsApp and email, so booking and payment flows may run against the local API only.
+1. **Mobile:** update the resident Maestro flows to the browse-first Explore screen (done: local-API resident build installed), then run the read-only Maestro flows (`sign-in`, `explore-filters`, `compare`, `language`, `persona-tour`) on the iOS Simulator, then the Android emulator. The owner confirmed the local backend uses Razorpay test mode and dummy SMS, WhatsApp and email, so booking and payment flows may run against the local API only.
 2. **Authenticated web:** `config.roles` with Nivasto's seeded dev accounts → `web.auth` and `web.rbac` on admin and guest. Prerequisite for tenant-isolation checks from the outside.
 3. **Independent invariant checks:** QA Nexus-owned API tests (concurrent holds, duplicate webhooks with a test signature, refund caps, cross-tenant reads) against a throwaway Nivasto database, so verification does not rest on the developers' tests alone.
 4. **Test-suite adapter:** run the target's own suites (`node --test`, Jest, Vitest, Playwright) and map JUnit results to inventory items (stages 13, 14, 21).

@@ -17,7 +17,7 @@ import { planTasks } from '../../orchestrator/router.mjs';
 import { findLocaleDirs } from '../../orchestrator/locales.mjs';
 import { detectCapabilities } from '../../orchestrator/profiles.mjs';
 import { run as i18n } from '../../adapters/content/i18n.mjs';
-import { flowPlan, bundleHosts } from '../../adapters/mobile/maestro.mjs';
+import { flowPlan, bundleHosts, failText } from '../../adapters/mobile/maestro.mjs';
 
 const repo = (files) => {
   const root = mkdtempSync(join(tmpdir(), 'qan-m-'));
@@ -198,4 +198,9 @@ test('maestro flowPlan: config.yaml is not a flow; flowsOrder first; continueOnF
 test('maestro bundleHosts: finds API hosts in a Hermes string table, including run-together strings', () => {
   const t = 'e-search-corner-up-righttps://api.nivasto.com.android.voicemail.permission xx https://rt.nivasto.com.googleusercontent http://192.168.0.105:4000/v1 https://docs.swmansion.com/x';
   assert.deepEqual(bundleHosts(t).sort(), ['192.168.0.105:4000', 'api.nivasto.com', 'rt.nivasto.com']);
+});
+
+test('maestro failText: keeps whole failure lines, drops JVM warnings', () => {
+  const out = 'Running flow\nAssertion is false: "Mobile number or email" is visible\n\n1/1 Flow Failed\n' + 'WARNING: sun.misc.Unsafe x\n'.repeat(20);
+  assert.equal(failText(out), 'Running flow\nAssertion is false: "Mobile number or email" is visible\n1/1 Flow Failed');
 });
