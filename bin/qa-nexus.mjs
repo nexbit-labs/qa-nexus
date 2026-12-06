@@ -48,7 +48,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, format: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, format: { type: 'string' }, note: { type: 'string' }, screenshot: { type: 'string' }, severity: { type: 'string' }, filter: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -365,6 +365,8 @@ const commands = {
 Object.assign(commands, (await import('../orchestrator/intel/cli.mjs')).default({ target, opt, rest, out, die, currentRun, loadConfig }));
 // requirements add|list|cases|rtm (orchestrator/requirements/cli.mjs)
 Object.assign(commands, (await import('../orchestrator/requirements/cli.mjs')).default({ target, opt, rest, out, die, currentRun, loadConfig }));
+// manual start|status|next|record (orchestrator/manual.mjs)
+Object.assign(commands, (await import('../orchestrator/manual.mjs')).default({ target, opt, rest, out, die, currentRun }));
 
 if (!cmd || opt.help || !commands[cmd]) {
   console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${profileNames().join('|')}] [--agents] [--json]`);

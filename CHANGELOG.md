@@ -31,5 +31,9 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - RTM (`requirements rtm --format md|csv|xlsx|json`): requirement -> linked screens/items -> cases and their results -> defects, status covered / partial / not implemented / unspecified; traceability now also matches pages the crawl reached; not-implemented requirements become MISSING_FEATURE findings.
 - `/qa-requirements` command; qa-33 uses the CLI readers and refines cases. Sample PRD `examples/requirements/fixture-shop-prd.pdf` (regenerate with `scripts/make-sample-prd.mjs`).
 
+### Manual testing mode (branch `feat/manual-mode`, backlog #3, on top of #2)
+- `qa-nexus manual start [--filter]`, `next`, `record <case> pass|fail|blocked|skip [--note] [--screenshot] [--severity]`, `status`; `/qa-manual` walks a person through the checklist.
+- Results go to `results/manual.json`: each case is a `case` coverage item, each failure a CONFIRMED_DEFECT finding (screenshot copied to `evidence/manual/`, note redacted), and the RTM shows each case's result. Screenshots are stored as they are: synthetic data only.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
