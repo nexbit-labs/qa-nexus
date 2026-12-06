@@ -109,7 +109,7 @@ Finding (TEST_DEFECT, S3): the resident Maestro flows do not match the app at `f
 
 Cause, from the local database: both payment orders this stack has ever made are stuck in `creating` with no Razorpay order id, and no payment exists. The local API sends orders to Razorpay's test API (`api.razorpay.com`, `rzp_test` key) and never got an order back; the API log has no line about it. Likely an invalid or expired test key pair, or no route to Razorpay; not confirmed, because QA Nexus did not call Razorpay itself. Two follow-ups for Nivasto: (1) S3 observability: a failed gateway call leaves no log line; (2) environment: valid Razorpay test keys are needed, or the app pointed at `scripts/ios-stack.mjs` (fake gateway on :4100), before payment can be tested on mobile.
 
-Booking holds made by these runs: four 10-minute holds on "Lake View Residency" for `qa.nexus.mobile1@example.com`; three ended as `abandoned`, the last is `pending_payment` and is released by the API's own reconcile job.
+Booking holds made by these runs: three 10-minute holds on "Lake View Residency" for `qa.nexus.mobile1@example.com`; two ended as `abandoned`, the last is `pending_payment` and is released by the API's own reconcile job.
 
 Also during this pilot: a probe guest `qa.nexus.probe@example.com` was created in the local dev database `nestify_qa`.
 
