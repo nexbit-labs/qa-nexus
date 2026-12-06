@@ -27,6 +27,7 @@ function render(){
  const area=a=>D.tests.filter(t=>t.area===a);
  const panel=a=>{const t=area(a),f=D.findings.filter(x=>x.category===a||(a==='performance'&&['load','network'].includes(x.category)));return t.length||f.length?tbl(['Test/Finding','Status'],[...t.map(x=>[esc(x.id),esc(x.status)]),...f.map(x=>[esc(x.title),esc(x.severity)])]):'<b>NOT RUN</b>'};
  const ev=D.findings.flatMap(f=>(f.evidence||[]).filter(e=>/\.(png|jpe?g|webp|gif)$/i.test(e)).map(e=>`<img class="t" loading="lazy" src="/files/runs/${esc(s.runId)}/${esc(e)}" title="${esc(f.id)}" onclick="$('#viewer img').src=this.src;$('#viewer').style.display='flex'">`));
+ const cap=[...new Set(D.findings.flatMap(f=>(f.evidence||[]).filter(e=>/\.(trace\.zip|webm)$/.test(e))))].map(e=>{const fs=D.findings.filter(f=>(f.evidence||[]).includes(e)).map(f=>esc(f.id||f.title)).join(', '),u=`/files/runs/${esc(s.runId)}/${esc(e)}`;return [e.endsWith('.webm')?`<video src="${u}" controls preload="none" width="240"></video>`:`<a href="${u}" download>${esc(e.split('/').pop())}</a> <small>open: npx playwright show-trace &lt;file&gt;</small>`,fs]});
  const hist=O.runs.map(r=>[esc(r.runId),`<span class="g ${gcls(r.gate.status)}">${esc(r.gate.status)}</span>`,r.open,Object.entries(r.severity).map(([k,v])=>k+':'+v).join(' '),r.itemCoverage.coverage+'%']);
  $('#m').innerHTML=
   sec('Overview',`<p>Run <code>${esc(s.runId)}</code> · mode ${esc(s.mode)} · profile ${esc(s.profile)}<br>Base URL ${esc(s.baseUrl||'none')}<br>Stack ${esc(JSON.stringify(D.inventory.stack||{}))} · ${D.inventory.items} inventory items<br>Item coverage ${D.itemCoverage.executed}/${D.itemCoverage.discovered} = ${D.itemCoverage.coverage}%</p>`)+
@@ -37,6 +38,7 @@ function render(){
   sec('Severity (open)',tbl(['Severity','Count'],sevs))+
   sec('Defects',`<input id="q" placeholder="search" oninput="defs()"><select id="fs" onchange="defs()"><option value="">any severity</option>${['S0','S1','S2','S3','S4'].map(x=>`<option>${x}</option>`).join('')}</select><select id="fc" onchange="defs()"><option value="">any category</option>${[...new Set(D.findings.map(f=>f.category))].map(x=>`<option>${esc(x)}</option>`).join('')}</select><div id="dt"></div>`,'wide')+
   sec('Evidence',ev.join('')||'<i>no screenshots</i>','wide')+
+  sec('Failure traces and video',`<small>Traces hold unredacted cookies and request data: keep them inside the team.</small>`+tbl(['Trace / video','Findings'],cap),'wide')+
   sec('Accessibility',panel('accessibility'))+sec('Performance',panel('performance'))+sec('Security',panel('security'))+
   sec('Blocked / untested',tbl(['What','Why'],D.blocked.map(b=>[esc(b.what),esc(b.why)])))+
   sec('Run history',tbl(['Run','Gate','Open','Severity','Item coverage'],hist),'wide');

@@ -24,6 +24,7 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Feature | Status | Acceptance criteria |
 |---|---|---|
 | Role auth, RBAC matrix, visual diff, browser/network matrix, regression test generation | WORKING (Firefox headless crashes on this Mac) | `webgaps-adapters.test.mjs` 6/6 |
+| Trace + video per browser failure (`config.evidence.trace|video`: off / on-failure / always; trace on-failure, video off by default) in crawl, interact, matrix, visual, rbac and run-regression; linked from the finding, HTML report and dashboard; pruned by retention | WORKING (backlog item 33, branch `claude/trace-video-09cbbc`) | `failure-capture.test.mjs`: fixture `/` (broken link + console error) keeps `trace.zip` + `.webm` referenced from both findings, `/about` keeps none, retention removes them; `advanced-regression.test.mjs`: failed spec carries the runner's trace; `report-writer.test.mjs`: trace linked |
 | Provider-independent agent runner (Claude Code, Codex, Gemini, Cursor, Ollama, BYO-key HTTP) | IN PROGRESS (core-extensibility) | fake CLI + fake HTTP tests; missing key → BLOCKED |
 | Custom agents, skills, third-party adapters, SDK | IN PROGRESS (core-extensibility) | sample extension appears in `plan` |
 | npm package, global CLI, Apache-2.0, notices, release-please, community files | IN PROGRESS (packaging-release) | `npm pack` + temp-prefix install runs `doctor` and `init` |

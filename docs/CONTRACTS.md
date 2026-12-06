@@ -20,6 +20,7 @@ Never edit another stream's paths. If you need a change there, note it in your f
 - `findings.json` — consolidated, deduped findings array
 - `coverage.json`, `gate.json`
 - `evidence/<adapter>/...` — screenshots, logs, traces (paths stored relative to run dir)
+- `evidence/web/capture/<name>.trace.zip|.webm` — Playwright trace/video of a failed browser check (`config.evidence.trace|video`); listed in that finding's (and failed test's) `evidence`. Not redactable: holds cookies, headers and request bodies; chmod 600, never leaves the run dir, pruned with `evidence/` by retention
 - `reports/` — md, json, csv, junit.xml, html, allure-results/
 
 ## state.json

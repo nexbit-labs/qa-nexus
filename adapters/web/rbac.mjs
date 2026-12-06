@@ -17,9 +17,8 @@ export async function run({ runDir, baseUrl, config = {} }) {
       const id = `web.rbac.${role}.${slug(route)}`; const s0 = Date.now();
       const done = (status, message) => tests.push({ id, itemId: null, category: 'auth', status, durationMs: Date.now() - s0, message });
       if (role !== 'anonymous' && !existsSync(authFile(runDir, role))) { done('BLOCKED', `no auth state for role ${role} (login blocked or auth not run)`); continue; }
-      const ctx = await contextFor(browser, role, runDir, { baseURL: baseUrl }, config);
+      const ctx = await contextFor(browser, role, runDir, { baseURL: baseUrl }, config), page = await ctx.newPage(), f0 = findings.length;
       try {
-        const page = await ctx.newPage();
         const res = await page.goto(route, { timeout: config.timeouts?.pageMs ?? 30000 });
         const finalPath = new URL(page.url()).pathname; const status = res?.status() ?? 0;
         const denied = status >= 400 || finalPath !== new URL(route, 'http://x').pathname;
@@ -33,7 +32,11 @@ export async function run({ runDir, baseUrl, config = {} }) {
           classification: expect === 'deny' ? 'CONFIRMED_DEFECT' : 'SUSPECTED_DEFECT', confidence: expect === 'deny' ? 0.85 : 0.7,
           expected: expect, actual, reportedBy: A, impact: expect === 'deny' ? 'Possible broken access control' : 'Legitimate users blocked',
         }));
-      } catch (e) { done('FAILED', String(e.message).split('\n')[0]); } finally { await ctx.close(); }
+      } catch (e) { done('FAILED', String(e.message).split('\n')[0]); } finally {
+        const t = tests.at(-1), ev = await ctx.qnCapture(page, `rbac.${role}${route}`, t.status === 'FAILED');
+        if (ev.length) for (const x of [t, ...findings.slice(f0)]) x.evidence = [...(x.evidence ?? []), ...ev];
+        await ctx.close();
+      }
     }
   } finally { await browser.close(); }
   return finish(runDir, A, t0, tests, findings);

@@ -25,5 +25,10 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### Failure evidence: trace + video (branch `claude/trace-video-09cbbc`, backlog item 33)
+- `config.evidence.trace` / `config.evidence.video` (`off` | `on-failure` | `always`; defaults trace `on-failure`, video `off`), applied in `guardedContext` so every browser adapter gets it. A page whose checks fail keeps `evidence/web/capture/<name>.trace.zip` (+ `.webm`), listed in its findings' and failed tests' `evidence`; passing pages keep nothing (recorded, then dropped). Crawl captures on functional/responsive failures only (axe and spacing findings already carry the HTML); login pages are never captured (the trace would hold the typed password).
+- `web.crawl` and `web.interact` now use `guardedContext` (interact gains the safety policy's route guard). `web.gen-regression` writes `trace`/`video` into the generated Playwright config; `web.run-regression` copies the runner's trace/video of failed and flaky specs into the run.
+- HTML report links traces/videos; dashboard has a "Failure traces and video" panel (inline video, trace download) and serves `.zip`/`.webm`. Traces are unredacted: chmod 600, run dir only, pruned with `evidence/` by retention (docs/SECURITY_POLICY.md).
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

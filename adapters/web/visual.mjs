@@ -55,7 +55,7 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
       const ctx = await guardedContext(browser, { viewport: { width: vw, height: 800 }, baseURL: baseUrl, reducedMotion: 'reduce',
         ...(v.role && existsSync(authFile(runDir, v.role)) ? { storageState: authFile(runDir, v.role) } : {}) }, { config, runDir, target });
       for (const route of routes) {
-        const id = `web.visual.${slug(route)}.${vw}`; const s0 = Date.now(); const page = await ctx.newPage();
+        const id = `web.visual.${slug(route)}.${vw}`; const s0 = Date.now(); const page = await ctx.newPage(), f0 = findings.length;
         const res = (status, message) => tests.push({ id, itemId: null, category: 'visual', status, durationMs: Date.now() - s0, message });
         try {
           const r = await page.goto(route, { timeout: config.timeouts?.pageMs ?? 30000, waitUntil: 'networkidle' });
@@ -68,7 +68,10 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
           const ev = `evidence/${A}/${slug(route)}@${vw}.actual.png`; mkdirSync(join(runDir, 'evidence', A), { recursive: true }); writeFileSync(join(runDir, ev), shot);
           res('FAILED', `diff ${(ratio * 100).toFixed(2)}% > ${(v.maxDiffRatio * 100).toFixed(2)}%`);
           findings.push(mkFinding({ title: `Visual change on ${route} at ${vw}px`, description: `Screenshot differs from baseline by ${(ratio * 100).toFixed(2)}% of pixels (threshold ${v.threshold}).`, category: 'visual', route, expected: 'matches baseline', actual: `${(ratio * 100).toFixed(2)}% pixels differ`, evidence: [ev], reportedBy: A, confidence: 0.8, remediation: 'If intentional, re-run with config.visual.update=true to accept the new baseline.' }));
-        } catch (e) { res('FAILED', String(e.message).split('\n')[0]); } finally { await page.close(); }
+        } catch (e) { res('FAILED', String(e.message).split('\n')[0]); } finally {
+          const t = tests.at(-1), ev = await ctx.qnCapture(page, `visual${route}@${vw}`, t?.status === 'FAILED');
+          if (ev.length) for (const x of [t, ...findings.slice(f0)]) x.evidence = [...(x.evidence ?? []), ...ev];
+        }
       }
       await ctx.close();
     }

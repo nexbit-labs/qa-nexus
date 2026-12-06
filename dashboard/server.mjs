@@ -5,7 +5,7 @@ import { join, resolve, extname, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load, analyze } from '../orchestrator/report/index.mjs';
 
-const MIME = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.md': 'text/plain; charset=utf-8', '.csv': 'text/csv', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.log': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
+const MIME = { '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.md': 'text/plain; charset=utf-8', '.csv': 'text/csv', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.log': 'text/plain; charset=utf-8', '.pdf': 'application/pdf', '.webm': 'video/webm', '.zip': 'application/zip' };
 
 export function startDashboard({ target = process.cwd(), port = 4600 } = {}) {
   const base = join(resolve(target), '.qa-nexus');
