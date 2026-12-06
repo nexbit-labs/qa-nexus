@@ -58,6 +58,6 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | `claude plugin validate .` | passed |
 | CLI `run --profile standard` on the fixture app | all 10 planted defects found; gate NOT READY |
 | Live agent run | qa-30 only (one agent, local fixture). Full director run with specialists: NOT RUN yet |
-| CI workflows on GitHub | NOT RUN: needs a pushed branch (owner approval) |
-| Windows | NOT RUN locally; CI matrix has `windows-latest` and runs on first push |
+| CI workflows on GitHub | `ci` run 47653604833 (workflow_dispatch, 2026-12-06): gate-enforcement, package, unit and smoke pass on ubuntu (node 20/22/24), macOS and Windows; integration (ubuntu only) 9 pass, 2 skipped (maestro, uv not installed), 1 fail (the `mobile.maestro` NOT_APPLICABLE assertion above). `qa-pr`, `qa-release-gate`, `qa-scheduled`, `release` not run |
+| Windows | unit + smoke pass on `windows-latest` (node 22) in CI; integration is Linux-only by design; no live Windows run of adapters |
 

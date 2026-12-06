@@ -6,7 +6,7 @@ Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 
 ## Open
 - Live agent runs: qa-30 (verifier) ran live on the fixture app (2026-12-06); the director with specialists has not yet run end to end.
-- CI workflows have not yet been run on GitHub.
+- CI: the `ci` workflow ran once (2026-12-06, red only on the mobile.maestro assertion); `qa-pr`, `qa-release-gate`, `qa-scheduled` and `release` have not run.
 - Firefox headless crashes on this Mac; cross-browser runs should use chromium and webkit here.
 - TypeScript modular monorepo is planned (a later single migration); core is JavaScript ESM today.
 - Result caching, screenshot deduplication and automatic per-agent token measurement are not built; the `ai-review` CI step is a placeholder.
@@ -25,4 +25,4 @@ Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 - Agent findings are model judgments; only verified (qa-30) S0/S1 should be treated as confirmed.
 - Bash guard hook covers Bash only, not MCP browser tools or file writes.
 - The fixture app proves the adapters on 10 planted defects; it is not a benchmark for real apps.
-- Windows is untested (macOS arm64 only).
+- Windows: unit and smoke tests pass in CI; adapters and integration tests have not run on Windows.
