@@ -25,5 +25,9 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### Form edge inputs (branch `claude/form-edge-inputs-d4bb64`)
+- `web.forms` adapter (deps `web.crawl`, every-adapter profiles): per field empty, whitespace-only, maxlength+1, Unicode/emoji, RTL, leading zeros/negative/decimal, past/future dates, invalid email/mobile, malformed PIN code/PAN/GSTIN/IFSC, SQL/XSS-looking strings (local hosts only). Compares the client verdict with the server's (replaying the learned request), checks the error sits next to the field and typed input survives, and flags double submit and reload/back re-submission. Submits only on local or `config.allowMutations` hosts; elsewhere native validation only.
+- Fixture app: `/details` and `/address` forms with planted defects 11-16 (`tests/fixtures/app/KNOWN_DEFECTS.md`); test `tests/unit/forms-adapter.test.mjs`.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

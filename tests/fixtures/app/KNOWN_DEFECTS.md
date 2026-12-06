@@ -11,3 +11,11 @@
 | 8 | `/api/admin` reachable without auth | api | api.contract (expects 401) |
 | 9 | `/api/slow` takes 1.5s (budget 500ms) | api | api.contract |
 | 10 | JS console error on load | `/` | web.crawl |
+| 11 | Server accepts PIN codes (and blank PAN) the client pattern/required rejects | `/details` -> `POST /api/details` | web.forms (client/server disagree) |
+| 12 | Mobile/name error shown in a banner ~600px above the field | `/details` | web.forms (error not next to field) |
+| 13 | No double-submit guard: two clicks create two records | `/details` | web.forms (double submit) |
+| 14 | Malformed PAN accepted by client and server | `/details` | web.forms (malformed format) |
+| 15 | Server-rejected PIN code re-renders the form with every field empty | `POST /address` (422) | web.forms (input cleared) |
+| 16 | Successful POST answers 200 instead of a redirect: reload re-submits | `POST /address` | web.forms (reload after submit) |
+
+Side effects of the same pages, also reported by web.forms: `/details` name `maxlength=40` is not enforced by the server, `/address` city is not validated server-side.
