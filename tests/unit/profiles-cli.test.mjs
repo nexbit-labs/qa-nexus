@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '../../bin/qa-nexus.mjs');
 const cli = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, CI: '1', ...env } });
@@ -39,9 +40,11 @@ test('test <remote url> without --authorize-host fails with the fix command, no 
   assert.equal(r.status, 1);
   assert.match(r.stderr, /fix: qa-nexus test https:\/\/example\.org --authorize-host example\.org/);
 });
-test('test <repo> with no running app: static run completes, prints start hint', () => {
+test('test <repo> with no running app: static run completes, prints start hint', async () => {
   const t = mkdtempSync(join(tmpdir(), 'qan-pcli-'));
-  writeFileSync(join(t, 'package.json'), '{"scripts":{"start":"node s.js"},"dependencies":{"express":"4"}}');
+  // A port known to be closed: the framework default (3000) may be taken by another app on the machine.
+  const port = await new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  writeFileSync(join(t, 'package.json'), JSON.stringify({ scripts: { start: `PORT=${port} node s.js` }, dependencies: { express: '4' } }));
   writeFileSync(join(t, 's.js'), "app.get('/x', h)");
   const r = cli(['test', t, '--yes', '--profile', 'smoke']);
   assert.match(r.stderr, /Start it yourself: npm run start/);
