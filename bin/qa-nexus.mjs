@@ -48,7 +48,7 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, steps: { type: 'string' }, check: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
@@ -355,6 +355,21 @@ const commands = {
     const findings = consolidate(dir);
     const gate = evaluateGate(dir, cfg);
     summary(dir, r.state, findings, computeCoverage(dir), gate, await writeReportsLazy(dir));
+  },
+  // `write-test --steps FILE [--check] [--output PATH]`: step list -> Playwright spec in .qa-nexus/tests/ (adapters/web/write-test.mjs).
+  async 'write-test'() {
+    const f = opt.steps ?? rest[0];
+    if (!f) die('usage: qa-nexus write-test --steps <steps.json> [--base-url URL] [--check] [--output PATH]');
+    const { readSteps, writeTest } = await import('../adapters/web/write-test.mjs');
+    const config = loadConfig();
+    let w;
+    try { w = writeTest({ target, spec: readSteps(resolve(f)), config, baseUrl: opt['base-url'], out: opt.output }); } catch (e) { die(e.message); }
+    if (!opt.check) return out(`wrote ${w.file}`, w);
+    if (opt.output) die('--check runs .qa-nexus/tests/ only; drop --output');
+    const { run } = await import('../adapters/web/run-regression.mjs');
+    const r = await run({ runDir: join(w.dir, '.run'), target, baseUrl: opt['base-url'] ?? config.baseUrl, config: { ...config, regression: { ...config.regression, dir: 'tests' } } });
+    out([`wrote ${w.file}`, `${r.status}${r.blocker ? ` - ${r.blocker}` : ''}`, ...r.tests.map((t) => `  ${t.status} ${t.message}`)].join('\n'), { ...w, result: r });
+    process.exitCode = r.status === 'PASSED' ? 0 : 1;
   },
   async runs() {
     out(listRuns(target).join('\n') || 'no runs', listRuns(target));

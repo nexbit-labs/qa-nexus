@@ -1,7 +1,7 @@
-// Execute generated specs in <target>/.qa-nexus/regression/ with the Playwright test runner (JSON reporter).
+// Execute generated specs in <target>/.qa-nexus/regression/ (or config.regression.dir, e.g. 'tests' for /qa-write-test specs) with the Playwright test runner (JSON reporter).
 // Failures are retried once by the runner: pass-on-retry => flaky (finding + test.flaky). Locator failures get bounded healing (heal.mjs).
 import { existsSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { join, resolve, basename } from 'node:path';
+import { join, resolve, basename, sep } from 'node:path';
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -37,11 +37,12 @@ function runPw(cli, dir, env, args) {
 }
 
 export async function run({ runDir, baseUrl, target, config = {} }) {
-  const t0 = Date.now(), tgt = targetOf(runDir, target), dir = resolve(tgt, '.qa-nexus', 'regression');
-  const rc = config.regression ?? {}, healMax = rc.heal?.maxAttempts ?? 3, healOn = rc.heal?.enabled !== false;
+  const rc = config.regression ?? {}, t0 = Date.now(), tgt = targetOf(runDir, target), dir = resolve(tgt, '.qa-nexus', rc.dir ?? 'regression'); // 'tests' = /qa-write-test specs
+  if (!dir.startsWith(resolve(tgt, '.qa-nexus') + sep)) throw new Error('regression.dir must stay inside .qa-nexus');
+  const healMax = rc.heal?.maxAttempts ?? 3, healOn = rc.heal?.enabled !== false;
   const acceptHeals = rc.acceptHeals === true || process.env.QA_NEXUS_ACCEPT_HEALS === '1';
   const skip = (message) => finish(runDir, A, t0, [{ id: A, itemId: null, category: 'regression', status: 'SKIPPED', durationMs: 0, message }], []);
-  if (!existsSync(join(dir, 'playwright.config.mjs')) || !readdirSync(dir).some((f) => f.endsWith('.spec.mjs'))) return skip('no generated specs (run web.gen-regression first)');
+  if (!existsSync(join(dir, 'playwright.config.mjs')) || !readdirSync(dir).some((f) => f.endsWith('.spec.mjs'))) return skip(`no specs in .qa-nexus/${rc.dir ?? 'regression'} (run web.gen-regression or qa-nexus write-test first)`);
   const cli = playwrightCli(tgt);
   if (!cli) return finish(runDir, A, t0, [], [], { blocker: PW_BLOCKER });
   const env = { QA_BASE_URL: baseUrl ?? '' };

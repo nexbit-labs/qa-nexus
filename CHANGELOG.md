@@ -25,5 +25,10 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### Plain-English test authoring (backlog item 25)
+- `/qa-write-test "<scenario>"`: Claude explores the live app with the Playwright MCP and writes a step list (role/label locators); `qa-nexus write-test --steps <file> [--check]` validates it and emits a Playwright spec into `<target>/.qa-nexus/tests/`. Deterministic, stdlib only, no LLM call in the engine.
+- Validation: allowed actions and ARIA roles only, no CSS/XPath, first step `goto`, last step an assertion, no `not`/`soft`/`timeout` options, hosts checked against `allowedHosts`, synthetic data or `{env}` for credentials (real emails, secret literals and card-like numbers refused), output outside `.qa-nexus/` only where the policy allows writes.
+- `web.run-regression` takes `config.regression.dir` (default `regression`), so authored specs run through the same runner, retry and locator healing.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
