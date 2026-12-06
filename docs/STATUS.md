@@ -47,3 +47,10 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Prompt-injection defence, audit log, evidence retention, test-data cleanup, provider data policy | PARTIAL (central policy, audit log, untrusted() fencing, output validator, provider data policy WORKING: `policy-*.test.mjs`; evidence retention and test-data cleanup PLANNED) | untrusted content fenced in prompts; source/screenshots never sent to unapproved provider (test) |
 | SBOM, reproducible build, dependency scanning in CI | PLANNED | CycloneDX SBOM in release; lockfile build reproducible |
 | Benchmarking methodology | PLANNED | doc + script measuring detection rate on fixtures (no invented numbers) |
+
+## Feature backlog (2026-12 build)
+
+| Feature | Status | Acceptance criteria |
+|---|---|---|
+| #2 Requirements doc -> test cases -> RTM (`qa-nexus requirements add|list|cases|rtm`, `/qa-requirements`, qa-33) | WORKING for PDF (text layer), DOCX, HTML/Markdown, ZIP exports, URL (GET), case generation, CSV/XLSX export and the RTM; PARTIAL: TestRail/Zephyr Scale/Xray CSV layouts not yet imported into a live instance (headers not checked against vendor docs), XLSX read/write only checked by our own reader and zip parser (not opened in Excel/LibreOffice), scanned PDFs (no OCR), Confluence/Notion pages behind sign-in (use their exports) | `requirements.test.mjs` 6/6: `examples/requirements/fixture-shop-prd.pdf` (Chromium-written) yields 6 requirements and 15 cases; against the fixture app the RTM marks FR-3 (password reset) and the order-history story *not implemented*, NFR-1 *unspecified*, FR-1/2/4 linked to real screens; `requirements rtm` writes MISSING_FEATURE findings; a manual result on a case id shows in the RTM |
+

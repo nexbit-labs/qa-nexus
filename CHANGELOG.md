@@ -25,5 +25,11 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### Requirements to test cases and RTM (branch `feat/requirements-rtm`, backlog #2)
+- `qa-nexus requirements add <file|url>`: PDF (Flate streams, object streams, ToUnicode fonts; no OCR), DOCX, XLSX, HTML/Markdown (Confluence/Notion exports), ZIP of those, http(s) URL through the policy layer. Extracts ids, must/shall/should statements, user stories, Given/When/Then with source page/line; stable ids, re-adding is a no-op; vague requirements are marked unspecified.
+- Manual test cases per requirement (positive, negative with synthetic data, boundaries from numbers such as "at most 10 minutes" and "6-digit"); exports CSV, XLSX, TestRail, Zephyr Scale, Xray (`requirements cases --format`).
+- RTM (`requirements rtm --format md|csv|xlsx|json`): requirement -> linked screens/items -> cases and their results -> defects, status covered / partial / not implemented / unspecified; traceability now also matches pages the crawl reached; not-implemented requirements become MISSING_FEATURE findings.
+- `/qa-requirements` command; qa-33 uses the CLI readers and refines cases. Sample PRD `examples/requirements/fixture-shop-prd.pdf` (regenerate with `scripts/make-sample-prd.mjs`).
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
