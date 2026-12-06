@@ -11,7 +11,7 @@ Date: 2026-12-06. QA Nexus branch `feat/nivasto-full-run`. Mode: AUDIT_ONLY, rea
 | Commit under test | `f21e4d9` (branch `build/test-builds`), the commit the running local stack was built from |
 | Static scans | Scratch clone checked out at `f21e4d9` (the developer's own checkout, `feat/room-chat` with uncommitted work, was not touched) |
 | Runtime targets | API `http://localhost:4000`, admin console `http://localhost:5174`, guest website `http://localhost:3100` (started from the clone with `next dev --webpack`) |
-| Not tested | Staging and production (`nivasto.com`): no requests sent |
+| Not tested | Staging and production (`nivasto.com`). Exception: see §4 "Mobile: production requests" |
 
 Port 3000, where `init` guessed the guest website, served an unrelated app ("CCTV Hub"). The first runtime results came from that app and were discarded. QA Nexus now prints what answers at each base URL and refuses an app whose home page does not match `config.apps[].expect`.
 
@@ -82,6 +82,14 @@ Nivasto's backend suite run at `f21e4d9` in the scratch clone: **504 / 504 passe
 | Terraform misconfigurations (unrestricted egress rated S0, public load balancer, unencrypted SNS, missing VPC flow logs and so on) | Infrastructure review items; the S0 rating comes from trivy's CRITICAL label. Needs human review before it is allowed to block a release |
 | TBT and LCP over budget on `/` | Measured on a dev server; needs a production build before it counts |
 
+### Mobile: production requests (incident)
+
+The resident Maestro flows (`sign-in`, then `book`) were run on the iOS Simulator with QA Nexus. Every `sign-in` attempt failed and `book` never ran (BLOCKED). Cause: the installed `com.nivasto.resident` build, reinstalled on the simulator by another session at 12:50, embeds `https://api.nivasto.com` and `https://rt.nivasto.com`; it does not use the local API. So these sign-in attempts asked **production** to send an OTP to synthetic addresses: `maestro.guest@example.com` (several) and `qa.nexus.mobile1@example.com` (one). No booking, payment or account change was made. The installed `com.nivasto.partner` build uses only `localhost` hosts.
+
+QA Nexus now reads the hosts an iOS app's embedded bundle calls before running its flows, and blocks every flow of an app that calls a host outside `allowedHosts` (and loopback/LAN).
+
+Also during this pilot: a probe guest `qa.nexus.probe@example.com` was created in the local dev database `nestify_qa`.
+
 **Release verdict for this pilot: INSUFFICIENT_EVIDENCE.** The gate printed NOT READY, but its blockers are unreviewed infrastructure items and "no build result". Mobile, authenticated web flows and independent invariant checks were not run.
 
 ## 5. QA Nexus changes made from this pilot
@@ -91,11 +99,12 @@ All are covered by unit tests: 194 of 196 pass. The remaining failure (`profiles
 - Run identity: print what answers at each base URL; refuse an app whose home page does not match `config.apps[].expect`.
 - i18n: locale folders found anywhere in a monorepo and compared per folder; `<ns>.<lang>.json` files grouped by language; `config.i18n.languages` reports missing languages; English-as-key dictionaries no longer flagged as raw keys; the pseudo-locale probe skips visually hidden elements.
 - OpenAPI contracts: webhook receivers are not probed; a 400 or 422 on a derived "no input needed" GET is reported as a spec gap (S3), not a broken endpoint; a configured spec is never overridden by discovery.
+- Mobile: Maestro runs flows in `config.yaml` order with `-e` env and stops at the first failure when the app's config says so; an app build that calls a host outside `allowedHosts` is not run.
 - Security scan: semgrep and trivy skip build output (`.next`, `.expo`, `build-*` and others); a 229 MB `.next` had pushed semgrep past the timeout.
 
 ## 6. Backlog (Nivasto vertical slice first)
 
-1. **Mobile:** run the read-only Maestro flows (`sign-in`, `explore-filters`, `compare`, `language`, `persona-tour`) on the iOS Simulator, then the Android emulator. Booking and payment flows wait for the owner to confirm the local backend uses Razorpay test mode and does not send real SMS, WhatsApp or email.
+1. **Mobile:** install a resident build that points at the local API (the installed one calls production), then run the read-only Maestro flows (`sign-in`, `explore-filters`, `compare`, `language`, `persona-tour`) on the iOS Simulator, then the Android emulator. The owner confirmed the local backend uses Razorpay test mode and dummy SMS, WhatsApp and email, so booking and payment flows may run against the local API only.
 2. **Authenticated web:** `config.roles` with Nivasto's seeded dev accounts → `web.auth` and `web.rbac` on admin and guest. Prerequisite for tenant-isolation checks from the outside.
 3. **Independent invariant checks:** QA Nexus-owned API tests (concurrent holds, duplicate webhooks with a test signature, refund caps, cross-tenant reads) against a throwaway Nivasto database, so verification does not rest on the developers' tests alone.
 4. **Test-suite adapter:** run the target's own suites (`node --test`, Jest, Vitest, Playwright) and map JUnit results to inventory items (stages 13, 14, 21).

@@ -17,6 +17,7 @@ import { planTasks } from '../../orchestrator/router.mjs';
 import { findLocaleDirs } from '../../orchestrator/locales.mjs';
 import { detectCapabilities } from '../../orchestrator/profiles.mjs';
 import { run as i18n } from '../../adapters/content/i18n.mjs';
+import { flowPlan, bundleHosts } from '../../adapters/mobile/maestro.mjs';
 
 const repo = (files) => {
   const root = mkdtempSync(join(tmpdir(), 'qan-m-'));
@@ -186,4 +187,15 @@ test('i18n: each locale folder is its own set (monorepo apps), English-as-key di
   const titles = r.findings.map((x) => x.title).sort();
   assert.deepEqual(titles, ['2 translation key(s) never referenced in source', 'Locale "packages/m/src/guest/locales:kn" is missing 1 translation key(s) present in "hi"', 'No "te" translation in apps/be/locales', 'No "te" translation in packages/m/src/guest/locales']);
   assert.equal(r.findings.find((x) => x.title.startsWith('No "te"')).classification, 'MISSING_FEATURE');
+});
+
+test('maestro flowPlan: config.yaml is not a flow; flowsOrder first; continueOnFailure false stops the app', () => {
+  const t = repo({ 'm/config.yaml': 'executionOrder:\n  continueOnFailure: false\n  flowsOrder:\n    - sign-in\n    - book\n', 'm/book.yaml': '', 'm/sign-in.yaml': '', 'm/a-extra.yaml': '' });
+  assert.deepEqual(flowPlan(join(t, 'm')), { flows: ['sign-in.yaml', 'book.yaml', 'a-extra.yaml'], stopOnFailure: true });
+  assert.deepEqual(flowPlan(join(t, 'm'), ['book']).flows, ['book.yaml']);
+});
+
+test('maestro bundleHosts: finds API hosts in a Hermes string table, including run-together strings', () => {
+  const t = 'e-search-corner-up-righttps://api.nivasto.com.android.voicemail.permission xx https://rt.nivasto.com.googleusercontent http://192.168.0.105:4000/v1 https://docs.swmansion.com/x';
+  assert.deepEqual(bundleHosts(t).sort(), ['192.168.0.105:4000', 'api.nivasto.com', 'rt.nivasto.com']);
 });
