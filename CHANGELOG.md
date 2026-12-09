@@ -28,7 +28,7 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 ### AI visual comparison (item 27, branch `claude/ai-visual-be2f2c`)
 - `web.visual`: a failed compare writes `evidence/web.visual/<route>-<vw>.{baseline,actual,diff}.png` + `.summary.json` (changed regions as boxes with page share). Regions come from 8px dirty cells, 8-connected; a page-size change adds a strip region.
 - Deterministic pre-triage per region: missing/added element, layout shift (incl. a moved element's gone/new pair), color/style (same shape), dynamic content (small, changed in place). Labels go into the finding title/description.
-- qa-11 gets a "Visual diffs to judge" block in its prompt (`prompt.mjs`); its findings are capped to SUSPECTED_DEFECT and confidence <= 0.6 in `runAgents` until qa-30 verifies.
+- qa-11 gets a "Visual diffs to judge" block in its prompt (`prompt.mjs`); every `agent.qa-11` result is capped to SUSPECTED_DEFECT, confidence <= 0.6, UNVERIFIED in `consolidate()` (provider and subagent runs alike); only qa-30's decision lifts it.
 - `config.visual.update` keeps the replaced baseline as `<name>.previous.png` in evidence. Evidence names no longer contain `@` (the redactor blanked `x@375.png` as an email).
 - Fixture `/visual?regress=1` (unlinked) plants KNOWN_DEFECTS 50-52: moved button, banner colour, missing element.
 

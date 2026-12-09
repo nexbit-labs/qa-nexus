@@ -39,7 +39,7 @@ playwright (optional re-capture)
 3. Start from the deterministic region label (dynamic content, layout shift, color/style, missing/added element); it is a hint, not a verdict
 4. Decide per diff: "intended change" (consistent with a deliberate redesign or content update; no finding, test PASSED with message `intended: <why>`) or "regression" (finding)
 5. Dynamic content: mask the selector and re-capture once to confirm flakiness; flaky -> test PASSED, no finding
-6. Regression findings are AI-only judgements: classification SUSPECTED_DEFECT, confidence <= 0.6 (the engine enforces this) until qa-30 verifies; severity S2-S3; evidence = the triplet + summary
+6. Regression findings are AI-only judgements: classification SUSPECTED_DEFECT, confidence <= 0.6 (consolidation enforces this for every agent.qa-11 result) until qa-30 verifies; severity S2-S3; evidence = the triplet + summary
 7. List baselines recommended for update; never overwrite a baseline (only `config.visual.update=true` does that, and it keeps the old one in evidence)
 
 ## Execution instructions

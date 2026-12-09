@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodePng, decodePng, diffRegions, writeVisualEvidence, crc32, run as visual } from '../../adapters/web/visual.mjs';
 import { runAgents } from '../../orchestrator/providers/index.mjs';
+import { consolidate } from '../../orchestrator/defects.mjs';
 import { loadPlaywright } from '../../adapters/web/auth.mjs';
 
 // Synthetic 200x100 white canvas with filled rects [x, y, w, h, [r, g, b]].
@@ -74,10 +75,20 @@ test('qa-11 via provider path: prompt carries the triage, AI-only verdict capped
   assert.equal(r.provider, 'mock-visual');
   assert.match(prompt, /Visual diffs to judge/);
   assert.match(prompt, /index-375: diff .*evidence\/web\.visual\/index-375\.diff\.png.*layout shift .*element moved/);
-  const f = JSON.parse(readFileSync(join(runDir, 'results', 'agent.qa-11-visual-regression-tester.json'), 'utf8')).findings[0];
-  assert.equal(f.classification, 'SUSPECTED_DEFECT');
-  assert.equal(f.confidence, 0.6);
-  assert.equal(f.verification, 'UNVERIFIED');
+  const [f] = consolidate(runDir);
+  assert.deepEqual([f.classification, f.confidence, f.verification], ['SUSPECTED_DEFECT', 0.6, 'UNVERIFIED']);
+});
+
+test('qa-11 as a Claude Code subagent (writes its own results file): same cap at consolidation; qa-30 decision survives', () => {
+  const runDir = mkdtempSync(join(tmpdir(), 'qan-vai-sub-'));
+  mkdirSync(join(runDir, 'results'));
+  writeFileSync(join(runDir, 'results', 'agent.qa-11-visual-regression-tester.json'), JSON.stringify({ adapter: 'agent.qa-11', status: 'FAILED', tests: [], findings: [
+    { title: 'Banner colour regressed', category: 'visual', classification: 'CONFIRMED_DEFECT', severity: 'S3', confidence: 0.9, verification: 'VERIFIED', route: '/' }] }));
+  const [f] = consolidate(runDir);
+  assert.deepEqual([f.classification, f.confidence, f.verification], ['SUSPECTED_DEFECT', 0.6, 'UNVERIFIED']); // self-claimed VERIFIED ignored
+  writeFileSync(join(runDir, 'findings.json'), JSON.stringify([{ ...f, classification: 'CONFIRMED_DEFECT', verification: 'VERIFIED', verifiedBy: 'qa-30' }]));
+  const [g] = consolidate(runDir);
+  assert.deepEqual([g.classification, g.verification], ['CONFIRMED_DEFECT', 'VERIFIED']);
 });
 
 test('fixture /visual?regress=1 end to end (defects 50-52): adapter labels move, colour, missing', async (t) => {

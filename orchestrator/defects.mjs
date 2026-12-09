@@ -48,6 +48,12 @@ export function consolidate(runDir) {
       if (!CLASSES.includes(f.classification)) f.classification = 'SUSPECTED_DEFECT';
       if (!SEV.includes(f.severity)) f.severity = 'S3';
       if (!VERIF.includes(f.verification)) f.verification = 'UNVERIFIED';
+      // qa-11's intended-vs-regression call is an AI-only judgement of images (provider run or subagent alike): always capped here;
+      // qa-30's later verification/classification in findings.json is restored below, so only qa-30 lifts it.
+      if (String(r.adapter).startsWith('agent.qa-11')) {
+        Object.assign(f, { verification: 'UNVERIFIED', confidence: Math.min(Number(f.confidence) || 0, 0.6) });
+        if (f.classification === 'CONFIRMED_DEFECT') f.classification = 'SUSPECTED_DEFECT';
+      }
       f.fingerprint ||= fingerprint(f);
       if (RECLASS.includes(f.classification)) { // order-independent: results files sort alphabetically
 
