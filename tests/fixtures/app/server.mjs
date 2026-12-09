@@ -15,7 +15,8 @@ const pages = {
 <script>console.error('fixture: intentional console error');</script>`),
   '/about': page('About', `<h1>About us</h1><p>We sell widgets.</p><a href="/">Home</a>`),
   // UI states (web.states, defects 40-44): /items renders "undefined" when empty, has no loading indicator, hangs on 500,
-  // goes blank on a network failure and lets long names overflow. /items-ok handles every state; it must yield no finding.
+  // goes blank on a network failure and lets long names overflow. /items-ok handles every state (its empty state is only a
+  // "+ New item" link, a next step with no wording); it must yield no finding.
   '/items': page('Items', `<h1>Items</h1><p id="count"></p><ul id="list"></ul>
 <script>fetch('/api/items').then((r) => (r.ok ? r.json() : new Promise(() => {}))).then((d) => {
   document.getElementById('count').textContent = d.length + ' items, latest: ' + (d[0] && d[0].name);
@@ -28,7 +29,7 @@ function load() {
   out.setAttribute('aria-busy', 'true'); out.textContent = 'Loading items…';
   fetch('/api/items').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((d) => {
     out.removeAttribute('aria-busy');
-    out.innerHTML = d.length ? '<ul>' + d.map((i) => '<li></li>').join('') + '</ul>' : 'No items yet. <a href="/about">Add your first item</a>';
+    out.innerHTML = d.length ? '<ul>' + d.map((i) => '<li></li>').join('') + '</ul>' : '<a href="/about">+ New item</a>';
     out.querySelectorAll('li').forEach((li, n) => { li.textContent = d[n].name; });
   }).catch(() => { out.removeAttribute('aria-busy'); out.innerHTML = 'Could not load items. <button>Retry</button>'; out.querySelector('button').onclick = load; });
 }

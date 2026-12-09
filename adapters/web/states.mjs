@@ -13,14 +13,15 @@ const RETRY = /retry|try again|reload|refresh/i;
 const LEAK = /\bat \S+ \(|Traceback|Exception:|\{"\w+"\s*:/;
 const BUSY = '[aria-busy=true],[role=progressbar],[role=status],progress,.spinner,.loading,.skeleton,[class*=skeleton],[class*=spinner]';
 
-// Page probe: visible text, busy indicator visible, retry control visible, horizontal overflow.
+// Page probe: visible text, busy indicator visible, retry control visible, visible button/link texts, horizontal overflow.
 const probe = (page) => page.evaluate(([busy, retry]) => {
   const vis = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  const rx = new RegExp(retry, 'i');
+  const rx = new RegExp(retry, 'i'), acts = [...document.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]')].filter(vis);
   return {
     text: document.body?.innerText ?? '',
     busy: [...document.querySelectorAll(busy)].some(vis) || /loading|please wait|fetching/i.test(document.body?.innerText ?? ''),
-    retry: [...document.querySelectorAll('button,a,[role=button],input[type=button],input[type=submit]')].some((e) => vis(e) && rx.test(e.innerText || e.value || e.getAttribute('aria-label') || '')),
+    retry: acts.some((e) => rx.test(e.innerText || e.value || e.getAttribute('aria-label') || '')),
+    actions: acts.map((e) => (e.innerText || e.value || e.getAttribute('aria-label') || '').trim()).filter(Boolean),
     overflow: document.documentElement.scrollWidth > innerWidth + 1,
   };
 }, [BUSY, RETRY.source]);
@@ -45,8 +46,9 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
   try {
     for (const route of routes) {
       // Baseline: the page's own JSON GETs (xhr/fetch) and what the happy page shows.
-      const apis = new Map(); let base;
+      const apis = new Map(), baseErrs = new Set(); let base;
       const page0 = await ctx.newPage();
+      page0.on('pageerror', (e) => baseErrs.add(e.message));
       page0.on('response', async (r) => {
         const q = r.request();
         if (q.method() === 'GET' && ['xhr', 'fetch'].includes(q.resourceType()) && /json/.test(r.headers()['content-type'] ?? '') && r.ok())
@@ -73,18 +75,23 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
           steps: [`open ${route}`, `make ${calls} ${how}`, 'look at the page'] })); }
       };
       const json = (r, body, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-      const fresh = (t) => { const m = t.match(BAD); return m && !BAD.test(base.text) ? m[0] : null; };
+      // Only what the forced state added counts: lines, errors and actions already on the happy page are the crawl's business.
+      const baseLines = new Set(base.text.split('\n')), fresh = (t) => t.split('\n').filter((l) => !baseLines.has(l)).join('\n');
 
       await scenario('empty', (r, b) => json(r, emptied(b)), async (page) => {
-        const p = await probe(page), bad = fresh(p.text);
+        const p = await probe(page), bad = fresh(p.text).match(BAD)?.[0];
         if (bad) return ['FAILED', `renders "${bad}" when the API returns no items`, { title: `Empty state on ${route} renders "${bad}"`, category: 'functional', severity: 'S2', how: 'return no items', expected: 'a clear empty message or next step', description: 'The page prints a raw JS value instead of an empty state.' }];
-        if (!EMPTY.test(p.text)) return ['FAILED', 'no empty-state message when the API returns no items', { title: `No empty-state message on ${route}`, category: 'ux', severity: 'S3', how: 'return no items', expected: 'a clear empty message or next step', description: 'With no data the page shows a blank area.' }];
-        return ['PASSED', 'empty state has a message'];
+        if (!EMPTY.test(p.text) && !p.actions.some((a) => !base.actions.includes(a))) return ['FAILED', 'no empty-state message when the API returns no items', { title: `No empty-state message on ${route}`, category: 'ux', severity: 'S3', how: 'return no items', expected: 'a clear empty message or next step', description: 'With no data the page shows a blank area.' }];
+        return ['PASSED', 'empty state has a message or next step'];
       });
 
-      await scenario('loading', (r) => setTimeout(() => r.fallback().catch(() => {}), s.delayMs), async (page, errs, s0) => {
-        for (let ms = Date.now() - s0; ms < s.delayMs; ms = Date.now() - s0) {
-          if ((await probe(page)).busy) return ['PASSED', `loading feedback after ${ms}ms`];
+      // Time to feedback counts from when the first API call is held, not from navigation (slow bundles would eat the window).
+      let held = null;
+      await scenario('loading', (r) => { held ??= Date.now(); setTimeout(() => r.fallback().catch(() => {}), s.delayMs); }, async (page, errs, s0) => {
+        for (;;) {
+          const busy = (await probe(page)).busy, ms = held ? Date.now() - held : 0;
+          if (busy) return ['PASSED', `loading feedback ${ms}ms after the API call started`];
+          if ((held && ms >= s.delayMs) || Date.now() - s0 > tmo) break;
           await page.waitForTimeout(100);
         }
         return ['FAILED', `no loading indicator during a ${s.delayMs}ms API delay`, { title: `No loading indicator on ${route}`, category: 'ux', severity: 'S3', how: `respond ${s.delayMs}ms late`, expected: 'a spinner or skeleton while data loads', description: 'The page shows nothing while its data is in flight.' }];
@@ -92,8 +99,9 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
 
       const errorCheck = (how) => async (page, errs) => {
         let p;
-        for (const t = Date.now(); Date.now() - t < s.errorWaitMs; await page.waitForTimeout(150)) { p = await probe(page); if (ERR.test(p.text) && p.text !== base.text) break; }
-        const leak = p.text.match(LEAK)?.[0], msg = ERR.test(p.text) && (!ERR.test(base.text) || p.text !== base.text);
+        for (const t = Date.now(); Date.now() - t < s.errorWaitMs; await page.waitForTimeout(150)) { p = await probe(page); if (ERR.test(fresh(p.text))) break; }
+        const added = fresh(p.text), leak = added.match(LEAK)?.[0], msg = ERR.test(added);
+        errs = errs.filter((e) => !baseErrs.has(e));
         const problems = [!msg && (p.busy ? 'keeps loading' : 'no error message'), msg && !p.retry && 'no retry option', leak && `raw stack/JSON shown (${leak})`, errs.length && `uncaught page error: ${errs[0]}`].filter(Boolean);
         if (!problems.length) return ['PASSED', 'error message with retry'];
         const hang = !msg;
