@@ -1,4 +1,4 @@
-import { define, finding, test, skipped, blocked, isLocal } from '../lib.mjs';
+import { define, finding, test, skipped, blocked, isLocal, redact } from '../lib.mjs';
 import { contextFor, routesOf, loadPlaywright, slug } from './auth.mjs';
 
 // web.location: pages that ask for location, show a map or offer address autocomplete.
@@ -45,7 +45,7 @@ export const run = define('web.location', async ({ runDir, baseUrl, config }) =>
   const mutate = isLocal(baseUrl) || am === true || (Array.isArray(am) && am.includes(host));
   const why = `non-local host ${host}: clicks can mutate state (set config.allowMutations to include it)`;
   const tests = [], findings = [];
-  const T = (id, status, msg, extra) => tests.push(test(`web.location.${id}`, extra?.category ?? 'functional', status, msg));
+  const T = (id, status, msg, extra) => tests.push(test(`web.location.${id}`, extra?.category ?? 'functional', status, redact(msg)));
   const F = (o) => findings.push(finding({ classification: 'SUSPECTED_DEFECT', confidence: 0.7, feature: 'location', ...o }));
 
   // Fresh context + page with the geolocation stub; returns after load, the locate click and the wait.
@@ -55,7 +55,7 @@ export const run = define('web.location', async ({ runDir, baseUrl, config }) =>
     await ctx.addInitScript(init, { mode, waitMs });
     const page = await ctx.newPage(), mapReqs = [];
     page.on('request', (q) => { if (block.test(q.url())) mapReqs.push(q.url()); });
-    await page.goto(route, { waitUntil: 'load', timeout: config.timeouts?.pageMs ?? 30000 });
+    await page.goto(route, { waitUntil: 'load', timeout: config.timeouts?.pageMs ?? 30000 }).catch(async (e) => { await ctx.close(); throw e; });
     let clicked = null;
     if (!(await page.evaluate(() => window.__qnGeo.calls))) {
       const b = page.getByRole('button', { name: LOCATE }).or(page.getByRole('link', { name: LOCATE })).first();
@@ -64,7 +64,12 @@ export const run = define('web.location', async ({ runDir, baseUrl, config }) =>
         if (mutate) await b.click({ timeout: 3000 }).catch(() => (clicked = false));
       }
     }
-    await page.waitForTimeout(waitMs);
+    // Classify after a short settle; only pages with something location-shaped get the full wait.
+    // ponytail: a page that requests geolocation later than 500ms after load (and has no map/address field) reads as not applicable.
+    const settle = Math.min(500, waitMs);
+    await page.waitForTimeout(settle);
+    if (clicked !== null || mapReqs.length || await page.evaluate(({ MAP_SEL, AC_SEL }) => !!(window.__qnGeo.calls || document.querySelector(`${MAP_SEL},${AC_SEL}`)), { MAP_SEL, AC_SEL }))
+      await page.waitForTimeout(waitMs - settle);
     return { ctx, page, mapReqs, clicked };
   };
 
@@ -77,7 +82,8 @@ export const run = define('web.location', async ({ runDir, baseUrl, config }) =>
       const s = await p.evaluate(({ MAP_SEL, AC_SEL }) => ({ calls: window.__qnGeo.calls, moved: window.__qnGeo.before !== null && window.__qnGeo.before !== window.__qnGeo.sig(), got: window.__qnGeo.before !== null,
         map: !!document.querySelector(MAP_SEL), ac: !!document.querySelector(AC_SEL) }), { MAP_SEL, AC_SEL });
       if (!s.calls && !s.map && !g.mapReqs.length && !s.ac) {
-        T(id, 'NOT_APPLICABLE', g.clicked === false && !mutate ? `locate button not clicked: ${why}` : 'no geolocation, map or address autocomplete');
+        if (g.clicked === false) T(id, 'NOT_TESTED', mutate ? 'locate button click failed' : `locate button not clicked: ${why}`);
+        else T(id, 'NOT_APPLICABLE', 'no geolocation, map or address autocomplete');
         await g.ctx.close(); continue;
       }
       const steps = (mode) => [`open ${route}`, ...(g.clicked ? ['click the "use my location" button'] : []), mode];

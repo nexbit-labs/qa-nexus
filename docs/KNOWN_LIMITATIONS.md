@@ -26,3 +26,4 @@ Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 - Bash guard hook covers Bash only, not MCP browser tools or file writes.
 - The fixture app proves the adapters on 10 planted defects; it is not a benchmark for real apps.
 - Windows is untested (macOS arm64 only).
+- `web.location` is fixture-verified only (a fake local map SDK), not run against Google Maps, Mapbox or Leaflet. "Location used" means any text, field, src or style change after the position arrives (a ticking clock would pass); maps are found by request URL pattern (`config.location.block`); one autocomplete field per route; a page that asks for geolocation more than 500ms after load, with no map or address field, reads as not applicable. On a non-local target whose map host is not in the policy allowlist, the guard already blocks the SDK in the baseline run, so the map check sees a broken map.
