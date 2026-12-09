@@ -47,6 +47,10 @@ export async function resolveProvider(requested, ai = {}) {
   return registry.has(want) ? { provider: registry.get(want) } : { error: `unknown provider "${want}" (have: ${[...registry.keys()].join(', ')})` };
 }
 
+// qa-11's intended-vs-regression call is an AI-only judgement of images: SUSPECTED_DEFECT, confidence <= 0.6, until qa-30 verifies it.
+const aiOnlyCap = (task, f) => (String(task.agent).startsWith('qa-11')
+  ? { classification: f.classification === 'CONFIRMED_DEFECT' ? 'SUSPECTED_DEFECT' : f.classification, confidence: Math.min(Number(f.confidence) || 0, 0.6) } : {});
+
 /**
  * Run the PENDING (and previously FAILED/BLOCKED) agent tasks of a run through a provider, writing results/agent.<name>.json.
  * Concurrency = config.concurrency.maxAgents; token budget enforced by the engine via budget.mjs; unavailable provider => tasks BLOCKED with the reason.
@@ -78,7 +82,7 @@ export async function runAgents(dir, cfg, { provider: requested, max, target, ex
     const parsed = parseAgentOutput(r.output);
     if (!parsed.ok) throw new Error(`${provider.id}: ${parsed.error}`);
     const res = normalizeResult(`agent.${task.agent}`, { ...parsed.value, tool: provider.id, toolVersion: ai.model ?? null, ...(parsed.rejected?.length ? { meta: { rejectedFields: parsed.rejected } } : {}) },
-      { startedAt, durationMs: Date.now() - t0, tag: (f) => ({ ...f, verification: 'UNVERIFIED', verifiedBy: null, id: null }) });
+      { startedAt, durationMs: Date.now() - t0, tag: (f) => ({ ...f, ...aiOnlyCap(task, f), verification: 'UNVERIFIED', verifiedBy: null, id: null }) });
     writeJson(join(dir, 'results', `agent.${task.agent}.json`), res);
     return { output: `results/agent.${task.agent}.json`, tokens: r.tokens };
   };

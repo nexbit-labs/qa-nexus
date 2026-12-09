@@ -16,10 +16,18 @@ const pages = {
   '/about': page('About', `<h1>About us</h1><p>We sell widgets.</p><a href="/">Home</a>`),
   '/signup': page('Sign up', `<h1>Create account</h1><form method="post" action="/api/signup"><label for="e">Email</label><input id="e" name="email" type="text"><button>Join</button></form><a href="/">Home</a>`),
 };
+// Visual-regression fixture (not linked from /): fixed 800x400 canvas so page height never changes. ?regress=1 plants defects 50-52.
+const visualPage = (r) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Visual</title><style>body{margin:0;font:16px sans-serif}
+#c{position:relative;width:800px;height:400px;background:#fff}#c>*{position:absolute;margin:0;border:0}
+#buy{top:80px;left:${r ? 400 : 20}px;width:100px;height:36px;background:#06c;color:#fff}
+#ship{top:160px;left:20px;width:300px;height:40px;line-height:40px;background:${r ? '#c22' : '#2a2'};color:#fff}
+#help{top:240px;left:20px;width:120px;height:30px;line-height:30px;background:#eee}</style></head>
+<body><div id="c"><h1 style="top:10px;left:20px">Visual fixture</h1><button id="buy">Buy now</button><div id="ship">Free shipping</div>${r ? '' : '<div id="help">Help</div>'}</div></body></html>`;
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 
 export const server = createServer((req, res) => {
-  const p = new URL(req.url, 'http://x').pathname;
+  const u = new URL(req.url, 'http://x'), p = u.pathname;
+  if (p === '/visual') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(visualPage(u.searchParams.get('regress') === '1')); }
   if (pages[p]) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(pages[p]); }
   if (p === '/logo.svg') { res.writeHead(200, { 'content-type': 'image/svg+xml' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#06c"/></svg>'); }
   if (p === '/api/users') return json(res, 200, [{ id: 1, username: 'ann' }]); // contract wants "name"
