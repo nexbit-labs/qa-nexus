@@ -11,3 +11,11 @@
 | 8 | `/api/admin` reachable without auth | api | api.contract (expects 401) |
 | 9 | `/api/slow` takes 1.5s (budget 500ms) | api | api.contract |
 | 10 | JS console error on load | `/` | web.crawl |
+| 40 | Empty list renders "latest: undefined" | `/items` (`/api/items` -> `[]`) | web.states (empty) |
+| 41 | No loading indicator while `/api/items` is in flight | `/items` | web.states (loading) |
+| 42 | HTTP 500 from `/api/items` hangs forever: no error message, no retry | `/items` | web.states (error500) |
+| 43 | Network failure: blank list, no error message, uncaught rejection | `/items` | web.states (offline) |
+| 44 | 300-char item names overflow the 375px layout | `/items` | web.states (long) |
+| 45-49 | reserved for web.states | | |
+
+`/items-ok` fetches the same API and handles every state; web.states must report nothing there. Neither page is linked from `/`.

@@ -25,5 +25,9 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### UI states (branch `claude/ui-states-6e6b4d`)
+- `web.states` adapter (deps `web.crawl`; `visual` profile and every-adapter profiles; read by qa-07): finds each page's JSON GET calls, then answers them via `page.route` with no items, a delay, HTTP 500, a network failure and very long data, and reports blank/`undefined` empty states, missing loading feedback (ms to first indicator), missing error message or retry, raw stack/JSON, uncaught errors and overflow. Read-only: only GET responses are replaced; other requests go through the policy guard.
+- Fixture app: `/items` (planted defects 40-44) and `/items-ok` (handles every state) on `/api/items`; test `tests/unit/web-states.test.mjs`.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

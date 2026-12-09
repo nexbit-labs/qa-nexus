@@ -11,7 +11,7 @@ A profile decides which adapters and agents a run schedules, how long and how wi
 | `enterprise` | all | all 29 + qa-31..38 | 180 min | 4 | 80% + stricter gate | 1.5M |
 | `diff` | only what `git diff --base` affects (via `orchestrator/intel/impact.mjs`), plus static security | adapter-backed | 15 min | 4 | - | 150k |
 | `security` | static security | qa-16, qa-19 | 15 min | 4 | - | 150k |
-| `visual` (alias `ui`) | crawl, spelling, visual, matrix | adapter-backed | 30 min | 4 | - | 150k |
+| `visual` (alias `ui`) | crawl, spelling, visual, matrix, states | adapter-backed | 30 min | 4 | - | 150k |
 | `mobile` | Maestro | adapter-backed | 30 min | 4 | - | 150k |
 | `api` | API contract | qa-14 | 10 min | 4 | - | 150k |
 | `perf` | Lighthouse, k6 | qa-24, qa-25 | 30 min | 4 | - | 150k |

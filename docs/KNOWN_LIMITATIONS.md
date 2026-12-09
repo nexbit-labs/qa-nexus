@@ -25,4 +25,5 @@ Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 - Agent findings are model judgments; only verified (qa-30) S0/S1 should be treated as confirmed.
 - Bash guard hook covers Bash only, not MCP browser tools or file writes.
 - The fixture app proves the adapters on 10 planted defects; it is not a benchmark for real apps.
+- `web.states` only sees JSON GETs made by `fetch`/XHR while the page loads (not server-rendered data, GraphQL POSTs or calls made after a click). Empty, error and loading are judged by English wording and common spinner/skeleton selectors; it uses one empty shape (arrays emptied) and does not measure layout shift.
 - Windows is untested (macOS arm64 only).

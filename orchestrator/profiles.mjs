@@ -21,7 +21,7 @@ export const BUILTIN = {
     gate: { maxOpenS0: 0, maxOpenS1Security: 0, maxOpenS1CriticalFlow: 0, requireBuild: true, requireApiContracts: true, minDiscoveryConfidence: 0.8 } }),
   diff: prof({ description: 'Only what the git diff affects (needs --base; uses intel/impact).', adapters: ['web.crawl', 'api.contract', 'security.static'], timeLimitMin: 15, diff: true }),
   security: prof({ description: 'Defensive security: dependencies, secrets, sinks, headers.', adapters: ['security.static', 'api.schemathesis'], timeLimitMin: 15 }),
-  visual: prof({ description: 'UI review: crawl, spelling, visual baselines, responsive/browser matrix.', adapters: ['web.crawl', 'content.spell', 'web.visual', 'web.matrix'], timeLimitMin: 30 }),
+  visual: prof({ description: 'UI review: crawl, spelling, visual baselines, responsive/browser matrix, empty/loading/error states.', adapters: ['web.crawl', 'content.spell', 'web.visual', 'web.matrix', 'web.states'], timeLimitMin: 30 }),
   mobile: prof({ description: 'Android/iOS via Maestro flows.', adapters: ['mobile.maestro'], timeLimitMin: 30 }),
   api: prof({ description: 'API contract only.', adapters: ['api.contract'], timeLimitMin: 10 }),
   // loadTest here only lifts the profile ceiling; config.allowLoadTest and a local host are still required.

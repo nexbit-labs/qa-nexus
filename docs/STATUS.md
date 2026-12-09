@@ -31,6 +31,7 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | TypeScript modular monorepo (cli, core, orchestrator, agents, adapters, providers, dashboard, reporting, config, schemas, sdk) | PLANNED (after the in-flight branches merge, as one migration) | `npm run build` + all tests green; each package builds and has its own tests |
 | Onboarding modes: URL-only, local repo, GitHub repo, Android, iOS, full-stack, API-only, multi-service | PARTIAL (local repo, URL, API, mobile via Maestro) | `qa-nexus test <url|path|github-url>` picks the mode and asks only for missing essentials |
 | Profiles smoke, quick, standard, deep, enterprise, diff, security, visual, mobile, custom (agents, tools, time, concurrency, coverage, safety, budget each) | PARTIAL (quick, ui, api, security, perf, mobile, full) | profile schema + one test per profile |
+| UI states (`web.states`): per data-driven page, intercept its JSON GETs and force empty (no items), loading (delayed), error (500 and network failure) and long data (300-char strings, 200 items); checks empty message, time to loading feedback, error message + retry, raw stack/JSON, uncaught errors, overflow at 375px | WORKING (branch `claude/ui-states-6e6b4d`) | `node --test tests/unit/web-states.test.mjs` 1/1: fixture defects 40-44 on `/items` found, 0 findings on `/items-ok`, `/` NOT_APPLICABLE |
 | Mobile (Android emulator / iOS simulator) | PARTIAL | Maestro adapter BLOCKED without device; mobile-mcp connected |
 
 ## Phase 3 — intelligence and enterprise
