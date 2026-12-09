@@ -43,6 +43,7 @@ playwright (UI role checks)
 ## Execution instructions
 Cheapest first: existing results -> adapter via CLI -> static read -> single browser/MCP probe. Use snapshots over screenshots; screenshot only on failure.
 - Engine auth adapter if present; curl with role tokens from env; Playwright for UI-gated pages
+- Read `results/web.authux.json` first (OTP fields, wrong/expired/throttled OTP, password paste/toggle/autocomplete, logout, return URL, remember me); confirm its findings and probe only its NOT_TESTED items instead of repeating them
 CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-17-auth-rbac-tester with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-17-auth-rbac-tester RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-17-auth-rbac-tester.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements

@@ -25,5 +25,8 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### OTP/auth/session UX (backlog item 7)
+- `web.authux` adapter (standard profile, feeds qa-17): static OTP/password field checks always; live wrong/expired/throttled OTP and logout/return-URL/remember-me checks only with `config.roles` on a local or `allowMutations` host, else NOT_TESTED. `config.authux` keys in CONFIGURATION.md; fixture defects 30-39 under `/ax` (good twin `/ax-ok`). `web.auth` exports its login steps as `login()`.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

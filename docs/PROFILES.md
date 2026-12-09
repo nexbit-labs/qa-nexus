@@ -6,7 +6,7 @@ A profile decides which adapters and agents a run schedules, how long and how wi
 |---|---|---|---|---|---|---|
 | `smoke` | crawl, static security | none | 5 min | 2 | - | 0 |
 | `quick` (default) | crawl, API contract, static security | adapter-backed | 10 min | 4 | - | 150k |
-| `standard` | quick + spelling + Lighthouse | adapter-backed | 30 min | 4 | 40% | 250k |
+| `standard` | quick + spelling + Lighthouse + OTP/auth UX | adapter-backed | 30 min | 4 | 40% | 250k |
 | `deep` (alias `full`) | all | all 29 + qa-31..38 | 90 min | 4 | 60% | 600k |
 | `enterprise` | all | all 29 + qa-31..38 | 180 min | 4 | 80% + stricter gate | 1.5M |
 | `diff` | only what `git diff --base` affects (via `orchestrator/intel/impact.mjs`), plus static security | adapter-backed | 15 min | 4 | - | 150k |

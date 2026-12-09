@@ -79,6 +79,20 @@ export async function contextFor(browser, role, runDir, opts = {}, config = {}) 
   return guardedContext(browser, { ...opts, storageState: f }, { config, runDir });
 }
 
+/** Open the role's login page, run beforeSteps(page) (e.g. tick "remember me"), then its steps. Returns the login path. */
+export async function login(page, role, beforeSteps) {
+  await page.goto(role.loginUrl ?? '/login');
+  const loginPath = new URL(page.url()).pathname;
+  await beforeSteps?.(page);
+  for (const s of role.steps ?? []) {
+    if (s.goto) await page.goto(s.goto);
+    else if (s.fill !== undefined || (s.selector && s.valueEnv)) await page.fill(s.selector ?? s.fill, process.env[s.valueEnv]);
+    else if (s.click || s.selector) await page.click(s.selector ?? s.click);
+  }
+  await page.waitForLoadState('networkidle').catch(() => {});
+  return loginPath;
+}
+
 export async function run({ runDir, baseUrl, target, config = {} }) {
   const t0 = Date.now(); const tests = []; const findings = [];
   const roles = config.roles ?? [];
@@ -96,14 +110,7 @@ export async function run({ runDir, baseUrl, target, config = {} }) {
       const ctx = await guardedContext(browser, { baseURL: baseUrl }, { config, runDir, target }); const page = await ctx.newPage();
       try {
         page.setDefaultTimeout(config.timeouts?.pageMs ?? 30000);
-        await page.goto(role.loginUrl ?? '/login');
-        const loginPath = new URL(page.url()).pathname;
-        for (const s of role.steps ?? []) {
-          if (s.goto) await page.goto(s.goto);
-          else if (s.fill !== undefined || (s.selector && s.valueEnv)) await page.fill(s.selector ?? s.fill, process.env[s.valueEnv]);
-          else if (s.click || s.selector) await page.click(s.selector ?? s.click);
-        }
-        await page.waitForLoadState('networkidle').catch(() => {});
+        const loginPath = await login(page, role);
         if (new URL(page.url()).pathname === loginPath && !role.stayOnLoginUrl) {
           tests.push({ id, itemId: null, category: 'auth', status: 'FAILED', durationMs: Date.now() - s0, message: 'still on login page after steps' });
           findings.push(mkFinding({ title: `Login for role ${role.name} did not leave the login page`, description: 'After running the configured login steps the browser is still on the login URL; credentials may be wrong or login is broken.', category: 'auth', route: loginPath, role: role.name, actual: 'still on login page', expected: 'redirect to an authenticated page', reportedBy: 'web.auth', confidence: 0.6 }));

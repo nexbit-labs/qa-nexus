@@ -25,4 +25,5 @@ Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 - Agent findings are model judgments; only verified (qa-30) S0/S1 should be treated as confirmed.
 - Bash guard hook covers Bash only, not MCP browser tools or file writes.
 - The fixture app proves the adapters on 10 planted defects; it is not a benchmark for real apps.
+- `web.authux`: the split-box paste check fires a synthetic paste event (no OS clipboard); wrong-OTP attempts stop at 6 or the first lockout signal, so a limit above 6 reads as "no limit"; the cacheable-private-page check reads `Cache-Control`, not a real Back press (headless bfcache is unreliable). After `feat/ux-friction` merges, `ux.friction` may also flag a missing `one-time-code` on single-field OTPs.
 - Windows is untested (macOS arm64 only).
