@@ -56,3 +56,12 @@ test('web.authux without roles: static checks only, live checks NOT_TESTED with 
   assert.ok(r.findings.some((f) => /blocks paste/.test(f.title)));
   assert.ok(!r.findings.some((f) => /Expired|No limit|Remember|return URL|cacheable/.test(f.title)));
 });
+
+test('web.authux: a live block that throws is BLOCKED and keeps the static findings; redirects are not re-reported', async () => {
+  resetAuthux();
+  const c = cfg('/ax'); c.authux.otpUrl = '/ax/account'; c.routes.push('/ax/account'); // no session -> login page, no OTP input
+  const r = await run({ runDir, baseUrl: base, config: c });
+  for (const id of ['otp.expired', 'otp.wrong', 'otp.limit']) assert.equal(r.tests.find((t) => t.id === `web.authux.${id}`)?.status, 'BLOCKED', id);
+  assert.equal(r.findings.filter((f) => /blocks paste/.test(f.title)).length, 1);
+  assert.ok(r.findings.every((f) => f.route !== '/ax/account' || /cacheable|return URL/.test(f.title)));
+});

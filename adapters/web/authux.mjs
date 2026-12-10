@@ -4,8 +4,9 @@
 // Static checks (GET + in-page events, nothing submitted) always run. Live checks submit forms and log in, so they need
 // config.roles AND a host that allows mutations (local, or listed in config.allowMutations); otherwise NOT_TESTED.
 // config.authux: { otpUrl?, privateUrl?, logoutUrl?, role?, expiredOtpEnv?, wrongOtp?, maxOtpAttempts? (6), maxPages? (30) }
-import { define, blocked, finding, test, isLocal, redact } from '../lib.mjs';
+import { define, blocked, finding, test, redact } from '../lib.mjs';
 import { guardedContext, routesOf, login } from './auth.mjs';
+import { authorize } from '../../orchestrator/policy.mjs';
 
 const ERR = /incorrect|invalid|wrong|expired|did ?n.?t match|not valid|try again|too many/i;
 const LOCK = /too many|locked|try again (later|in)|attempts? (left|remaining)|temporarily/i;
@@ -45,8 +46,8 @@ export const run = define('web.authux', async ({ runDir, baseUrl, target, config
   let pw;
   try { pw = await import('playwright'); } catch { return blocked('playwright', 'npm i playwright && npx playwright install chromium'); }
   const ax = config.authux ?? {}, roles = config.roles ?? [], tmo = config.timeouts?.pageMs ?? 30000;
-  const host = new URL(baseUrl).hostname, am = config.allowMutations;
-  const mutate = isLocal(baseUrl) || am === true || (Array.isArray(am) && am.includes(host));
+  const host = new URL(baseUrl).hostname;
+  const mut = authorize({ action: 'request', method: 'POST', url: baseUrl, config, rateLimit: false, log: false }); // same rule the browser guard enforces
   const tests = [], findings = [];
   const T = (id, cat, status, msg) => tests.push(test(`web.authux.${id}`, cat, status, redact(msg)));
   const F = (route, category, severity, title, actual, expected, o = {}) => findings.push(finding({ route, category, severity, title, actual, expected,
@@ -60,10 +61,13 @@ export const run = define('web.authux', async ({ runDir, baseUrl, target, config
     const urls = [...new Set([...routesOf(runDir, config), ...roles.map((r) => r.loginUrl).filter(Boolean), ax.otpUrl].filter(Boolean))].slice(0, ax.maxPages ?? 30);
     const page = await newPage();
     let otpUrl = ax.otpUrl, otpLen = 6;
+    const seen = new Set();
     for (const u of urls) {
-      const route = pathOf(u), before = findings.length;
+      const before = findings.length;
       const resp = await page.goto(u).catch(() => null);
-      if (!resp || resp.status() >= 400) continue;
+      const route = pathOf(page.url()); // a private route redirecting to /login is /login
+      if (!resp || resp.status() >= 400 || seen.has(route)) continue;
+      seen.add(route);
       const s = await page.evaluate(scan);
       if (!s.pw.length && !s.otps.length) continue;
       for (const p of s.pw) {
@@ -72,7 +76,7 @@ export const run = define('web.authux', async ({ runDir, baseUrl, target, config
         if (!['current-password', 'new-password'].includes(p.ac)) F(route, 'ux', 'S4', `Password field "${p.name}" lacks autocomplete current-password/new-password`, `autocomplete="${p.ac}"`, 'autocomplete="current-password" (login) or "new-password" (signup/reset)', { classification: 'PRODUCT_IMPROVEMENT' });
       }
       for (const g of s.otps) {
-        if (!otpUrl || otpUrl === u) [otpUrl, otpLen] = [u, g.len];
+        if (!otpUrl || otpUrl === u) [otpUrl, otpLen] = [page.url(), g.len];
         const gaps = [!g.ac && 'no autocomplete="one-time-code" (no SMS/email autofill)', !g.numeric && 'no inputmode="numeric" (text keyboard)'].filter(Boolean);
         if (gaps.length) F(route, 'ux', 'S4', 'OTP input lacks one-time-code autofill or numeric keyboard', gaps.join('; '), 'autocomplete="one-time-code" on the (first) OTP input and inputmode="numeric" on every box', { classification: 'PRODUCT_IMPROVEMENT' });
         if (!g.split) continue;
@@ -98,14 +102,16 @@ export const run = define('web.authux', async ({ runDir, baseUrl, target, config
     const role = roles.find((r) => r.name === ax.role) ?? roles[0];
     const missing = role && (role.steps ?? []).map((x) => x.valueEnv).filter((e) => e && !process.env[e]);
     const why = !role ? 'no config.roles: live OTP/session checks need a test account'
-      : !mutate ? `non-local host ${host}: live checks submit forms (add it to config.allowMutations)`
+      : !mut.allow ? `live checks submit forms, policy refuses POST to ${host}: ${mut.reason}`
       : missing.length ? `missing env: ${missing.join(', ')}` : null;
     const NT = (id, cat, reason) => T(id, cat, 'NOT_TESTED', reason);
     if (why) { for (const [id, cat] of [['otp.expired', 'security'], ['otp.wrong', 'ux'], ['otp.limit', 'security'], ['session.remember', 'auth'], ['session.logout', 'auth'], ['session.expiry', 'auth']]) NT(id, cat, why); return { tool: 'playwright', tests, findings }; }
 
     // OTP: expired, wrong (clear error), then repeat wrong until a lockout/throttle signal or the cap.
+    // A throw in one live block marks its checks BLOCKED and keeps everything already collected.
+    const guard = async (ids, fn) => { try { await fn(); } catch (e) { for (const id of ids) if (!tests.some((t) => t.id === `web.authux.${id}`)) T(id, 'auth', 'BLOCKED', String(e.message).split('\n')[0]); } };
     if (!otpUrl) for (const id of ['otp.expired', 'otp.wrong', 'otp.limit']) NT(id, 'security', 'no OTP input found (set config.authux.otpUrl)');
-    else {
+    else await guard(['otp.expired', 'otp.wrong', 'otp.limit'], async () => {
       const op = await newPage(), route = pathOf(otpUrl);
       const submit = async (code) => {
         await op.goto(otpUrl);
@@ -136,9 +142,10 @@ export const run = define('web.authux', async ({ runDir, baseUrl, target, config
       T('otp.limit', 'security', limited() ? 'PASSED' : 'FAILED', limited() ? `limit signalled after ${n} wrong attempts` : `${n} wrong attempts, no lockout or throttle`);
       if (!limited()) F(route, 'security', 'S2', 'No limit on wrong OTP attempts', `${n} wrong codes in a row: no 429, lockout or "attempts left" message`, 'lockout, throttle or attempt counter after a few wrong codes (stops OTP brute force)');
       await op.context().close();
-    }
+    });
 
     // Session: login with remember me, private page cacheability, logout + cookie replay, return URL after expiry.
+    await guard(['session.remember', 'session.logout', 'session.expiry'], async () => {
     const sp = await newPage();
     let rem = -1;
     const loginPath = await login(sp, role, async (p) => { rem = (await p.evaluate(scan)).remember; if (rem >= 0) await p.locator('input[type=checkbox]').nth(rem).check(); });
@@ -178,6 +185,7 @@ export const run = define('web.authux', async ({ runDir, baseUrl, target, config
       }
     }
     await sp.context().close();
+    });
     return { tool: 'playwright', tests, findings, meta: { otpUrl: otpUrl ?? null, live: true } };
   } finally { await browser.close(); }
 }, import.meta.url);
