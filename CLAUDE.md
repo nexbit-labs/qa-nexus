@@ -5,7 +5,7 @@ Claude Code plugin + Node ESM stdlib-only engine that runs QA on any app repo. C
 ## Layout
 - `.claude-plugin/` manifest + local marketplace; `.mcp.json` (playwright, chrome-devtools, mobile, versions pinned)
 - `agents/` 31 flat files: `qa-director.md`, `qa-NN-<slug>.md` (01-30). Flat on purpose; subfolders may not be discovered
-- `commands/` 21 `/qa-*` commands; `skills/` qa-orchestration, defect-reporting, safe-testing
+- `commands/` 23 `/qa-*` commands; `skills/` qa-orchestration, defect-reporting, safe-testing
 - `hooks/guard.mjs` PreToolUse Bash guard (AUDIT_ONLY); `bin/`, `orchestrator/`, `adapters/` hold the engine
 - Per-target state lives in `<target>/.qa-nexus/`, never in this repo
 

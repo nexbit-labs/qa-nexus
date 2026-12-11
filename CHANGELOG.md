@@ -37,5 +37,15 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - Fixed: the CLI start-hint test assumed nothing listens on port 3000.
 - Recorded test, smoke, plugin-validate and live qa-30 results in docs/STATUS.md.
 
+### Requirements to test cases and RTM (branch `feat/requirements-rtm`, backlog #2)
+- `qa-nexus requirements add <file|url>`: PDF (Flate streams, object streams, ToUnicode fonts; no OCR), DOCX, XLSX, HTML/Markdown (Confluence/Notion exports), ZIP of those, http(s) URL through the policy layer. Extracts ids, must/shall/should statements, user stories, Given/When/Then with source page/line; stable ids, re-adding is a no-op; vague requirements are marked unspecified.
+- Manual test cases per requirement (positive, negative with synthetic data, boundaries from numbers such as "at most 10 minutes" and "6-digit"); exports CSV, XLSX, TestRail, Zephyr Scale, Xray (`requirements cases --format`).
+- RTM (`requirements rtm --format md|csv|xlsx|json`): requirement -> linked screens/items -> cases and their results -> defects, status covered / partial / not implemented / unspecified; traceability now also matches pages the crawl reached; not-implemented requirements become MISSING_FEATURE findings.
+- `/qa-requirements` command; qa-33 uses the CLI readers and refines cases. Sample PRD `examples/requirements/fixture-shop-prd.pdf` (regenerate with `scripts/make-sample-prd.mjs`).
+
+### Manual testing mode (branch `feat/manual-mode`, backlog #3, on top of #2)
+- `qa-nexus manual start [--filter]`, `next`, `record <case> pass|fail|blocked|skip [--note] [--screenshot] [--severity]`, `status`; `/qa-manual` walks a person through the checklist.
+- Results go to `results/manual.json`: each case is a `case` coverage item, each failure a CONFIRMED_DEFECT finding (screenshot copied to `evidence/manual/`, note redacted), and the RTM shows each case's result. Screenshots are stored as they are: synthetic data only.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
