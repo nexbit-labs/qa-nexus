@@ -25,5 +25,11 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `security.static`: semgrep and trivy skip build output (`.next`, `.expo`, `build-*`, ...). Pilot results: `docs/NIVASTO_PILOT.md`.
 - Fixed: static discovery found 0 routes/APIs in monorepos whose native apps hold 80k+ build files (file cap hit before the sources); `security.static` read `node_modules` and build output with gitleaks (10+ min) and left tools running after a timeout; a timed-out adapter was retried (3x the wait); `web.visual` / `web.gen-regression` found no routes when only the crawl knew them.
 
+### UX friction (branch `feat/ux-friction`, backlog #1)
+- `ux.friction` adapter (`adapters/ux/friction.mjs`, profile `visual`/`ui`, feeds qa-08): per-form fields, required, clicks, keystrokes, screens and estimated seconds; per-journey totals from `config.ux.journeys`.
+- Flags the same value asked twice (form or journey), city/state typed although the PIN code gives them, "use my current location" followed by a typed address (clicks the control with synthetic coordinates, local/allowed hosts only), a signed-in user re-asked for profile data (needs `web.auth` state), and input-assist gaps (autocomplete, tel/numeric keyboards, `one-time-code`, country default, saved addresses, current location).
+- New finding category `friction` (schema, report area ui-ux, provider prompt); findings are PRODUCT_IMPROVEMENT and never fail the adapter on their own. Time estimates use fixed per-field constants, not measurements.
+- Fixture app: `/address` and `/contact` with planted friction (KNOWN_DEFECTS 11-12).
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

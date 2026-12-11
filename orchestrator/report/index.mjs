@@ -25,7 +25,7 @@ const write = (p, s) => { mkdirSync(join(p, '..'), { recursive: true }); writeFi
 
 export const AREAS = {
   functional: ['functional', 'business-logic', 'regression', 'build', 'integration', 'code-quality'],
-  'ui-ux': ['ui', 'ux', 'responsive', 'visual', 'design-consistency', 'cross-browser'],
+  'ui-ux': ['ui', 'ux', 'responsive', 'visual', 'design-consistency', 'cross-browser', 'friction'],
   accessibility: ['accessibility'],
   content: ['content'],
   api: ['api', 'database'],

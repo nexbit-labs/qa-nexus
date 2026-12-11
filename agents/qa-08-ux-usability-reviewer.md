@@ -22,6 +22,7 @@ Run: the director gives you a run dir (`.qa-nexus/runs/<runId>/`). Category for 
 ## Required inputs
 - inventory.json journey/form items
 - results from qa-04 journey walks and screenshots
+- `results/ux.friction.json` (form/journey metrics and friction findings): build on it, do not re-report its findings
 If a required input is missing, mark the task BLOCKED with the exact missing item; do not invent it.
 
 ## Allowed tools

@@ -15,7 +15,7 @@ const FORMAT = `# Output format (strict)
 Reply with ONE JSON object and nothing else (no prose, no code fence):
 {"summary": "<2-3 sentences>",
  "tests": [{"id": "<stable id>", "itemId": "<inventory item id or null>", "category": "<category>", "status": "PASSED|FAILED|BLOCKED|SKIPPED|NOT_TESTED|NOT_APPLICABLE", "message": ""}],
- "findings": [{"title": "", "description": "", "category": "functional|business-logic|ui|ux|accessibility|responsive|visual|content|design-consistency|api|database|security|auth|integration|code-quality|android|ios|cross-browser|device|performance|load|network|reliability|regression|build",
+ "findings": [{"title": "", "description": "", "category": "functional|business-logic|ui|ux|accessibility|responsive|visual|content|design-consistency|friction|api|database|security|auth|integration|code-quality|android|ios|cross-browser|device|performance|load|network|reliability|regression|build",
    "classification": "CONFIRMED_DEFECT|SUSPECTED_DEFECT|PRODUCT_IMPROVEMENT|MISSING_FEATURE|DESIGN_RECOMMENDATION|TECH_DEBT",
    "severity": "S0|S1|S2|S3|S4", "confidence": 0.0, "route": null, "steps": [], "expected": "", "actual": "", "evidence": ["<run-dir-relative path>"], "sourceFiles": [], "impact": "", "remediation": ""}]}
 Rules: only report what the supplied context supports; no invented evidence paths; mark anything you could not verify SUSPECTED_DEFECT with confidence <= 0.6. If you cannot assess, return empty findings and say why in "summary".`;
