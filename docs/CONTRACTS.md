@@ -61,7 +61,9 @@ Deterministic tool findings start as SUSPECTED_DEFECT/UNVERIFIED unless the tool
 - `orchestrator/state.mjs`: `qaDir, runDir, newRunId, readJson, writeJson, loadState, saveState, latestRun, listRuns`
 - `orchestrator/redact.mjs`: `redact(text|object)` masks tokens, passwords, cookies, emails, JWTs, Bearer, API keys.
 - `orchestrator/report/index.mjs` (stream D): `export async function writeReports(runDir)` -> writes all formats, returns list of paths.
-- CLI `bin/qa-nexus.mjs` subcommands: `doctor, init, discover, plan, run --profile <p>, resume, verify, report, gate, dashboard, task <id> <status>, tools`.
+- CLI `bin/qa-nexus.mjs` subcommands: `doctor, init, discover, plan, run --profile <p>, resume, verify, report, gate, dashboard, task <id> <status>, tools, write-test --steps <file> [--check] [--output PATH], record [--base-url URL] [--name NAME] [--from FILE]`.
+- `write-test` step list (`<target>/.qa-nexus/tests/<name>.steps.json`): `{ name, baseUrl?, steps: [{ action: goto|click|fill|select|check|press|expect|expectUrl, role+name | label | placeholder | testId | text, url?, value?, key?, state?|contains?|value?, path?, note? }] }`. First step `goto`, last an assertion; values are strings, `{synthetic: email|name|phone|password|text|uuid}` or `{env: NAME}`. Output `<target>/.qa-nexus/tests/<name>.spec.mjs` + `playwright.config.mjs`; run with `web.run-regression` and `config.regression.dir = "tests"`.
+- `record`: `playwright codegen --target playwright-test` output (or `--from FILE`) -> the `write-test` step list `<target>/.qa-nexus/tests/<name>.steps.json`, always written; the spec only when the list validates (exit 1 otherwise). Brittle locators are kept as `css`/`xpath`/`nth` keys with a `BRITTLE:` note and unconvertible lines as `action: "unsupported"`, both rejected by `write-test` until replaced. Personal-looking typed values become `{synthetic: ...}`; the raw recording is deleted.
 
 ## Safety (all streams)
 Mode AUDIT_ONLY by default: no writes to target source, no destructive HTTP methods against non-local hosts, load tests only when `config.allowLoadTest` and host is local/staging, redact all evidence text before writing.

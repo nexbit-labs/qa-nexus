@@ -59,5 +59,15 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `web.states` adapter (deps `web.crawl`; `visual` profile and every-adapter profiles; read by qa-07): finds each page's JSON GET calls, then answers them via `page.route` with no items, a delay, HTTP 500, a network failure and very long data, and reports blank/`undefined` empty states, missing loading feedback (ms to first indicator), missing error message or retry, raw stack/JSON, uncaught errors and overflow. Read-only: only GET responses are replaced; other requests go through the policy guard.
 - Fixture app: `/items` (planted defects 40-44) and `/items-ok` (handles every state) on `/api/items`; test `tests/unit/web-states.test.mjs`.
 
+### Plain-English test authoring (backlog item 25)
+- `/qa-write-test "<scenario>"`: Claude explores the live app with the Playwright MCP and writes a step list (role/label locators); `qa-nexus write-test --steps <file> [--check]` validates it and emits a Playwright spec into `<target>/.qa-nexus/tests/`. Deterministic, stdlib only, no LLM call in the engine.
+- Validation: allowed actions and ARIA roles only, no CSS/XPath, first step `goto`, last step an assertion, no `not`/`soft`/`timeout` options, hosts checked against `allowedHosts`, synthetic data or `{env}` for credentials (real emails, secret literals and card-like numbers refused), output outside `.qa-nexus/` only where the policy allows writes.
+- `web.run-regression` takes `config.regression.dir` (default `regression`), so authored specs run through the same runner, retry and locator healing.
+
+### Recorder (backlog item 26)
+- `/qa-record` and `qa-nexus record [--base-url URL] [--name NAME] [--from FILE]`: launches the pinned `playwright codegen` on an allowed host, converts the recording into the `write-test` step list and spec in `<target>/.qa-nexus/tests/`, so recorded tests use the same runner and bounded healing.
+- Conversion keeps role/label/placeholder/test-id locators, drops codegen's focus click before a fill, flags CSS/XPath/nth locators and unconvertible lines (spec not written until fixed), and replaces typed values that look like personal data with synthetic placeholders (warning names the step, never the value). The raw recording is deleted.
+- `heal.mjs`: with no inventory item, a locator's own role name / label / placeholder text seeds the alternatives, so recorded and authored specs can heal too.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
