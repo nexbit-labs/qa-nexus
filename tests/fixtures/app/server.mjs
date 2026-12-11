@@ -4,9 +4,14 @@ import { createServer } from 'node:http';
 const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>body{font-family:sans-serif;margin:16px}.wide{width:1200px;background:#ddd;height:40px}.b1{margin-right:4px}.b2{margin-right:23px}.b3{margin-right:9px}</style></head><body>${body}</body></html>`;
 
+const addressPage = (err = '') => page('Delivery address', `<h1>Delivery address</h1><form method="post" action="/shipping">
+<label for="ct">City</label><input id="ct" name="city" required>
+<label for="zp">PIN code</label><input id="zp" name="pin" required pattern="[0-9]{6}" aria-describedby="zp-err"><span id="zp-err">${err}</span>
+<button>Save address</button></form><a href="/">Home</a>`);
+
 const pages = {
   '/': page('Fixture Home', `<h1>Welcome to Fixture Shop</h1>
-<nav><a href="/about">About</a> <a href="/signup">Sign up</a> <a href="/missing">Old pricing</a> <a href="/address">Delivery address</a> <a href="/contact">Contact details</a></nav>
+<nav><a href="/about">About</a> <a href="/signup">Sign up</a> <a href="/missing">Old pricing</a> <a href="/address">Delivery address</a> <a href="/contact">Contact details</a> <a href="/details">Your details</a> <a href="/shipping">Shipping</a></nav>
 <p>Recieve our newsletter and manage your acount settings.</p>
 <div class="wide">Wide banner</div>
 <div><button class="b1">Save</button><button class="b2">Cancel</button><button class="b3">Reset</button></div>
@@ -30,12 +35,37 @@ const pages = {
 <label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required><br>
 <label for="ph2">Phone number for delivery updates</label><input id="ph2" name="deliveryPhone" type="tel" autocomplete="tel" required><br>
 <button>Continue</button></form><a href="/">Home</a>`),
+  // Forms for web.forms (defects 13-18): client/server disagree, error far from field, no double-submit guard, input cleared, no PRG.
+  '/details': page('Your details', `<h1>Your details</h1><p id="banner" aria-live="polite"></p><div style="height:600px">Please fill in the form below.</div>
+<form id="details"><label for="nm">Full name</label><input id="nm" name="name" required maxlength="40">
+<label for="mb">Mobile number</label><input id="mb" name="mobile" type="tel" required>
+<label for="pc">PIN code</label><input id="pc" name="pincode" required pattern="[1-9][0-9]{5}">
+<label for="pn">PAN</label><input id="pn" name="pan" required><button>Save details</button></form><a href="/">Home</a>
+<script>details.onsubmit = async (e) => { e.preventDefault(); banner.textContent = '';
+  const d = Object.fromEntries(new FormData(details));
+  if (!/^[6-9][0-9]{9}$/.test(d.mobile)) { banner.textContent = 'Enter a valid 10 digit mobile number'; return; }
+  const r = await fetch('/api/details', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
+  banner.textContent = r.ok ? 'Saved' : (await r.json()).error; };</script>`),
+  '/shipping': addressPage(),
   '/signup': page('Sign up', `<h1>Create account</h1><form method="post" action="/api/signup"><label for="e">Email</label><input id="e" name="email" type="text"><button>Join</button></form><a href="/">Home</a>`),
 };
+export const records = { details: [], shipping: [] };
+const body = (req) => new Promise((r) => { let s = ''; req.on('data', (c) => (s += c)); req.on('end', () => r(s)); });
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 
 export const server = createServer((req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
+  if (p === '/api/details' && req.method === 'POST') return body(req).then((b) => {
+    let d; try { d = JSON.parse(b); } catch { return json(res, 400, { error: 'Bad request' }); }
+    if (!String(d.name ?? '').trim()) return json(res, 400, { error: 'Name is required' });
+    if (!/^[0-9]{10}$/.test(d.mobile ?? '')) return json(res, 400, { error: 'Enter a valid mobile number' });
+    records.details.push(d); return json(res, 201, { id: records.details.length }); // pincode and PAN never checked; no duplicate guard
+  });
+  if (p === '/shipping' && req.method === 'POST') return body(req).then((b) => {
+    const f = new URLSearchParams(b), html = { 'content-type': 'text/html' };
+    if (!/^[1-9][0-9]{5}$/.test(f.get('pin') ?? '')) { res.writeHead(422, html); return res.end(addressPage('Enter a valid PIN code')); } // re-rendered empty
+    records.shipping.push(Object.fromEntries(f)); res.writeHead(200, html); res.end(page('Address saved', '<h1>Address saved</h1><a href="/">Home</a>')); // 200, not a redirect
+  });
   if (pages[p]) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(pages[p]); }
   if (p === '/logo.svg') { res.writeHead(200, { 'content-type': 'image/svg+xml' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#06c"/></svg>'); }
   if (p === '/api/users') return json(res, 200, [{ id: 1, username: 'ann' }]); // contract wants "name"

@@ -13,3 +13,11 @@
 | 10 | JS console error on load | `/` | web.crawl |
 | 11 | "Use my current location" calls geolocation but leaves the address typed by hand; city/state not derived from the PIN code; no autocomplete | `/address` | ux.friction |
 | 12 | The same phone number asked twice (mobile + delivery updates) | `/contact` | ux.friction |
+| 13 | Server accepts PIN codes (and blank PAN) the client pattern/required rejects | `/details` -> `POST /api/details` | web.forms (client/server disagree) |
+| 14 | Mobile/name error shown in a banner ~600px above the field | `/details` | web.forms (error not next to field) |
+| 15 | No double-submit guard: two clicks create two records | `/details` | web.forms (double submit) |
+| 16 | Malformed PAN accepted by client and server | `/details` | web.forms (malformed format) |
+| 17 | Server-rejected PIN code re-renders the form with every field empty | `POST /shipping` (422) | web.forms (input cleared) |
+| 18 | Successful POST answers 200 instead of a redirect: reload re-submits | `POST /shipping` | web.forms (reload after submit) |
+
+Side effects of the same pages, also reported by web.forms: `/details` name `maxlength=40` is not enforced by the server, `/shipping` city is not validated server-side.

@@ -24,5 +24,7 @@ Feature status lives in [STATUS.md](STATUS.md); this file lists only real gaps.
 - Discovery is static and runtime-crawl based; dynamic routes, role-gated screens and states behind data may be listed under `unreachable`.
 - Agent findings are model judgments; only verified (qa-30) S0/S1 should be treated as confirmed.
 - Bash guard hook covers Bash only, not MCP browser tools or file writes.
-- The fixture app proves the adapters on 10 planted defects; it is not a benchmark for real apps.
+- The fixture app proves the adapters on the planted defects in `tests/fixtures/app/KNOWN_DEFECTS.md`; it is not a benchmark for real apps.
+- `web.forms` reads the server verdict from the HTTP status only: an app that answers 200 with an error in the body counts as "accepted". It replays only JSON and urlencoded bodies (multipart and GET forms get client checks only), skips password, file, checkbox and radio fields, and treats any new text within ~150px (or linked by `aria-describedby`) as the field's error. "Refresh" is a reload after the response arrives, plus back; a reload while the request is still in flight is not tested.
+- `web.forms` fills every other field with synthetic values (mobile `9876543210`, PAN `ABCDE1234F`, ...). That mobile number has a valid Indian format and may belong to someone: before a run against a backend wired to SMS/OTP or email, set `config.forms.values` (by field name or kind, e.g. `{"phone": "<a number you own or the gateway's test number>"}`).
 - Windows: unit and smoke tests pass in CI; adapters and integration tests have not run on Windows.

@@ -31,6 +31,7 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | TypeScript modular monorepo (cli, core, orchestrator, agents, adapters, providers, dashboard, reporting, config, schemas, sdk) | PLANNED (after the in-flight branches merge, as one migration) | `npm run build` + all tests green; each package builds and has its own tests |
 | Onboarding modes: URL-only, local repo, GitHub repo, Android, iOS, full-stack, API-only, multi-service | PARTIAL (local repo, URL, API, mobile via Maestro) | `qa-nexus test <url|path|github-url>` picks the mode and asks only for missing essentials |
 | Profiles smoke, quick, standard, deep, enterprise, diff, security, visual, mobile, custom (agents, tools, time, concurrency, coverage, safety, budget each) | PARTIAL (quick, ui, api, security, perf, mobile, full) | profile schema + one test per profile |
+| Form validation / edge inputs (`web.forms`): empty, whitespace, maxlength+1, Unicode, RTL, numbers, dates, email/phone, PIN code/PAN/GSTIN/IFSC, SQL/XSS-looking (local only); client vs server verdict, error next to field, input kept, double submit, reload/back after submit | WORKING (branch `claude/form-edge-inputs-d4bb64`) | `node --test tests/unit/forms-adapter.test.mjs` 3/3: fixture defects 13-18 detected; non-local host submits nothing |
 | Mobile (Android emulator / iOS simulator) | PARTIAL | Maestro adapter BLOCKED without device; mobile-mcp connected |
 
 ## Phase 3 — intelligence and enterprise

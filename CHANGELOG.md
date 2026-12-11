@@ -47,5 +47,9 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `qa-nexus manual start [--filter]`, `next`, `record <case> pass|fail|blocked|skip [--note] [--screenshot] [--severity]`, `status`; `/qa-manual` walks a person through the checklist.
 - Results go to `results/manual.json`: each case is a `case` coverage item, each failure a CONFIRMED_DEFECT finding (screenshot copied to `evidence/manual/`, note redacted), and the RTM shows each case's result. Screenshots are stored as they are: synthetic data only.
 
+### Form edge inputs (branch `claude/form-edge-inputs-d4bb64`)
+- `web.forms` adapter (deps `web.crawl`, every-adapter profiles): per field empty, whitespace-only, maxlength+1, Unicode/emoji, RTL, leading zeros/negative/decimal, past/future dates, invalid email/mobile, malformed PIN code/PAN/GSTIN/IFSC, SQL/XSS-looking strings (local hosts only). Compares the client verdict with the server's (replaying the learned request), checks the error sits next to the field and typed input survives, and flags double submit and reload/back re-submission. Submits only on local or `config.allowMutations` hosts; elsewhere native validation only.
+- Fixture app: `/details` and `/shipping` forms with planted defects 13-18 (`tests/fixtures/app/KNOWN_DEFECTS.md`); test `tests/unit/forms-adapter.test.mjs`.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
