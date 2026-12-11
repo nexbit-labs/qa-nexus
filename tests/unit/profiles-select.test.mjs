@@ -23,9 +23,9 @@ test('quick: old adapter set, derived agents, no optional agents without capabil
   assert.ok(ids(t, 'agent').includes('qa-14-api-tester'));
   assert.ok(!ids(t, 'agent').some((a) => OPT.includes(a)));
 });
-test('standard adds spelling + lighthouse', () => {
+test('standard adds spelling + lighthouse + auth UX', () => {
   const t = planTasks('standard', WEB);
-  assert.deepEqual(ids(t, 'adapter'), ['web.crawl', 'content.spell', 'api.contract', 'security.static', 'performance.lighthouse', 'api.schemathesis', 'content.i18n']);
+  assert.deepEqual(ids(t, 'adapter'), ['web.crawl', 'content.spell', 'web.authux', 'api.contract', 'security.static', 'performance.lighthouse', 'api.schemathesis', 'content.i18n']);
   assert.ok(ids(t, 'agent').includes('qa-24-performance-tester') && ids(t, 'agent').includes('qa-12-content-grammar-reviewer'));
 });
 test('standard: capability-gated agents appear only with their capability (per agent descriptions)', () => {

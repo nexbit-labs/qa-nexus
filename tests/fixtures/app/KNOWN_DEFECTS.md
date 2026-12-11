@@ -24,5 +24,16 @@
 | 22 | No `options.timeout`: a stalled position request never settles | `/geo/stores` | web.location |
 | 23 | Map SDK/tile failure leaves an empty box | `/geo/stores` | web.location |
 | 24 | Address suggestions pickable by mouse only | `/geo/stores` | web.location |
+| 30 | OTP boxes lack `autocomplete="one-time-code"` and `inputmode="numeric"` | `/ax/otp` | web.authux |
+| 31 | Split OTP boxes: pasting the full code fills nothing, typing does not advance | `/ax/otp` | web.authux |
+| 32 | "Resend code" has no cooldown or timer | `/ax/otp` | web.authux |
+| 33 | Wrong OTP re-renders the form with no error | `POST /ax/otp` | web.authux (live) |
+| 34 | Unlimited wrong OTP attempts (no lockout/throttle) | `POST /ax/otp` | web.authux (live) |
+| 35 | Expired OTP (111111) accepted | `POST /ax/otp` | web.authux (live) |
+| 36 | Password blocks paste, has no show/hide toggle, `autocomplete="off"` | `/ax/login` | web.authux |
+| 37 | Private page lacks `Cache-Control: no-store` (Back after logout shows it) | `/ax/account` | web.authux (live) |
+| 38 | Expired session redirects to login without the return URL | `/ax/account` | web.authux (live) |
+| 39 | "Remember me" sets only a session cookie | `POST /ax/login` | web.authux (live) |
 
 Side effects of the same pages, also reported by web.forms: `/details` name `maxlength=40` is not enforced by the server, `/shipping` city is not validated server-side.
+`/ax-ok/*` is the same flow without these defects; web.authux must report nothing there.

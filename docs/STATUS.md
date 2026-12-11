@@ -25,6 +25,7 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 |---|---|---|
 | Role auth, RBAC matrix, visual diff, browser/network matrix, regression test generation | WORKING (Firefox headless crashes on this Mac) | `webgaps-adapters.test.mjs` 6/6 |
 | Location/maps flows (`web.location`): geolocation granted/denied/timeout, map tile/SDK failure, keyboard address autocomplete | WORKING (fixture-verified; not run against a real Google/Mapbox/Leaflet SDK) | `web-location.test.mjs` 2/2: KNOWN_DEFECTS 20-24 found on `/geo/stores`, zero findings on `/geo/stores-ok` |
+| OTP/auth/session UX (`web.authux`): OTP autofill/keyboard, split-box paste + auto-advance, resend cooldown, wrong/expired/throttled OTP, password paste/toggle/autocomplete, logout, return URL, remember me | WORKING (fixture only; live checks need `config.roles` + a mutation-allowed host) | `web-authux.test.mjs` 4/4: KNOWN_DEFECTS 30-39 found on `/ax`, none on `/ax-ok`, live checks NOT_TESTED without roles, BLOCKED (static kept) when a live block throws |
 | Provider-independent agent runner (Claude Code, Codex, Gemini, Cursor, Ollama, BYO-key HTTP) | IN PROGRESS (core-extensibility) | fake CLI + fake HTTP tests; missing key → BLOCKED |
 | Custom agents, skills, third-party adapters, SDK | IN PROGRESS (core-extensibility) | sample extension appears in `plan` |
 | npm package, global CLI, Apache-2.0, notices, release-please, community files | IN PROGRESS (packaging-release) | `npm pack` + temp-prefix install runs `doctor` and `init` |

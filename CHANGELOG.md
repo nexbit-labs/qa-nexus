@@ -52,5 +52,8 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `web.forms` adapter (deps `web.crawl`, every-adapter profiles): per field empty, whitespace-only, maxlength+1, Unicode/emoji, RTL, leading zeros/negative/decimal, past/future dates, invalid email/mobile, malformed PIN code/PAN/GSTIN/IFSC, SQL/XSS-looking strings (local hosts only). Compares the client verdict with the server's (replaying the learned request), checks the error sits next to the field and typed input survives, and flags double submit and reload/back re-submission. Submits only on local or `config.allowMutations` hosts; elsewhere native validation only.
 - Fixture app: `/details` and `/shipping` forms with planted defects 13-18 (`tests/fixtures/app/KNOWN_DEFECTS.md`); test `tests/unit/forms-adapter.test.mjs`.
 
+### OTP/auth/session UX (backlog item 7)
+- `web.authux` adapter (standard profile, feeds qa-17): static OTP/password field checks always; live wrong/expired/throttled OTP and logout/return-URL/remember-me checks only with `config.roles` on a local or `allowMutations` host, else NOT_TESTED. `config.authux` keys in CONFIGURATION.md; fixture defects 30-39 under `/ax` (good twin `/ax-ok`). `web.auth` exports its login steps as `login()`.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

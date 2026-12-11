@@ -15,7 +15,7 @@ export const ALIASES = { ui: 'visual', full: 'deep' };
 export const BUILTIN = {
   smoke: prof({ description: 'Is it alive? Crawl and static security only, no agents.', adapters: ['web.crawl', 'security.static'], agents: 'none', optionalAgents: 'never', timeLimitMin: 5, concurrency: 2, tokenBudget: 0 }),
   quick: prof({ description: 'Fast triage: crawl, API contract, static security.', adapters: ['web.crawl', 'api.contract', 'security.static'], timeLimitMin: 10 }),
-  standard: prof({ description: 'Day-to-day PR check: quick plus spelling and Lighthouse.', adapters: ['web.crawl', 'content.spell', 'api.contract', 'security.static', 'performance.lighthouse', 'api.schemathesis', 'content.i18n'], timeLimitMin: 30, coverage: { minItemsPct: 40 }, tokenBudget: 250_000 }),
+  standard: prof({ description: 'Day-to-day PR check: quick plus spelling, Lighthouse and OTP/auth UX.', adapters: ['web.crawl', 'content.spell', 'web.authux', 'api.contract', 'security.static', 'performance.lighthouse', 'api.schemathesis', 'content.i18n'], timeLimitMin: 30, coverage: { minItemsPct: 40 }, tokenBudget: 250_000 }),
   deep: prof({ description: 'Everything the target supports.', adapters: '*', agents: 'all', optionalAgents: 'always', timeLimitMin: 90, coverage: { minItemsPct: 60 }, tokenBudget: 600_000 }),
   enterprise: prof({ description: 'Release audit: deep with a stricter gate and budget.', adapters: '*', agents: 'all', optionalAgents: 'always', timeLimitMin: 180, coverage: { minItemsPct: 80 }, tokenBudget: 1_500_000,
     gate: { maxOpenS0: 0, maxOpenS1Security: 0, maxOpenS1CriticalFlow: 0, requireBuild: true, requireApiContracts: true, minDiscoveryConfidence: 0.8 } }),

@@ -60,6 +60,7 @@ Per-target config lives at `<target>/.qa-nexus/config.json`, copied from the plu
 | `rbac[]` | `web.rbac` | `{role, route, expect:"allow"\|"deny"}`; role `anonymous` = no login |
 | `visual` | `web.visual` | `{viewports, mask[], threshold, maxDiffRatio, update}` |
 | `matrix` | `web.matrix` | `{profiles:["online","offline","slow-3g"], maxRoutes, slowDelayMs}` |
+| `authux` | `web.authux` | `{otpUrl?, privateUrl?, logoutUrl?, role?, expiredOtpEnv?, wrongOtp?, maxOtpAttempts? (6), maxPages? (30)}`. OTP and private URLs default to the first OTP page found and the page after login; `expiredOtpEnv` names an env var holding a known-expired code (else that check is NOT_TESTED). |
 | `routes[]` | web adapters | Explicit routes overriding discovered static routes |
 
 ## Environment variables
