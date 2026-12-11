@@ -19,5 +19,10 @@
 | 16 | Malformed PAN accepted by client and server | `/details` | web.forms (malformed format) |
 | 17 | Server-rejected PIN code re-renders the form with every field empty | `POST /shipping` (422) | web.forms (input cleared) |
 | 18 | Successful POST answers 200 instead of a redirect: reload re-submits | `POST /shipping` | web.forms (reload after submit) |
+| 20 | Granted geolocation ignored (page unchanged) | `/geo/stores` | web.location |
+| 21 | Denied geolocation leaves the spinner forever | `/geo/stores` | web.location |
+| 22 | No `options.timeout`: a stalled position request never settles | `/geo/stores` | web.location |
+| 23 | Map SDK/tile failure leaves an empty box | `/geo/stores` | web.location |
+| 24 | Address suggestions pickable by mouse only | `/geo/stores` | web.location |
 
 Side effects of the same pages, also reported by web.forms: `/details` name `maxlength=40` is not enforced by the server, `/shipping` city is not validated server-side.
