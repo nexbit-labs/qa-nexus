@@ -17,7 +17,7 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Reports (md, json, csv, junit, html, pdf, allure) + dashboard | WORKING | report-writer test; dashboard served |
 | Task engine (pool, retry, timeout, resume) | WORKING | engine unit + CLI e2e tests |
 | Claude Code plugin (31 agents, commands, skills, guard hook, MCP) | WORKING | installed at user scope; agents and skills load in a live session |
-| Independent defect verification by agent (qa-30) | PLANNED to verify live | a live `/qa-nexus:qa-verify` run marks findings VERIFIED / NOT_REPRODUCED |
+| Independent defect verification by agent (qa-30) | WORKING | live qa-30 run on the fixture app (2026-12-06) reproduced 18/18 findings; `resume` keeps its verdicts (VERIFIED, severity down as well as up, original category) - `orchestrator-reclass.test.mjs` |
 
 ## Phase 2 — breadth and open-source product
 
@@ -53,4 +53,17 @@ Delivery order follows the spec: vertical slice first, then platform breadth, th
 | Feature | Status | Acceptance criteria |
 |---|---|---|
 | #1 UX friction + redundant-input detection (`ux.friction`) | WORKING (anonymous checks); signed-in re-ask / saved-address PARTIAL (logic unit-tested, not yet run against a real signed-in session) | `ux-friction.test.mjs`: fixture `/address` (location then typed address, city/state not derived from PIN code, no autocomplete) and `/contact` (phone asked twice) detected as `friction` PRODUCT_IMPROVEMENT findings with "removes N fields / ~S s" estimates; per-form and per-journey metrics in `meta` |
+
+## Backlog #5 verification (2026-12-06, branch `feat/verify-existing`)
+
+| Check | Result |
+|---|---|
+| `npm ci` then `node --test tests/unit/*.test.mjs` | 199 pass, 0 fail, 1 skipped (faker: optional `@faker-js/faker` not in package.json). web.auth, web.rbac, run-regression heal and providers pass once dependencies are installed |
+| Smoke (`tests/smoke`) | 7/7 (npm pack, temp-prefix install, doctor, init, subpath imports) |
+| Integration (excluding `mobile-*`) | 11/11 after the maestro no-flows fix (923a359). `mobile-maestro.test.mjs` NOT RUN locally (simulator busy with the pilot); skipped in CI (maestro not installed) |
+| `claude plugin validate .` | passed |
+| CLI `run --profile standard` on the fixture app | all 10 planted defects found; gate NOT READY |
+| Live agent run | qa-30 only (one agent, local fixture). Full director run with specialists: NOT RUN yet |
+| CI workflows on GitHub | `ci` run 47655400433 (workflow_dispatch, 2026-12-06): all 7 jobs green - unit and smoke on ubuntu (node 20/22/24), macOS and Windows; integration on ubuntu; package; gate-enforcement. (First run 47653604833 was red on the mobile.maestro no-flows regression, fixed by 923a359.) `qa-pr`, `qa-release-gate`, `qa-scheduled`, `release` not run |
+| Windows | unit + smoke pass on `windows-latest` (node 22) in CI; integration is Linux-only by design; no live Windows run of adapters |
 

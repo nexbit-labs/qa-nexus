@@ -31,5 +31,11 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - New finding category `friction` (schema, report area ui-ux, provider prompt); findings are PRODUCT_IMPROVEMENT and never fail the adapter on their own. Time estimates use fixed per-field constants, not measurements.
 - Fixture app: `/address` and `/contact` with planted friction (KNOWN_DEFECTS 11-12).
 
+### Verification (branch `feat/verify-existing`, backlog #5)
+- Fixed: findings consolidation dropped the verifier's verdicts (qa-30 VERIFIED stayed UNVERIFIED, severity could only rise, classification upgrades lost); the verifier's copy now wins on verification, severity, priority, confidence and classification, keeps the original category and merges evidence.
+- Fixed: qa-30 prompt filed every verified finding under category `regression`; it now keeps the original category and fingerprint.
+- Fixed: the CLI start-hint test assumed nothing listens on port 3000.
+- Recorded test, smoke, plugin-validate and live qa-30 results in docs/STATUS.md.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
