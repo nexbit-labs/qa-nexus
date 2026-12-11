@@ -147,7 +147,8 @@ function thumb(runDir, rel) {
 function html(d, a, runDir) {
   const imgs = []; let n = 0;
   const cards = a.open.map((f) => {
-    const th = (f.evidence || []).map((e) => (n < THUMB_CAP ? thumb(runDir, e) : null)).filter(Boolean).map((u) => { n++; imgs.push(u); return `<img src="\u0000IMG${imgs.length - 1}\u0000" alt="evidence" style="max-width:160px;margin:2px;border:1px solid #ccc">`; }).join('');
+    const th = (f.evidence || []).map((e) => (n < THUMB_CAP ? thumb(runDir, e) : null)).filter(Boolean).map((u) => { n++; imgs.push(u); return `<img src="\u0000IMG${imgs.length - 1}\u0000" alt="evidence" style="max-width:160px;margin:2px;border:1px solid #ccc">`; }).join('')
+      + (f.evidence || []).filter((e) => /\.(trace\.zip|webm)$/.test(e) && resolve(runDir, e).startsWith(resolve(runDir) + sep)).map((e) => `<br><a href="../${esc(e)}" title="${/zip$/.test(e) ? 'npx playwright show-trace <file>' : 'video'}">${e.endsWith('.webm') ? 'video' : 'trace'}</a>`).join('');
     return `<tr><td>${esc(f.id)}</td><td>${esc(f.severity)}</td><td>${esc(f.classification)}</td><td>${esc(f.title)}<br><small>${esc(f.route || '')}</small></td><td>${th}</td></tr>`;
   }).join('');
   const cov = a.coverage.map((c) => `<tr><td>${c.area}</td><td>${c.discovered}</td><td>${c.executed}</td><td>${c.ran ? c.coverage + '%' : 'NOT RUN'}</td><td>${c.BLOCKED}/${c.SKIPPED}/${c.NOT_TESTED}</td></tr>`).join('');

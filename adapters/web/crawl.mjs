@@ -1,6 +1,7 @@
 import { QN_SRC, stableId } from './dom.mjs';
 import { define, blocked, finding, test, join, mkdirSync, writeFileSync, redact } from '../lib.mjs';
-import { authorize, guardBrowserContext, targetOfRunDir } from '../../orchestrator/policy.mjs';
+import { authorize, targetOfRunDir } from '../../orchestrator/policy.mjs';
+import { guardedContext } from './auth.mjs';
 
 export const run = define('web.crawl', async ({ runDir, baseUrl, config, target }) => {
   if (!baseUrl) return { tool: 'playwright', status: 'SKIPPED', blocker: 'no baseUrl', tests: [], findings: [] };
@@ -19,8 +20,7 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config, target 
   const evDir = join(runDir, 'evidence', 'web'); mkdirSync(evDir, { recursive: true });
   const findings = [], tests = [], items = [], strings = {}, seen = new Set(), queue = [baseUrl], linkStatus = new Map();
   const norm = (u) => { const x = new URL(u); x.hash = ''; return x.href; };
-  const ctx = await browser.newContext();
-  const policyBlocked = await guardBrowserContext(ctx, { config, target });
+  const ctx = await guardedContext(browser, {}, { config, runDir, target }), policyBlocked = ctx.qnPolicyBlocked;
   const status = async (u) => { if (!linkStatus.has(u)) { try { const r = await ctx.request.get(u, { timeout: tmo }); linkStatus.set(u, r.status()); } catch { linkStatus.set(u, 0); } } return linkStatus.get(u); };
   const slug = (u) => (new URL(u).pathname.replace(/\W+/g, '_').replace(/^_|_$/g, '') || 'home');
   let n = 0;
@@ -33,13 +33,20 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config, target 
     const route = new URL(url).pathname;
     const page = await ctx.newPage(), consoleErrs = [];
     const push = (t, extra = {}) => tests.push(Object.assign(t, { page: route }, extra));
+    const f0 = findings.length, t0 = tests.length;
+    const done = async () => { // trace/video of this page, kept only if a behavioural check failed: axe and spacing
+      // findings are static DOM checks that already carry the HTML, and nearly every real page has one
+      const hit = [...findings.slice(f0), ...tests.slice(t0).filter((t) => t.status === 'FAILED')].filter((x) => !['accessibility', 'design-consistency'].includes(x.category));
+      const ev = await ctx.qnCapture(page, `crawl${route}`, hit.length > 0);
+      for (const x of ev.length ? hit : []) x.evidence = [...(x.evidence ?? []), ...ev];
+    };
     page.on('console', (m) => m.type() === 'error' && consoleErrs.push(m.text()));
     page.on('pageerror', (e) => consoleErrs.push(e.message));
     let resp;
-    try { resp = await page.goto(url, { timeout: tmo, waitUntil: 'load' }); } catch (e) { push(test(`web.load.${route}`, 'functional', 'FAILED', redact(e.message))); await page.close(); continue; }
+    try { resp = await page.goto(url, { timeout: tmo, waitUntil: 'load' }); } catch (e) { push(test(`web.load.${route}`, 'functional', 'FAILED', redact(e.message))); await done(); continue; }
     const code = resp?.status() ?? 0;
     const title = await page.title(); add('page', route, 'runtime', { status: code, title }, { sel: 'html', role: 'document', an: title });
-    if (code >= 400) { await page.close(); continue; } // broken-link finding is raised by the referrer check
+    if (code >= 400) { await done(); continue; } // broken-link finding is raised by the referrer check
 
     await page.evaluate(QN_SRC);
     const d = await page.evaluate(() => {
@@ -97,9 +104,9 @@ export const run = define('web.crawl', async ({ runDir, baseUrl, config, target 
     } catch (e) { push(test(`web.a11y.${route}`, 'accessibility', 'BLOCKED', e.message)); }
     push(test(`web.console.${route}`, 'functional', consoleErrs.length ? 'FAILED' : 'PASSED', `${consoleErrs.length} errors`));
     n++;
-    await page.close();
+    await done();
   }
-  const ver = browser.version(); await browser.close();
+  const ver = browser.version(); await ctx.close(); await browser.close();
   writeFileSync(join(evDir, 'strings.json'), JSON.stringify(strings, null, 2));
   // Runtime ids carry an R so they never clash with static discovery ids (static wins on clash in coverage).
   // Ids are stable: hash of route + role + accessible name + selector path (see dom.mjs). Collisions get -2, -3...

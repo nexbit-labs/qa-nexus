@@ -30,6 +30,8 @@ Per-target config lives at `<target>/.qa-nexus/config.json`, copied from the plu
 | `authorize` | `{"loadTest":false,"activeSecurity":false}` | Explicit opt-in for k6 load tests and active security tests. |
 | `ai.dataPolicy` | `[]` | Sensitive data that may go to a non-local AI provider: any of `source`, `screenshots`, `evidence`. |
 | `ai.allowPaid` | `false` | Allow paid HTTP providers (anthropic, openai-compatible, gemini-api) with a non-local base URL. |
+| `evidence.trace` | `"on-failure"` | Playwright trace per browser page/test: `off`, `on-failure` (staged by Playwright in OS temp, saved to `evidence/web/capture/<name>.trace.zip` only when a check on that page fails, and added to the finding's `evidence`), `always`. Open with `npx playwright show-trace <file>`. Crawl captures on functional/responsive failures, not on axe or spacing findings; login pages are never captured. |
+| `evidence.video` | `"off"` | Same modes, `.webm`. Off by default: ffmpeg encodes every page even when the file is thrown away, and the trace already has a screenshot filmstrip. |
 | `policy.strictSubresources` | `false` | Also block third-party GET subresources in the browser. |
 
 | `budgets.maxRunTokens` | `150000` | Whole-run token cap (null = none). |

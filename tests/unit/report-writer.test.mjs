@@ -17,7 +17,7 @@ export function synth() {
     { id: 't2', itemId: 'ROUTE-002', category: 'accessibility', status: 'FAILED', message: 'bad <tag> & "q"' },
     { id: 't3', itemId: 'ROUTE-002', category: 'accessibility', status: 'BLOCKED' },
     { id: 't4', itemId: 'ROUTE-002', category: 'accessibility', status: 'NOT_TESTED' }] });
-  w('findings.json', [{ id: 'DEF-0001', title: '=cmd() contact bob@example.com', category: 'accessibility', severity: 'S1', classification: 'CONFIRMED_DEFECT', route: '/home', evidence: ['shot.png', '../../etc/passwd'], description: 'token=abc123supersecret' }]);
+  w('findings.json', [{ id: 'DEF-0001', title: '=cmd() contact bob@example.com', category: 'accessibility', severity: 'S1', classification: 'CONFIRMED_DEFECT', route: '/home', evidence: ['shot.png', '../../etc/passwd', 'evidence/web/capture/home.trace.zip', '../../evil.trace.zip'], description: 'token=abc123supersecret' }]);
   return dir;
 }
 
@@ -42,6 +42,8 @@ test('writes all reports, coverage math, junit, redaction', async () => {
   assert.ok(!all.includes('bob@example.com')); assert.ok(!all.includes('abc123supersecret'));
   assert.match(readFileSync(join(R, 'report.html'), 'utf8'), /data:image\/png;base64,/);
   assert.ok(!readFileSync(join(R, 'report.html'), 'utf8').includes('etc/passwd'));
+  assert.match(readFileSync(join(R, 'report.html'), 'utf8'), /<a href="\.\.\/evidence\/web\/capture\/home\.trace\.zip"/); // failure trace linked
+  assert.ok(!readFileSync(join(R, 'report.html'), 'utf8').includes('evil.trace'));
   assert.match(readFileSync(join(R, 'defect-register.csv'), 'utf8'), /'=cmd/);
 });
 

@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { server } from '../fixtures/app/server.mjs';
@@ -28,6 +28,9 @@ test('fixture: button, input, form, link and text are each >=80% interacted; gap
   const cov = computeCoverage(runDir);
   for (const ty of ['button', 'input', 'form', 'link', 'text']) assert.ok(cov.byType[ty].interactionPct >= 80, `${ty}: ${cov.byType[ty].interactionPct}%`);
   assert.ok(cov.byType.state?.discovered >= 1, 'state items recorded');
+  // failure evidence (trace on-failure by default): a failed interaction carries a trace that exists in the run
+  const ev = r.tests.filter((x) => x.status === 'FAILED').flatMap((x) => x.evidence ?? []);
+  assert.ok(ev.some((e) => e.endsWith('.trace.zip')) && ev.every((e) => existsSync(join(runDir, e))), JSON.stringify(ev.slice(0, 3)));
   assert.ok(cov.gaps.every((g) => g.reason), 'every gap lists a reason');
   assert.ok(r.tests.filter((x) => x.id.startsWith('web.focus.')).every((x) => x.itemId));
   assert.ok(r.findings.some((f) => /Input "email" lacks validation/.test(f.title)));
@@ -42,7 +45,8 @@ test('non-local host: no clicks on buttons, no submit, writes aborted', async (t
   const runDir = dir();
   const c0 = await crawl({ runDir, baseUrl, config });
   if (c0.status === 'BLOCKED') return t.skip(c0.blocker);
-  const r = await interact({ runDir, baseUrl: `http://[::ffff:7f00:1]:${PORT}`, config }); // not in the local list
+  // not in the local list, so no mutations; allowlisted so the policy guard (interact uses guardedContext) lets it load
+  const r = await interact({ runDir, baseUrl: `http://[::ffff:7f00:1]:${PORT}`, config: { ...config, allowedHosts: ['localhost', '127.0.0.1', '::ffff:7f00:1'] } });
   assert.equal(r.meta.mutationsAllowed, false);
   const btn = r.tests.filter((x) => x.id.startsWith('web.click.BUTTON'));
   assert.ok(btn.length >= 4 && btn.every((x) => x.status === 'NOT_TESTED' && /allowMutations/.test(x.message)));

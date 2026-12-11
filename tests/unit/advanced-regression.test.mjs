@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { start } from '../fixtures/advanced/server.mjs';
 import { run as gen } from '../../adapters/web/gen-regression.mjs';
@@ -48,7 +48,13 @@ test('run-regression: heals a moved locator without rewriting the spec; real def
   assert.ok(heal && heal.classification === 'TECH_DEBT' && heal.expected.includes('#b') && heal.actual.includes('getByRole'));
   // real defect: element present but hidden -> assertion failure, NOT healed
   assert.equal(by.hidden.status, 'FAILED'); assert.ok(!by.hidden.healed);
-  assert.ok(r.findings.some((f) => f.title.startsWith('Regression test failed') && f.title.includes('/hidden') && /not healed/.test(f.description)));
+  const failed = r.findings.find((f) => f.title.startsWith('Regression test failed') && f.title.includes('/hidden') && /not healed/.test(f.description));
+  assert.ok(failed);
+  // failure evidence: the runner's trace (retain-on-failure by default) is copied into the run; passing specs keep none
+  const tr = failed.evidence.filter((e) => e.endsWith('.trace.zip'));
+  assert.ok(tr.length && tr.every((e) => existsSync(join(runDir, e))), JSON.stringify(failed.evidence));
+  assert.ok(!by.ok.evidence && !failed.evidence.some((e) => e.endsWith('.webm')));
+  assert.ok(!existsSync(join(tgt, '.qa-nexus', 'regression', '.results')), 'runner copies of traces removed from the target');
   // flaky: 500 then 200 -> pass on retry
   assert.equal(by.flaky.status, 'PASSED'); assert.equal(by.flaky.flaky, true);
   assert.ok(r.findings.some((f) => f.title.startsWith('Flaky regression test')));

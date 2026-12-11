@@ -39,9 +39,9 @@ export async function run({ runDir, baseUrl, config = {} }) {
             if (over > 1) problems.push(`horizontal overflow ${over}px`);
           }
         } catch (e) { problems.push(String(e.message).split('\n')[0]); }
-        await ctx.close();
-        tests.push({ id, itemId: null, category: cat, status: problems.length ? 'FAILED' : 'PASSED', durationMs: Date.now() - s0, message: problems.join('; ') });
-        if (problems.length) findings.push(mkFinding({ title: `${route} fails smoke in ${bname} (${profile})`, description: problems.join('; '), category: profile === 'online' ? 'cross-browser' : 'network', route, platform: 'web', expected: 'loads cleanly, no console errors, no overflow; sensible error offline', actual: problems.join('; '), reportedBy: A, confidence: 0.75 }));
+        const evidence = await ctx.qnCapture(page, `matrix.${bname}.${profile}${route}`, problems.length > 0); await ctx.close();
+        tests.push({ id, itemId: null, category: cat, status: problems.length ? 'FAILED' : 'PASSED', durationMs: Date.now() - s0, message: problems.join('; '), ...(evidence.length ? { evidence } : {}) });
+        if (problems.length) findings.push(mkFinding({ title: `${route} fails smoke in ${bname} (${profile})`, description: problems.join('; '), category: profile === 'online' ? 'cross-browser' : 'network', route, platform: 'web', expected: 'loads cleanly, no console errors, no overflow; sensible error offline', actual: problems.join('; '), evidence, reportedBy: A, confidence: 0.75 }));
       }
     } finally { await browser.close(); }
   }

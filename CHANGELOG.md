@@ -69,5 +69,10 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - Conversion keeps role/label/placeholder/test-id locators, drops codegen's focus click before a fill, flags CSS/XPath/nth locators and unconvertible lines (spec not written until fixed), and replaces typed values that look like personal data with synthetic placeholders (warning names the step, never the value). The raw recording is deleted.
 - `heal.mjs`: with no inventory item, a locator's own role name / label / placeholder text seeds the alternatives, so recorded and authored specs can heal too.
 
+### Failure evidence: trace + video (branch `claude/trace-video-09cbbc`, backlog item 33)
+- `config.evidence.trace` / `config.evidence.video` (`off` | `on-failure` | `always`; defaults trace `on-failure`, video `off`), applied in `guardedContext` so every browser adapter gets it. A page whose checks fail keeps `evidence/web/capture/<name>.trace.zip` (+ `.webm`), listed in its findings' and failed tests' `evidence`; passing pages keep nothing (recorded, then dropped). Crawl captures on functional/responsive failures only (axe and spacing findings already carry the HTML); login pages are never captured (the trace would hold the typed password).
+- `web.crawl` and `web.interact` now use `guardedContext`. Interact gains the safety policy's route guard: its own GET-only route now calls `fallback()` instead of `continue()`, so a host outside `allowedHosts` is no longer loaded (it was before). `web.gen-regression` writes `trace`/`video` into the generated Playwright config; `web.run-regression` copies the runner's trace/video of failed and flaky specs into the run and deletes the runner's `regression/.results` copies.
+- HTML report links traces/videos; dashboard has a "Failure traces and video" panel (inline video, trace download) and serves `.zip`/`.webm`. Traces are unredacted: chmod 600, run dir only, pruned with `evidence/` by retention (docs/SECURITY_POLICY.md).
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.

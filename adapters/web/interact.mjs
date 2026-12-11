@@ -1,11 +1,12 @@
 import { define, blocked, finding, test, join, readFileSync, existsSync, isLocal, redact } from '../lib.mjs';
 import { QN_SRC, stableId } from './dom.mjs';
+import { guardedContext } from './auth.mjs';
 
 // web.interact: exercises every crawled element (keyboard focus, hover, click, form validation, input checks) and
 // records disabled/empty/error/loading states. Every test carries the itemId of the element it touched.
 // Safety: on non-local hosts not listed in config.allowMutations, button clicks are NOT_TESTED, forms are never
 // submitted, and every non-GET/HEAD request is aborted by a route guard.
-export const run = define('web.interact', async ({ runDir, baseUrl, config }) => {
+export const run = define('web.interact', async ({ runDir, baseUrl, config, target }) => {
   const f = runDir && join(runDir, 'results', 'web.crawl.json');
   if (!baseUrl || !f || !existsSync(f)) return { tool: 'playwright', status: 'SKIPPED', blocker: 'needs web.crawl results (run web.crawl first)', tests: [], findings: [] };
   const inv = (JSON.parse(readFileSync(f, 'utf8')).meta?.inventory ?? []).filter((i) => i.selector);
@@ -19,8 +20,8 @@ export const run = define('web.interact', async ({ runDir, baseUrl, config }) =>
   const mutate = isLocal(baseUrl) || am === true || (Array.isArray(am) && am.includes(host));
   const why = `non-local host ${host}: clicks/submits can mutate state (set config.allowMutations to include it)`;
   const tests = [], findings = [], states = [];
-  const ctx = await browser.newContext();
-  if (!mutate) await ctx.route('**/*', (r) => (['GET', 'HEAD', 'OPTIONS'].includes(r.request().method()) ? r.continue() : r.abort()));
+  const ctx = await guardedContext(browser, {}, { config, runDir, target });
+  if (!mutate) await ctx.route('**/*', (r) => (['GET', 'HEAD', 'OPTIONS'].includes(r.request().method()) ? r.fallback() : r.abort())); // fallback: the policy guard still runs
   const T = (id, cat, status, msg, item, extra = {}) => tests.push(test(id, cat, status, redact(msg ?? ''), { itemId: item.id, interaction: ['PASSED', 'FAILED'].includes(status), ...extra }));
   const NT = (id, cat, item, reason) => T(id, cat, 'NOT_TESTED', reason, item);
 
@@ -29,10 +30,14 @@ export const run = define('web.interact', async ({ runDir, baseUrl, config }) =>
   for (const route of routes) {
     const url = new URL(route, baseUrl).href, pageItem = inv.find((i) => i.type === 'page' && i.name === route);
     const els = inv.filter((i) => i.source === route && ['link', 'button', 'input', 'form', 'text'].includes(i.type));
-    const page = await ctx.newPage(), errs = [];
+    const page = await ctx.newPage(), errs = [], f0 = findings.length, t0 = tests.length;
+    const done = async () => { // trace/video of this page's sweep, kept only if one of its checks failed
+      const failedTests = tests.slice(t0).filter((t) => t.status === 'FAILED'), ev = await ctx.qnCapture(page, `interact${route}`, findings.length > f0 || failedTests.length > 0);
+      if (ev.length) for (const x of [...findings.slice(f0), ...failedTests]) x.evidence = [...(x.evidence ?? []), ...ev];
+    };
     page.on('pageerror', (e) => errs.push(e.message));
     try { await page.goto(url, { timeout: tmo, waitUntil: 'load' }); await page.evaluate(QN_SRC); }
-    catch (e) { for (const i of [pageItem, ...els]) NT(`web.interact.${i.id}`, 'functional', i, `page failed to load: ${e.message}`); await page.close(); continue; }
+    catch (e) { for (const i of [pageItem, ...els]) NT(`web.interact.${i.id}`, 'functional', i, `page failed to load: ${e.message}`); await done(); continue; }
     const loc = (i) => page.locator(i.selector).first();
     const info = (i) => loc(i).evaluate((e) => ({ vis: window.__qn.vis(e), disabled: e.disabled || e.getAttribute('aria-disabled') === 'true', focusable: e.matches('a[href],button,input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"]),[role=button]'), tag: e.tagName, type: e.type, value: e.value ?? '', required: e.required, label: window.__qn.an(e), name: e.name || e.id || '' })).catch(() => null);
     const meta = new Map();
@@ -146,8 +151,8 @@ export const run = define('web.interact', async ({ runDir, baseUrl, config }) =>
       T(`web.state.${id}`, 'functional', s.ok ? 'PASSED' : 'FAILED', `${s.state}: ${s.msg}`, item);
     }
     T(`web.interact.${pageItem.id}`, 'functional', errs.length ? 'FAILED' : 'PASSED', errs.length ? `${errs.length} page errors during interaction` : 'interaction sweep complete', pageItem);
-    await page.close();
+    await done();
   }
-  const ver = browser.version(); await browser.close();
+  const ver = browser.version(); await ctx.close(); await browser.close();
   return { tool: 'playwright', toolVersion: ver, tests, findings, meta: { inventory: states, pages: routes.length, mutationsAllowed: mutate } };
 }, import.meta.url);
