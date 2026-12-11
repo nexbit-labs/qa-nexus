@@ -34,6 +34,12 @@
 | 37 | Private page lacks `Cache-Control: no-store` (Back after logout shows it) | `/ax/account` | web.authux (live) |
 | 38 | Expired session redirects to login without the return URL | `/ax/account` | web.authux (live) |
 | 39 | "Remember me" sets only a session cookie | `POST /ax/login` | web.authux (live) |
+| 40 | Empty list renders "latest: undefined" | `/items` (`/api/items` -> `[]`) | web.states (empty) |
+| 41 | No loading indicator while `/api/items` is in flight | `/items` | web.states (loading) |
+| 42 | HTTP 500 from `/api/items` hangs forever: no error message, no retry | `/items` | web.states (error500) |
+| 43 | Network failure: blank list, no error message, uncaught rejection | `/items` | web.states (offline) |
+| 44 | 300-char item names overflow the 375px layout | `/items` | web.states (long) |
 
 Side effects of the same pages, also reported by web.forms: `/details` name `maxlength=40` is not enforced by the server, `/shipping` city is not validated server-side.
 `/ax-ok/*` is the same flow without these defects; web.authux must report nothing there.
+`/items-ok` fetches the same API and handles every state; web.states must report nothing there. Neither page is linked from `/`.

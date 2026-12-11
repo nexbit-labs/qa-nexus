@@ -70,6 +70,26 @@ const pages = {
   const r = await fetch('/api/details', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
   banner.textContent = r.ok ? 'Saved' : (await r.json()).error; };</script>`),
   '/shipping': addressPage(),
+  // UI states (web.states, defects 40-44): /items renders "undefined" when empty, has no loading indicator, hangs on 500,
+  // goes blank on a network failure and lets long names overflow. /items-ok handles every state (its empty state is only a
+  // "+ New item" link, a next step with no wording); it must yield no finding.
+  '/items': page('Items', `<h1>Items</h1><p id="count"></p><ul id="list"></ul>
+<script>fetch('/api/items').then((r) => (r.ok ? r.json() : new Promise(() => {}))).then((d) => {
+  document.getElementById('count').textContent = d.length + ' items, latest: ' + (d[0] && d[0].name);
+  document.getElementById('list').innerHTML = d.map((i) => '<li>' + i.name + '</li>').join('');
+});</script>`),
+  '/items-ok': page('Items', `<h1>Items</h1><div id="out" role="status" aria-busy="true">Loading items…</div>
+<style>#out li{overflow-wrap:anywhere}</style>
+<script>const out = document.getElementById('out');
+function load() {
+  out.setAttribute('aria-busy', 'true'); out.textContent = 'Loading items…';
+  fetch('/api/items').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((d) => {
+    out.removeAttribute('aria-busy');
+    out.innerHTML = d.length ? '<ul>' + d.map((i) => '<li></li>').join('') + '</ul>' : '<a href="/about">+ New item</a>';
+    out.querySelectorAll('li').forEach((li, n) => { li.textContent = d[n].name; });
+  }).catch(() => { out.removeAttribute('aria-busy'); out.innerHTML = 'Could not load items. <button>Retry</button>'; out.querySelector('button').onclick = load; });
+}
+load();</script>`),
   '/signup': page('Sign up', `<h1>Create account</h1><form method="post" action="/api/signup"><label for="e">Email</label><input id="e" name="email" type="text"><button>Join</button></form><a href="/">Home</a>`),
   // Location/maps (KNOWN_DEFECTS 20-24): /geo/stores is broken, /geo/stores-ok is the same page done right.
   '/geo/stores': page('Stores', geo(false)),
@@ -149,6 +169,7 @@ export const server = createServer((req, res) => {
   if (p === '/api/users') return json(res, 200, [{ id: 1, username: 'ann' }]); // contract wants "name"
   if (p === '/api/admin') return json(res, 200, { secret: 'admin-panel', users: 3 }); // no auth
   if (p === '/api/slow') return setTimeout(() => json(res, 200, { ok: true }), 1500);
+  if (p === '/api/items') return json(res, 200, [{ id: 1, name: 'Blue widget' }, { id: 2, name: 'Red widget' }]);
   if (p === '/api/health') return json(res, 200, { status: 'ok' });
   if (p === '/api/signup' && req.method === 'POST') { req.resume(); return json(res, 200, { ok: true }); } // accepts any email
   res.writeHead(404, { 'content-type': 'text/html' }); res.end(page('Not found', '<h1>Not found</h1>'));

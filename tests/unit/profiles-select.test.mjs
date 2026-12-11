@@ -96,7 +96,7 @@ test('security: static only, derived agents (qa-16, qa-19)', () => {
   assert.deepEqual(ids(t, 'agent').filter((a) => /^qa-\d\d/.test(a) && a < 'qa-30'), ['qa-16-security-tester', 'qa-19-code-quality-reviewer']);
 });
 test('visual: ui adapters', () => {
-  assert.deepEqual(ids(planTasks('visual', WEB), 'adapter'), ['web.crawl', 'content.spell', 'web.visual', 'web.matrix', 'ux.friction', 'web.location']);
+  assert.deepEqual(ids(planTasks('visual', WEB), 'adapter'), ['web.crawl', 'content.spell', 'web.visual', 'web.matrix', 'ux.friction', 'web.location', 'web.states']);
 });
 test('mobile: maestro; android agent only when android detected', () => {
   const a = planTasks('mobile', { platforms: ['android'], agents: true });

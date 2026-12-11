@@ -55,5 +55,9 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 ### OTP/auth/session UX (backlog item 7)
 - `web.authux` adapter (standard profile, feeds qa-17): static OTP/password field checks always; live wrong/expired/throttled OTP and logout/return-URL/remember-me checks only with `config.roles` on a local or `allowMutations` host, else NOT_TESTED. `config.authux` keys in CONFIGURATION.md; fixture defects 30-39 under `/ax` (good twin `/ax-ok`). `web.auth` exports its login steps as `login()`.
 
+### UI states (branch `claude/ui-states-6e6b4d`)
+- `web.states` adapter (deps `web.crawl`; `visual` profile and every-adapter profiles; read by qa-07): finds each page's JSON GET calls, then answers them via `page.route` with no items, a delay, HTTP 500, a network failure and very long data, and reports blank/`undefined` empty states, missing loading feedback (ms to first indicator), missing error message or retry, raw stack/JSON, uncaught errors and overflow. Read-only: only GET responses are replaced; other requests go through the policy guard.
+- Fixture app: `/items` (planted defects 40-44) and `/items-ok` (handles every state) on `/api/items`; test `tests/unit/web-states.test.mjs`.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
