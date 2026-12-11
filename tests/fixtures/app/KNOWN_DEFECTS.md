@@ -39,6 +39,9 @@
 | 42 | HTTP 500 from `/api/items` hangs forever: no error message, no retry | `/items` | web.states (error500) |
 | 43 | Network failure: blank list, no error message, uncaught rejection | `/items` | web.states (offline) |
 | 44 | 300-char item names overflow the 375px layout | `/items` | web.states (long) |
+| 50 | "Buy now" button moved 380px right | `/visual?regress=1` `#buy` | web.visual pre-triage: layout shift |
+| 51 | Shipping banner colour green -> red | `/visual?regress=1` `#ship` | web.visual pre-triage: color/style |
+| 52 | "Help" element missing | `/visual?regress=1` `#help` | web.visual pre-triage: missing/added element |
 
 Side effects of the same pages, also reported by web.forms: `/details` name `maxlength=40` is not enforced by the server, `/shipping` city is not validated server-side.
 `/ax-ok/*` is the same flow without these defects; web.authux must report nothing there.

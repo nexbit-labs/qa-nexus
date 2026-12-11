@@ -97,6 +97,13 @@ load();</script>`),
 };
 export const records = { details: [], shipping: [] };
 const body = (req) => new Promise((r) => { let s = ''; req.on('data', (c) => (s += c)); req.on('end', () => r(s)); });
+// Visual-regression fixture (not linked from /): fixed 800x400 canvas so page height never changes. ?regress=1 plants defects 50-52.
+const visualPage = (r) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Visual</title><style>body{margin:0;font:16px sans-serif}
+#c{position:relative;width:800px;height:400px;background:#fff}#c>*{position:absolute;margin:0;border:0}
+#buy{top:80px;left:${r ? 400 : 20}px;width:100px;height:36px;background:#06c;color:#fff}
+#ship{top:160px;left:20px;width:300px;height:40px;line-height:40px;background:${r ? '#c22' : '#2a2'};color:#fff}
+#help{top:240px;left:20px;width:120px;height:30px;line-height:30px;background:#eee}</style></head>
+<body><div id="c"><h1 style="top:10px;left:20px">Visual fixture</h1><button id="buy">Buy now</button><div id="ship">Free shipping</div>${r ? '' : '<div id="help">Help</div>'}</div></body></html>`;
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 
 // Auth/OTP UX (KNOWN_DEFECTS 30-39): /ax is defective, /ax-ok is the same flow done right. Not linked from / on purpose
@@ -148,7 +155,7 @@ async function authux(req, res, ok, p, q) {
 }
 
 export const server = createServer((req, res) => {
-  const { pathname: p, search } = new URL(req.url, 'http://x');
+  const u = new URL(req.url, 'http://x'), p = u.pathname, search = u.search;
   if (p === '/api/details' && req.method === 'POST') return body(req).then((b) => {
     let d; try { d = JSON.parse(b); } catch { return json(res, 400, { error: 'Bad request' }); }
     if (!String(d.name ?? '').trim()) return json(res, 400, { error: 'Name is required' });
@@ -162,6 +169,7 @@ export const server = createServer((req, res) => {
   });
   const ax = /^\/ax(-ok)?(\/.*)$/.exec(p);
   if (ax) return authux(req, res, !!ax[1], ax[2], search);
+  if (p === '/visual') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(visualPage(u.searchParams.get('regress') === '1')); }
   if (pages[p]) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(pages[p]); }
   if (p === '/logo.svg') { res.writeHead(200, { 'content-type': 'image/svg+xml' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#06c"/></svg>'); }
   if (p === '/geo/map-sdk.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end("window.FakeMap = (el) => { const i = new Image(); i.alt = 'map'; i.src = '/geo/tiles/1/2/3.png'; el.append(i); };"); }

@@ -74,5 +74,12 @@ All notable changes. Format: Keep a Changelog; versions follow `package.json`.
 - `web.crawl` and `web.interact` now use `guardedContext`. Interact gains the safety policy's route guard: its own GET-only route now calls `fallback()` instead of `continue()`, so a host outside `allowedHosts` is no longer loaded (it was before). `web.gen-regression` writes `trace`/`video` into the generated Playwright config; `web.run-regression` copies the runner's trace/video of failed and flaky specs into the run and deletes the runner's `regression/.results` copies.
 - HTML report links traces/videos; dashboard has a "Failure traces and video" panel (inline video, trace download) and serves `.zip`/`.webm`. Traces are unredacted: chmod 600, run dir only, pruned with `evidence/` by retention (docs/SECURITY_POLICY.md).
 
+### AI visual comparison (item 27, branch `claude/ai-visual-be2f2c`)
+- `web.visual`: a failed compare writes `evidence/web.visual/<route>-<vw>.{baseline,actual,diff}.png` + `.summary.json` (changed regions as boxes with page share). Regions come from 8px dirty cells, 8-connected; a page-size change adds a strip region.
+- Deterministic pre-triage per region: missing/added element, layout shift (incl. a moved element's gone/new pair), color/style (same shape), dynamic content (small, changed in place). Labels go into the finding title/description.
+- qa-11 gets a "Visual diffs to judge" block in its prompt (`prompt.mjs`); every `agent.qa-11` result is capped to SUSPECTED_DEFECT, confidence <= 0.6, UNVERIFIED in `consolidate()` (provider and subagent runs alike); only qa-30's decision lifts it.
+- `config.visual.update` keeps the replaced baseline as `<name>.previous.png` in evidence. Evidence names no longer contain `@` (the redactor blanked `x@375.png` as an email).
+- Fixture `/visual?regress=1` (unlinked) plants KNOWN_DEFECTS 50-52: moved button, banner colour, missing element.
+
 ### Planned
 - Result caching, AI step in CI. See docs/STATUS.md.
