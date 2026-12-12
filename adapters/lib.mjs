@@ -34,9 +34,16 @@ export function lockDown(file) {
 
 export const isLocal = (url) => { try { return ['localhost', '127.0.0.1', '[::1]', '::1'].includes(new URL(url).hostname); } catch { return false; } };
 
-export const sh = (cmd, a, opt = {}) => new Promise((res) =>
-  execBin(cmd, a, { maxBuffer: 1 << 28, timeout: 600000, ...opt }, (err, stdout, stderr) =>
-    res({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, missing: err?.code === 'ENOENT', stdout, stderr: stderr || '' })));
+// Children still running: an adapter killed on timeout (SIGTERM from the engine) must not orphan semgrep/gitleaks/trivy.
+const kids = new Set();
+process.once('SIGTERM', () => { for (const k of kids) k.kill('SIGKILL'); process.exit(143); });
+export const sh = (cmd, a, opt = {}) => new Promise((res) => {
+  const k = execBin(cmd, a, { maxBuffer: 1 << 28, timeout: 600000, ...opt }, (err, stdout, stderr) => {
+    kids.delete(k);
+    res({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, missing: err?.code === 'ENOENT', stdout, stderr: stderr || '' });
+  });
+  kids.add(k);
+});
 
 export const fp = (category, route, title) =>
   createHash('sha1').update([category, route || '', String(title).toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim()].join('|')).digest('hex');

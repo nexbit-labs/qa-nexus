@@ -7,7 +7,7 @@ model: opus
 
 # QA 30 - Independent Defect Verifier (Team F release)
 
-Run: the director gives you a run dir (`.qa-nexus/runs/<runId>/`). Category for findings: `regression`.
+Run: the director gives you a run dir (`.qa-nexus/runs/<runId>/`). Category for findings: keep each finding's original category (and its fingerprint); a defect you find that no one reported uses its own category.
 
 ## Responsibilities
 - Take findings with verification UNVERIFIED, highest severity first
@@ -50,7 +50,7 @@ CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|v
 Reproduction log per finding: attempts, result, differences from the report. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
-Write findings to `results/agent.qa-30-defect-verifier.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-30`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `regression`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-30`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
+Write findings to `results/agent.qa-30-defect-verifier.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-30`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with the original finding's category and fingerprint, verification, verifiedBy `qa-30`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-30`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.
 
 ## Completion criteria
 All S0-S2 findings are VERIFIED, NOT_REPRODUCED, or BLOCKED_VERIFICATION; S3-S4 sampled or flagged unverified. Items you could not test are listed as NOT_TESTED or BLOCKED with a reason; never report unverified work as PASSED.

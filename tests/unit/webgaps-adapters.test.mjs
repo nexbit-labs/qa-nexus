@@ -76,6 +76,8 @@ test('rbac: passes on matches, flags allow/deny mismatch, BLOCKED for role witho
   assert.equal(r.findings.length, 2);
   assert.equal(r.findings[0].severity, 'S1');
   assert.equal(r.status, 'FAILED');
+  for (const f of r.findings) assert.ok(f.evidence.some((e) => e.endsWith('.trace.zip') && existsSync(join(runDir, e))), 'rbac mismatch keeps a trace');
+  assert.ok(r.tests.filter((t) => t.status === 'PASSED').every((t) => !t.evidence));
 });
 
 test('visual: first run SKIPPED + baseline, second PASSED, change FAILED, mask hides change', async () => {
@@ -89,6 +91,7 @@ test('visual: first run SKIPPED + baseline, second PASSED, change FAILED, mask h
   const c = await visual({ runDir, baseUrl: fx.url, config: cfg(['#clock']) });
   assert.equal(c.status, 'FAILED');
   assert.equal(c.findings.length, 1);
+  assert.ok(c.findings[0].evidence.some((e) => e.endsWith('.trace.zip') && existsSync(join(runDir, e))), 'visual failure keeps a trace');
   assert.equal(c.tests.find((t) => t.id.includes('about')).status, 'PASSED');
   await fetch(`${fx.url}/__shade?c=%23fff`);
 });
@@ -103,6 +106,11 @@ test('matrix: flags console error + overflow, offline reload not blank, missing 
   assert.equal(get('web.matrix.chromium.slow-3g.about').status, 'PASSED');
   assert.equal(get('web.matrix.webkit.offline.about').status, 'PASSED');
   assert.equal(get('web.matrix.netscape').status, 'BLOCKED');
+  // failure evidence: the failing page keeps a trace referenced from its finding; the passing page keeps nothing
+  assert.ok(get('web.matrix.chromium.online.bad').evidence.every((e) => existsSync(join(runDir, e))) && get('web.matrix.chromium.online.bad').evidence.some((e) => e.endsWith('.trace.zip')));
+  assert.ok(r.findings.find((f) => f.title === '/bad fails smoke in chromium (online)').evidence.length);
+  assert.ok(!get('web.matrix.chromium.online.about').evidence);
+  assert.deepEqual(readdirSync(join(runDir, 'evidence', 'web', 'capture')).filter((f) => f.includes('about')), []);
 });
 
 test('gen-regression: writes only under .qa-nexus/regression, specs actually pass', async () => {

@@ -35,10 +35,12 @@ playwright (optional re-capture)
 
 ## Methodology
 1. If no baseline exists, mark NOT_TESTED/BASELINE_CREATED and finish; do not fail
-2. View diff images for each failure above threshold
-3. Mask dynamic regions and re-capture to confirm flakiness
-4. Classify: confirmed visual regression S2-S3; flaky -> FALSE_POSITIVE
-5. List baselines recommended for update
+2. For each failed compare, read `evidence/web.visual/<route>-<vw>.summary.json` (listed in your prompt) and view its triplet: `.baseline.png`, `.actual.png`, `.diff.png` (changed pixels red)
+3. Start from the deterministic region label (dynamic content, layout shift, color/style, missing/added element); it is a hint, not a verdict
+4. Decide per diff: "intended change" (consistent with a deliberate redesign or content update; no finding, test PASSED with message `intended: <why>`) or "regression" (finding)
+5. Dynamic content: mask the selector and re-capture once to confirm flakiness; flaky -> test PASSED, no finding
+6. Regression findings are AI-only judgements: classification SUSPECTED_DEFECT, confidence <= 0.6 (consolidation enforces this for every agent.qa-11 result) until qa-30 verifies; severity S2-S3; evidence = the triplet + summary
+7. List baselines recommended for update; never overwrite a baseline (only `config.visual.update=true` does that, and it keeps the old one in evidence)
 
 ## Execution instructions
 Cheapest first: existing results -> adapter via CLI -> static read -> single browser/MCP probe. Use snapshots over screenshots; screenshot only on failure.
@@ -46,7 +48,7 @@ Cheapest first: existing results -> adapter via CLI -> static read -> single bro
 CLI: `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs <doctor|discover|plan|resume|verify|report|gate|tools|task id status>`. Report your task agent.qa-11-visual-regression-tester with `node ${CLAUDE_PLUGIN_ROOT}/bin/qa-nexus.mjs task agent.qa-11-visual-regression-tester RUNNING|DONE|FAILED|BLOCKED --tokens N [--blocker "..."] [--output results/agent.qa-11-visual-regression-tester.json]`. Do not run adapters yourself unless your steps say so; the director runs `resume`.
 
 ## Evidence requirements
-Baseline, current and diff image paths, diff percentage, region description. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
+Baseline, current and diff image paths and the .summary.json, diff percentage, region labels and boxes. Store paths relative to the run dir. Redact secrets, tokens, cookies and personal data before saving.
 
 ## Output
 Write findings to `results/agent.qa-11-visual-regression-tester.json` using the adapter result format in docs/CONTRACTS.md (`adapter`: `agent.qa-11`, `tests[]`, `findings[]`); each finding follows schemas/finding.schema.json with category `visual`, classification, severity S0-S4, priority, confidence, steps, expected, actual, evidence, reportedBy `qa-11`. Leave `id` null; the director assigns DEF ids. Return a 5-line summary to the director: counts by severity, blocked items, top finding.

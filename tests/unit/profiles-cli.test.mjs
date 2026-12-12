@@ -41,7 +41,8 @@ test('test <remote url> without --authorize-host fails with the fix command, no 
 });
 test('test <repo> with no running app: static run completes, prints start hint', () => {
   const t = mkdtempSync(join(tmpdir(), 'qan-pcli-'));
-  writeFileSync(join(t, 'package.json'), '{"scripts":{"start":"node s.js"},"dependencies":{"express":"4"}}');
+  // PORT=47: a privileged, unassigned port nothing listens on, so the test does not depend on what runs on :3000 here.
+  writeFileSync(join(t, 'package.json'), '{"scripts":{"start":"PORT=47 node s.js"},"dependencies":{"express":"4"}}');
   writeFileSync(join(t, 's.js'), "app.get('/x', h)");
   const r = cli(['test', t, '--yes', '--profile', 'smoke']);
   assert.match(r.stderr, /Start it yourself: npm run start/);

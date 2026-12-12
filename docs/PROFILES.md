@@ -6,12 +6,12 @@ A profile decides which adapters and agents a run schedules, how long and how wi
 |---|---|---|---|---|---|---|
 | `smoke` | crawl, static security | none | 5 min | 2 | - | 0 |
 | `quick` (default) | crawl, API contract, static security | adapter-backed | 10 min | 4 | - | 150k |
-| `standard` | quick + spelling + Lighthouse | adapter-backed | 30 min | 4 | 40% | 250k |
+| `standard` | quick + spelling + Lighthouse + OTP/auth UX | adapter-backed | 30 min | 4 | 40% | 250k |
 | `deep` (alias `full`) | all | all 29 + qa-31..38 | 90 min | 4 | 60% | 600k |
 | `enterprise` | all | all 29 + qa-31..38 | 180 min | 4 | 80% + stricter gate | 1.5M |
 | `diff` | only what `git diff --base` affects (via `orchestrator/intel/impact.mjs`), plus static security | adapter-backed | 15 min | 4 | - | 150k |
 | `security` | static security | qa-16, qa-19 | 15 min | 4 | - | 150k |
-| `visual` (alias `ui`) | crawl, spelling, visual, matrix | adapter-backed | 30 min | 4 | - | 150k |
+| `visual` (alias `ui`) | crawl, spelling, visual, matrix, states | adapter-backed | 30 min | 4 | - | 150k |
 | `mobile` | Maestro | adapter-backed | 30 min | 4 | - | 150k |
 | `api` | API contract | qa-14 | 10 min | 4 | - | 150k |
 | `perf` | Lighthouse, k6 | qa-24, qa-25 | 30 min | 4 | - | 150k |
@@ -24,7 +24,8 @@ Agent tasks stay SKIPPED in headless runs unless `--agents` (see CONTRACTS.md).
 
 Skipped with a reason when the target lacks the input.
 
-- `api.schemathesis` (standard, security, deep, enterprise): needs an OpenAPI spec (`openapi.json/yaml`, `swagger.json` or `config.schemathesis.spec`).
+- `api.schemathesis` (standard, security, deep, enterprise): needs an OpenAPI document: a repo file, `config.openapi` / `config.schemathesis.spec`, or one found on the API host (`/docs-json` for NestJS and the other well-known paths, see CONFIGURATION.md). The same failure on 6+ operations is reported once (for example "Undocumented status code 401" on every secured route).
+- `api.contract` without a `contracts.json` derives its checks from that OpenAPI document: every GET without path or required query parameters; secured operations must answer 401 without credentials, public ones their 2xx and the `required` keys of the response schema.
 - `ai.promptfoo` (deep, enterprise): needs a `promptfooconfig.*` or an LLM SDK dependency (or `config.ai.config`).
 - `content.i18n` (standard and above): needs locale files or an i18n library.
 - `data.faker` (deep, enterprise, or any profile when `config.testData` is set).

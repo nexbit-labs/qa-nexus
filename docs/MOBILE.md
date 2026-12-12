@@ -3,9 +3,10 @@
 `adapters/mobile/maestro.mjs` (`mobile.maestro`, profile `mobile`) runs the Maestro flows in `<target>/.maestro/*.yaml` on a booted iOS Simulator or Android emulator. Results: `results/mobile.maestro.json`, screenshots in `evidence/mobile/`, then the normal reports.
 
 ## Behaviour
+- Expo apps: discovery reads every `app.json`/`app.config.json` with an `expo` key (root, `apps/*`, `packages/*`, `mobile/*`) into `inventory.json -> mobileApps` (`dir`, `name`, iOS bundle id, Android package, `flowsDir` when `<dir>/.maestro` exists). With no `config.mobile.flowsDir` and no root `.maestro`, the adapter runs the flows of `config.mobile.app` (else the first Expo app that has `.maestro`).
 - No `.maestro` dir: `NOT_APPLICABLE`. No maestro: `BLOCKED` with the install command. No booted device: `BLOCKED` with the boot commands. Both an iOS and an Android device booted and no platform chosen: `BLOCKED` (set `config.mobile.platform`).
 - Each flow is one journey item (`JOURNEY-MOB-<flow>`, added to the runtime inventory so coverage counts it) and one test. A failing flow gives a finding (S2, `SUSPECTED_DEFECT`, category android/ios, reproduction command in `steps`) with a screenshot taken from the device right after the failure. A flow over `flowTimeoutMs` is killed and reported as a timeout.
-- `config.mobile` (all optional): `platform` (`ios`|`android`), `device` (udid / adb serial), `appPath` (`.app` or `.apk`, relative to the target; installed with `simctl install` / `adb install -r` before the flows, reported as test `mobile.install`), `flowsDir` (default `.maestro`), `flowTimeoutMs` (default 180000).
+- `config.mobile` (all optional): `platform` (`ios`|`android`), `device` (udid / adb serial), `appPath` (`.app` or `.apk`, relative to the target; installed with `simctl install` / `adb install -r` before the flows, reported as test `mobile.install`), `flowsDir` (default `.maestro`), `app` (Expo app dir such as `apps/resident`, see below), `flowTimeoutMs` (default 180000).
 - Maestro's `back` is Android-only; on iOS tap the navigation bar's back button by point.
 
 ## Examples (`examples/mobile/`)

@@ -32,7 +32,7 @@ Everything below is merged on `main`. Per-feature status and acceptance criteria
 | Reports | `orchestrator/report/index.mjs` | BUILT | md, json, csv, junit.xml, html, pdf (Chrome), allure-results |
 | Dashboard | `dashboard/` | BUILT | Local read-only server on 127.0.0.1:4600 |
 | CI | `.github/workflows/` | BUILT | `qa-pr`, `qa-scheduled`, `qa-release-gate` |
-| Plugin | `.claude-plugin/`, `agents/`, `commands/`, `skills/`, `hooks/`, `.mcp.json` | BUILT | 31 agents, 21 commands, 3 skills, Bash guard hook, 3 MCP servers |
+| Plugin | `.claude-plugin/`, `agents/`, `commands/`, `skills/`, `hooks/`, `.mcp.json` | BUILT | 31 agents, 25 commands, 3 skills, Bash guard hook, 3 MCP servers |
 | CLI | `bin/qa-nexus.mjs` | BUILT | `doctor, init, discover, plan, run, resume, verify, report, gate, dashboard, task, tools`; commands and CI call it |
 | Web gap adapters | `adapters/web/{auth,visual,matrix,rbac,gen-regression}.mjs` | BUILT | Role login to Playwright storageState; visual baseline diff; browser × network matrix (incl. offline); role × route access matrix; generated Playwright regression specs in `.qa-nexus/regression/` |
 | Fixture app | `tests/fixtures/app/` | BUILT | Tiny server with 10 known defects (`KNOWN_DEFECTS.md`) for end-to-end proof |

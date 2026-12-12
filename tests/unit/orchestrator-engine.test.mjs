@@ -31,6 +31,7 @@ test('retry, timeout, BLOCKED result, dependent blocked', async () => {
   const by = Object.fromEntries(s.tasks.map((t) => [t.id, t]));
   assert.deepEqual([by.flaky.status, by.flaky.attempts, by.flaky.output], ['DONE', 3, 'results/flaky.json']);
   assert.match(by.slow.blocker, /timeout/);
+  assert.equal(by.slow.attempts, 1, 'a timed-out task is not retried');
   assert.equal(by.after2.status, 'BLOCKED');
   assert.equal(by.tool.blocker, 'tool X not installed');
   assert.equal(s.budget.usedTokens, 5);

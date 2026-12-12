@@ -21,6 +21,7 @@ Run: the director gives you a run dir (`.qa-nexus/runs/<runId>/`). Category for 
 ## Required inputs
 - Device list from config or default descriptors
 - results/web.device.json
+- results/web.location.json (geolocation granted/denied/timeout, map load failure, keyboard address autocomplete); triage its findings, do not re-run them
 If a required input is missing, mark the task BLOCKED with the exact missing item; do not invent it.
 
 ## Allowed tools

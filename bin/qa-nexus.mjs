@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // QA Nexus CLI (stream A). Usage: qa-nexus <command> [--target DIR] [--run RUNID] [--base-url URL] [--profile P]
-import { existsSync, copyFileSync, mkdirSync } from 'node:fs';
+import { existsSync, copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
@@ -22,7 +22,8 @@ import { loadExtensions, execExtension } from '../orchestrator/extensions.mjs';
 import { withCache, adapterVersion } from '../orchestrator/cache.mjs';
 import { postGate } from '../orchestrator/history/post.mjs';
 import { runAgents, listProviders } from '../orchestrator/providers/index.mjs';
-import { authorize } from '../orchestrator/policy.mjs';
+import { authorize, policyFetch } from '../orchestrator/policy.mjs';
+import { appRuns } from '../orchestrator/apps.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Override only for tests / local adapter development; default is the plugin's own adapters/.
@@ -47,12 +48,20 @@ const { values: opt, positionals } = parseArgs({
   options: {
     target: { type: 'string', default: process.cwd() }, run: { type: 'string' }, 'base-url': { type: 'string' },
     profile: { type: 'string', default: 'quick' }, blocker: { type: 'string' }, tokens: { type: 'string' },
-    output: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h' },
+    output: { type: 'string' }, format: { type: 'string' }, note: { type: 'string' }, screenshot: { type: 'string' }, severity: { type: 'string' }, filter: { type: 'string' }, provider: { type: 'string' }, max: { type: 'string' }, base: { type: 'string' }, head: { type: 'string' }, to: { type: 'string' }, apply: { type: 'boolean', default: false }, agents: { type: 'boolean', default: false }, app: { type: 'string' }, json: { type: 'boolean', default: false }, 'no-cache': { type: 'boolean', default: false }, 'accept-heals': { type: 'boolean', default: false }, port: { type: 'string' }, yes: { type: 'boolean', short: 'y', default: false }, ci: { type: 'boolean', default: false }, start: { type: 'boolean', default: false }, 'authorize-host': { type: 'string' }, fix: { type: 'boolean', default: false }, steps: { type: 'string' }, check: { type: 'boolean', default: false }, from: { type: 'string' }, name: { type: 'string' }, help: { type: 'boolean', short: 'h' },
   },
 });
 const [cmd, ...rest] = positionals;
 const target = resolve(opt.target);
 const out = (human, data) => console.log(opt.json ? JSON.stringify(data ?? human, null, 2) : human);
+/** What answers at url: { status, title, html } or null when unreachable. Through the policy layer like every other request. */
+async function identify(url, config) {
+  try {
+    const res = await policyFetch(url, { signal: AbortSignal.timeout(15000) }, { config, target: existsSync(qaDir(target)) ? target : undefined });
+    const html = (await res.text()).slice(0, 200_000);
+    return { status: res.status, title: html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() || null, html };
+  } catch { return null; }
+}
 const die = (msg, code = 1) => { console.error(`qa-nexus: ${msg}`); process.exit(code); };
 
 function loadConfig() {
@@ -245,11 +254,23 @@ const commands = {
     writeJson(join(dir, 'config.json'), cfg); // resume reads this snapshot (baseUrl, profile settings)
     out([`run ${state.runId} planned (${opt.profile})`, ...state.tasks.map((t) => `  ${t.status.padEnd(7)} ${t.id}${t.blocker ? ' - ' + t.blocker : ''}`), `resume with: qa-nexus resume --run ${state.runId}`].join('\n'), { runDir: dir, state });
   },
+  // config.apps: `--app <name>` tests that app, `--app all` every web app in turn (one run each); without --app the first web app.
   async run() {
-    const cfg = withProfile(loadConfig());
-    const { dir } = await newPlan(cfg);
-    const gate = await execute(dir, cfg);
-    process.exitCode = gate.pass ? 0 : 1;
+    let runs;
+    try { const cfg = withProfile(loadConfig()); runs = opt['base-url'] && !opt.app ? [{ name: null, cfg }] : appRuns(cfg, opt.app); } catch (e) { return die(e.message); }
+    let pass = true;
+    for (const { name, cfg } of runs) {
+      for (const u of [cfg.baseUrl, cfg.apiUrl].filter(Boolean)) { const d = authorize({ action: 'navigate', url: u, config: cfg, target: existsSync(qaDir(target)) ? target : undefined, rateLimit: false }); if (!d.allow) die(`${u} refused by policy: ${d.reason}. Add the host to allowedHosts explicitly to test it.`); }
+      if (name) console.error(`--- app ${name} (${cfg.baseUrl}${cfg.apiUrl ? `, api ${cfg.apiUrl}` : ''})`);
+      // Ports get reused: say what actually answers, and refuse a run whose app does not match config.apps[].expect (regex on the home page).
+      const who = cfg.baseUrl ? await identify(cfg.baseUrl, cfg) : null;
+      if (who) console.error(`serving: ${who.title ?? `HTTP ${who.status}`}`);
+      const expect = cfg.apps?.find((a) => a.name === name)?.expect;
+      if (expect && !(who?.html && new RegExp(expect, 'i').test(who.html))) { console.error(`app ${name}: ${cfg.baseUrl} does not serve the expected app (/${expect}/ not found${who?.title ? `; it serves "${who.title}"` : ''}). Skipped.`); pass = false; continue; }
+      const { dir } = await newPlan(cfg);
+      pass = (await execute(dir, cfg)).pass && pass;
+    }
+    process.exitCode = pass ? 0 : 1;
   },
   async resume() {
     const dir = currentRun();
@@ -335,6 +356,31 @@ const commands = {
     const gate = evaluateGate(dir, cfg);
     summary(dir, r.state, findings, computeCoverage(dir), gate, await writeReportsLazy(dir));
   },
+  // `write-test --steps FILE [--check] [--output PATH]`: step list -> Playwright spec in .qa-nexus/tests/ (adapters/web/write-test.mjs).
+  async 'write-test'() {
+    const f = opt.steps ?? rest[0];
+    if (!f) die('usage: qa-nexus write-test --steps <steps.json> [--base-url URL] [--check] [--output PATH]');
+    const { readSteps, writeTest } = await import('../adapters/web/write-test.mjs');
+    const config = loadConfig();
+    let w;
+    try { w = writeTest({ target, spec: readSteps(resolve(f)), config, baseUrl: opt['base-url'], out: opt.output }); } catch (e) { die(e.message); }
+    if (!opt.check) return out(`wrote ${w.file}`, w);
+    if (opt.output) die('--check runs .qa-nexus/tests/ only; drop --output');
+    const { run } = await import('../adapters/web/run-regression.mjs');
+    const r = await run({ runDir: join(w.dir, '.run'), target, baseUrl: opt['base-url'] ?? config.baseUrl, config: { ...config, regression: { ...config.regression, dir: 'tests' } } });
+    out([`wrote ${w.file}`, `${r.status}${r.blocker ? ` - ${r.blocker}` : ''}`, ...r.tests.map((t) => `  ${t.status} ${t.message}`)].join('\n'), { ...w, result: r });
+    process.exitCode = r.status === 'PASSED' && !r.tests.some((t) => t.healed) ? 0 : 1; // healed = the steps still hold a broken locator
+  },
+  // `record [--base-url URL] [--name NAME] [--from FILE]`: playwright codegen (or a saved recording) -> step list + spec (adapters/web/record.mjs).
+  async record() {
+    const { record, save } = await import('../adapters/web/record.mjs');
+    const config = loadConfig(), baseUrl = opt['base-url'] ?? config.baseUrl;
+    let r;
+    try { r = opt.from ? save({ target, source: readFileSync(resolve(opt.from), 'utf8'), name: opt.name ?? 'recorded test', config, baseUrl }) : record({ target, baseUrl, name: opt.name, config }); } catch (e) { die(e.message); }
+    out([...r.warnings.map((w) => `warning: ${w}`), `wrote ${r.stepsFile}`,
+      r.file ? `wrote ${r.file}\nnext: qa-nexus write-test --steps ${r.stepsFile} --check` : `spec NOT written; fix these steps, then: qa-nexus write-test --steps ${r.stepsFile} --check\n- ${r.errors.join('\n- ')}`].join('\n'), r);
+    if (!r.file) process.exitCode = 1;
+  },
   async runs() {
     out(listRuns(target).join('\n') || 'no runs', listRuns(target));
   },
@@ -342,6 +388,10 @@ const commands = {
 
 // history / impact / publish / intel (orchestrator/intel/cli.mjs)
 Object.assign(commands, (await import('../orchestrator/intel/cli.mjs')).default({ target, opt, rest, out, die, currentRun, loadConfig }));
+// requirements add|list|cases|rtm (orchestrator/requirements/cli.mjs)
+Object.assign(commands, (await import('../orchestrator/requirements/cli.mjs')).default({ target, opt, rest, out, die, currentRun, loadConfig }));
+// manual start|status|next|record (orchestrator/manual.mjs)
+Object.assign(commands, (await import('../orchestrator/manual.mjs')).default({ target, opt, rest, out, die, currentRun }));
 
 if (!cmd || opt.help || !commands[cmd]) {
   console.log(`qa-nexus <${Object.keys(commands).join('|')}> [--target DIR] [--run ID] [--base-url URL] [--profile ${profileNames().join('|')}] [--agents] [--json]`);

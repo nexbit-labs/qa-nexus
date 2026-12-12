@@ -4,6 +4,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { openApiFiles } from './openapi.mjs';
+import { findLocaleDirs } from './locales.mjs';
 
 const SAFE = { mutations: false, loadTest: false, activeSecurity: false };
 const prof = (p) => ({ agents: 'derived', optionalAgents: 'capability', timeLimitMin: 15, concurrency: 4, coverage: { minItemsPct: null }, tokenBudget: 150_000, ...p, safety: { ...SAFE, ...p.safety } });
@@ -13,13 +15,13 @@ export const ALIASES = { ui: 'visual', full: 'deep' };
 export const BUILTIN = {
   smoke: prof({ description: 'Is it alive? Crawl and static security only, no agents.', adapters: ['web.crawl', 'security.static'], agents: 'none', optionalAgents: 'never', timeLimitMin: 5, concurrency: 2, tokenBudget: 0 }),
   quick: prof({ description: 'Fast triage: crawl, API contract, static security.', adapters: ['web.crawl', 'api.contract', 'security.static'], timeLimitMin: 10 }),
-  standard: prof({ description: 'Day-to-day PR check: quick plus spelling and Lighthouse.', adapters: ['web.crawl', 'content.spell', 'api.contract', 'security.static', 'performance.lighthouse', 'api.schemathesis', 'content.i18n'], timeLimitMin: 30, coverage: { minItemsPct: 40 }, tokenBudget: 250_000 }),
+  standard: prof({ description: 'Day-to-day PR check: quick plus spelling, Lighthouse and OTP/auth UX.', adapters: ['web.crawl', 'content.spell', 'web.authux', 'api.contract', 'security.static', 'performance.lighthouse', 'api.schemathesis', 'content.i18n'], timeLimitMin: 30, coverage: { minItemsPct: 40 }, tokenBudget: 250_000 }),
   deep: prof({ description: 'Everything the target supports.', adapters: '*', agents: 'all', optionalAgents: 'always', timeLimitMin: 90, coverage: { minItemsPct: 60 }, tokenBudget: 600_000 }),
   enterprise: prof({ description: 'Release audit: deep with a stricter gate and budget.', adapters: '*', agents: 'all', optionalAgents: 'always', timeLimitMin: 180, coverage: { minItemsPct: 80 }, tokenBudget: 1_500_000,
     gate: { maxOpenS0: 0, maxOpenS1Security: 0, maxOpenS1CriticalFlow: 0, requireBuild: true, requireApiContracts: true, minDiscoveryConfidence: 0.8 } }),
   diff: prof({ description: 'Only what the git diff affects (needs --base; uses intel/impact).', adapters: ['web.crawl', 'api.contract', 'security.static'], timeLimitMin: 15, diff: true }),
   security: prof({ description: 'Defensive security: dependencies, secrets, sinks, headers.', adapters: ['security.static', 'api.schemathesis'], timeLimitMin: 15 }),
-  visual: prof({ description: 'UI review: crawl, spelling, visual baselines, responsive/browser matrix.', adapters: ['web.crawl', 'content.spell', 'web.visual', 'web.matrix'], timeLimitMin: 30 }),
+  visual: prof({ description: 'UI review: crawl, spelling, visual baselines, responsive/browser matrix, form friction, location/maps, empty/loading/error states.', adapters: ['web.crawl', 'content.spell', 'web.visual', 'web.matrix', 'ux.friction', 'web.location', 'web.states'], timeLimitMin: 30 }),
   mobile: prof({ description: 'Android/iOS via Maestro flows.', adapters: ['mobile.maestro'], timeLimitMin: 30 }),
   api: prof({ description: 'API contract only.', adapters: ['api.contract'], timeLimitMin: 10 }),
   // loadTest here only lifts the profile ceiling; config.allowLoadTest and a local host are still required.
@@ -82,11 +84,11 @@ export function detectCapabilities(target, inv = { stack: { platforms: [] }, ite
   const caps = new Set(inv.stack?.platforms ?? []);
   const manifests = ['package.json', 'requirements.txt', 'pyproject.toml'].map((f) => read(join(target, f))).join('\n');
   if (LLM_DEP.test(manifests) || (inv.items ?? []).some((i) => i.type === 'integration' && /^(openai|@anthropic-ai\/sdk)$/.test(i.name))) caps.add('llm');
-  const hasLocales = I18N_DIRS.some((d) => { try { return readdirSync(join(target, d)).length > 0; } catch { return false; } });
+  const hasLocales = I18N_DIRS.some((d) => { try { return readdirSync(join(target, d)).length > 0; } catch { return false; } }) || findLocaleDirs(target).length > 0;
   if (hasLocales || I18N_DEP.test(manifests)) caps.add('i18n');
   const has = (...fs) => fs.some((f) => existsSync(join(target, f)));
   if (has('promptfooconfig.yaml', 'promptfooconfig.yml', 'promptfooconfig.json')) { caps.add('promptfoo'); caps.add('llm'); }
-  if (has('openapi.json', 'openapi.yaml', 'openapi.yml', 'swagger.json')) { caps.add('openapi'); caps.add('specs'); }
+  if (has('openapi.yaml', 'openapi.yml') || openApiFiles(target).length) { caps.add('openapi'); caps.add('specs'); }
   if (has('specs', 'prd', 'requirements', 'docs/specs', 'docs/prd')) caps.add('specs');
   if (has('tests', 'test', '__tests__', 'e2e', 'cypress', 'playwright.config.ts', 'playwright.config.js')) caps.add('tests');
   try { if (readdirSync(join(target, '.qa-nexus', 'runs')).length >= 3) caps.add('history'); } catch { /* no runs yet */ }

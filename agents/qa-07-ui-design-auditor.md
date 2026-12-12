@@ -23,6 +23,7 @@ Run: the director gives you a run dir (`.qa-nexus/runs/<runId>/`). Category for 
 ## Required inputs
 - inventory.json route/page items
 - Screenshots from web adapter evidence/
+- results/web.states.json: empty, loading, error and long-data states per data-driven page (forced by intercepting its API); review its findings instead of re-forcing those states by hand
 - baseUrl
 If a required input is missing, mark the task BLOCKED with the exact missing item; do not invent it.
 
