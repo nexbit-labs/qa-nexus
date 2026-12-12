@@ -105,7 +105,8 @@ test('fixture /visual?regress=1 end to end (defects 50-52): adapter labels move,
     assert.equal(r.status, 'FAILED', JSON.stringify(r.tests));
     const s = JSON.parse(readFileSync(join(runDir, 'evidence/web.visual/visual_regress_1-800.summary.json'), 'utf8'));
     assert.deepEqual(s.regions.map((x) => x.label).sort(), ['color/style', 'layout shift', 'layout shift', 'missing/added element'], JSON.stringify(s.regions));
-    assert.deepEqual(r.findings[0].evidence, ["baseline.png", "actual.png", "diff.png", "summary.json"].map((s) => `evidence/web.visual/visual_regress_1-800.${s}`)); // survives redaction
+    assert.deepEqual(r.findings[0].evidence.slice(0, 4), ["baseline.png", "actual.png", "diff.png", "summary.json"].map((s) => `evidence/web.visual/visual_regress_1-800.${s}`)); // survives redaction
+    assert.match(r.findings[0].evidence[4], /^evidence\/web\/capture\/.*\.trace\.zip$/); // item 33: the failed check's Playwright trace follows
     assert.deepEqual(readFileSync(join(bl, 'visual@800.png')), readFileSync(join(bl, 'visual_regress_1@800.png'))); // baseline not overwritten
   } finally { server.close(); }
 });
